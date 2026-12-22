@@ -1,0 +1,137 @@
+[
+  {
+    "name": "deployment-guardian",
+    "category": "effects",
+    "master": "masters/effects/deployment-guardian.png",
+    "webp": "webp/effects/deployment-guardian.webp",
+    "transparent": true,
+    "master_size": [
+      1254,
+      627
+    ],
+    "webp_size": [
+      768,
+      384
+    ]
+  },
+  {
+    "name": "deployment-shadow",
+    "category": "effects",
+    "master": "masters/effects/deployment-shadow.png",
+    "webp": "webp/effects/deployment-shadow.webp",
+    "transparent": true,
+    "master_size": [
+      1254,
+      627
+    ],
+    "webp_size": [
+      768,
+      384
+    ]
+  },
+  {
+    "name": "energy-icon",
+    "category": "icons",
+    "master": "masters/icons/energy-icon.png",
+    "webp": "webp/icons/energy-icon.webp",
+    "transparent": true,
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "hp-icon",
+    "category": "icons",
+    "master": "masters/icons/hp-icon.png",
+    "webp": "webp/icons/hp-icon.webp",
+    "transparent": true,
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "initiative-icon",
+    "category": "icons",
+    "master": "masters/icons/initiative-icon.png",
+    "webp": "webp/icons/initiative-icon.webp",
+    "transparent": true,
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "power-icon",
+    "category": "icons",
+    "master": "masters/icons/power-icon.png",
+    "webp": "webp/icons/power-icon.webp",
+    "transparent": true,
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ]
+  },
+  {
+    "name": "location-unrevealed",
+    "category": "locations",
+    "master": "masters/locations/location-unrevealed.png",
+    "webp": "webp/locations/location-unrevealed.webp",
+    "transparent": false,
+    "master_size": [
+      1536,
+      1024
+    ],
+    "webp_size": [
+      1536,
+      1024
+    ]
+  },
+  {
+    "name": "blank-echo-guardian",
+    "category": "tokens",
+    "master": "masters/tokens/blank-echo-guardian.png",
+    "webp": "webp/tokens/blank-echo-guardian.webp",
+    "transparent": false,
+    "master_size": [
+      1024,
+      1536
+    ],
+    "webp_size": [
+      1024,
+      1536
+    ]
+  },
+  {
+    "name": "blank-echo-shadow",
+    "category": "tokens",
+    "master": "masters/tokens/blank-echo-shadow.png",
+    "webp": "webp/tokens/blank-echo-shadow.webp",
+    "transparent": false,
+    "master_size": [
+      1024,
+      1536
+    ],
+    "webp_size": [
+      1024,
+      1536
+    ]
+  }
+]

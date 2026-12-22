@@ -1,0 +1,82 @@
+[
+  {
+    "id": "TE-018",
+    "name": "Shakiraan",
+    "inspiration": "Shakib Al Hasan",
+    "master": "masters/TE-018_shakiraan.png",
+    "webp": "webp/TE-018_shakiraan.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-020",
+    "name": "Tamiraan",
+    "inspiration": "Tamim Iqbal",
+    "master": "masters/TE-020_tamiraan.png",
+    "webp": "webp/TE-020_tamiraan.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-040",
+    "name": "Taskin Tufaan",
+    "inspiration": "Taskin Ahmed",
+    "master": "masters/TE-040_taskin-tufaan.png",
+    "webp": "webp/TE-040_taskin-tufaan.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-041",
+    "name": "Fizaan",
+    "inspiration": "Mustafizur Rahman",
+    "master": "masters/TE-041_fizaan.png",
+    "webp": "webp/TE-041_fizaan.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-022",
+    "name": "Chanchal Rupa",
+    "inspiration": "Chanchal Chowdhury",
+    "master": "masters/TE-022_chanchal-rupa.png",
+    "webp": "webp/TE-022_chanchal-rupa.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-024",
+    "name": "Moshar Rosh",
+    "inspiration": "Mosharraf Karim",
+    "master": "masters/TE-024_moshar-rosh.png",
+    "webp": "webp/TE-024_moshar-rosh.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-042",
+    "name": "Nishor",
+    "inspiration": "Afran Nisho",
+    "master": "masters/TE-042_nishor.png",
+    "webp": "webp/TE-042_nishor.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-043",
+    "name": "Apurvayan",
+    "inspiration": "Ziaul Faruq Apurba",
+    "master": "masters/TE-043_apurvayan.png",
+    "webp": "webp/TE-043_apurvayan.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  }
+]

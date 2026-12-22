@@ -1,0 +1,295 @@
+/* ==========================================================================
+   Tin Elaka — DEV-ONLY VFX test page styles.
+   Not imported by the production app; only by vfx-preview.html.
+   ========================================================================== */
+
+.vfx-dev {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: #e7e2d6;
+  font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  background: #061012;
+}
+
+.vfx-dev__content {
+  position: relative;
+  z-index: 1;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 18px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* --- Header ---------------------------------------------------------------- */
+
+.vfx-dev__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+}
+
+.vfx-dev__title {
+  margin: 0;
+  font-family: "Bangers", "Impact", "Arial Black", sans-serif;
+  font-size: clamp(26px, 4vw, 38px);
+  letter-spacing: 0.04em;
+  color: #f3d9a4;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.vfx-dev__badge {
+  padding: 3px 10px;
+  border: 1px solid rgba(243, 217, 164, 0.45);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3d9a4;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.vfx-dev__note {
+  margin: 0;
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(231, 226, 214, 0.72);
+}
+
+/* --- Panels ------------------------------------------------------------------ */
+
+.vfx-dev__panel {
+  border: 1px solid rgba(243, 217, 164, 0.22);
+  border-radius: 14px;
+  background: rgba(4, 12, 14, 0.78);
+  backdrop-filter: blur(6px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vfx-dev__panel-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(243, 217, 164, 0.85);
+}
+
+.vfx-dev__target-line {
+  font-size: 13px;
+  color: rgba(231, 226, 214, 0.85);
+}
+
+.vfx-dev__target-line strong {
+  color: #f3d9a4;
+}
+
+/* --- Effect buttons ----------------------------------------------------------- */
+
+.vfx-dev__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vfx-dev__btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f4efe4;
+  background: rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+.vfx-dev__btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vfx-dev__btn:active {
+  transform: scale(0.97);
+}
+
+.vfx-dev__btn:focus-visible {
+  outline: 2px solid #f3d9a4;
+  outline-offset: 2px;
+}
+
+.vfx-dev__btn--damage {
+  border-color: rgba(255, 107, 107, 0.55);
+  background: rgba(255, 60, 60, 0.16);
+}
+
+.vfx-dev__btn--damage:hover {
+  background: rgba(255, 60, 60, 0.3);
+}
+
+.vfx-dev__btn--heal {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(34, 197, 94, 0.16);
+}
+
+.vfx-dev__btn--heal:hover {
+  background: rgba(34, 197, 94, 0.3);
+}
+
+.vfx-dev__btn--both {
+  border-color: rgba(196, 181, 253, 0.55);
+  background: rgba(139, 92, 246, 0.18);
+}
+
+.vfx-dev__btn--both:hover {
+  background: rgba(139, 92, 246, 0.32);
+}
+
+.vfx-dev__btn--reset {
+  border-color: rgba(243, 217, 164, 0.5);
+  background: rgba(243, 217, 164, 0.1);
+}
+
+.vfx-dev__btn--reset:hover {
+  background: rgba(243, 217, 164, 0.22);
+}
+
+/* --- Sliders & toggles ---------------------------------------------------------- */
+
+.vfx-dev__sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px 18px;
+}
+
+.vfx-dev__slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: rgba(231, 226, 214, 0.85);
+}
+
+.vfx-dev__slider-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.vfx-dev__slider-value {
+  color: #f3d9a4;
+  font-variant-numeric: tabular-nums;
+}
+
+.vfx-dev__slider input[type="range"] {
+  width: 100%;
+  accent-color: #f3d9a4;
+}
+
+.vfx-dev__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13px;
+}
+
+.vfx-dev__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vfx-dev__toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: #f3d9a4;
+}
+
+/* --- Stage ------------------------------------------------------------------------ */
+
+.vfx-dev__stage {
+  position: relative;
+  border: 1px solid rgba(243, 217, 164, 0.22);
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(4, 12, 14, 0.55);
+}
+
+.vfx-dev__stage-inner {
+  position: relative;
+  z-index: 1;
+  padding: 22px 16px 26px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.vfx-dev__slot {
+  display: flex;
+  flex-direction: column;
+  /* Stretch (not center): the feedback wrapper must fill the slot width so
+     the card's width:100% + aspect-ratio resolve to a real box. */
+  align-items: stretch;
+  gap: 8px;
+}
+
+.vfx-dev__slot-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(231, 226, 214, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.vfx-dev__slot-label--selected {
+  color: #f3d9a4;
+}
+
+/* --- Responsive preview ------------------------------------------------------------- */
+
+.vfx-dev__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 6px 0 2px;
+}
+
+.vfx-dev__footer {
+  font-size: 12px;
+  line-height: 1.55;
+  color: rgba(231, 226, 214, 0.6);
+}
+
+@media (max-width: 560px) {
+  .vfx-dev__content {
+    padding: 14px 10px 36px;
+  }
+
+  .vfx-dev__stage-inner {
+    gap: 14px;
+    padding: 16px 8px 20px;
+  }
+
+  .vfx-dev__sizes {
+    gap: 12px;
+  }
+}

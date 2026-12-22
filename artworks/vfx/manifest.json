@@ -1,0 +1,48 @@
+[
+  {
+    "id": "damage-impact",
+    "source": "damage-impact/damage-impact-source.png",
+    "sprite_sheet_png": "damage-impact/damage-impact-sprite-sheet.png",
+    "sprite_sheet_webp": "damage-impact/damage-impact-sprite-sheet.webp",
+    "frames_directory": "damage-impact/frames",
+    "preview": "damage-impact/previews/damage-impact-preview.gif",
+    "grid_columns": 4,
+    "grid_rows": 4,
+    "frame_width": 256,
+    "frame_height": 256,
+    "frame_count": 16,
+    "frame_order": "row-major",
+    "frame_duration_ms": 25,
+    "duration_ms": 400,
+    "fps": 40.0,
+    "loop": false,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alpha": true
+  },
+  {
+    "id": "healing",
+    "source": "healing/healing-source.png",
+    "sprite_sheet_png": "healing/healing-sprite-sheet.png",
+    "sprite_sheet_webp": "healing/healing-sprite-sheet.webp",
+    "frames_directory": "healing/frames",
+    "preview": "healing/previews/healing-preview.gif",
+    "grid_columns": 4,
+    "grid_rows": 4,
+    "frame_width": 256,
+    "frame_height": 256,
+    "frame_count": 16,
+    "frame_order": "row-major",
+    "frame_duration_ms": 50,
+    "duration_ms": 800,
+    "fps": 20.0,
+    "loop": false,
+    "anchor": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "alpha": true
+  }
+]

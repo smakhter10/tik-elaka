@@ -1,0 +1,43 @@
+export type Faction = "GUARDIAN" | "SHADOW";
+
+export interface CharacterCardData {
+  /** Stable definition ID, e.g. "TE-001". */
+  id: string;
+  name: string;
+  faction: Faction;
+  artworkUrl: string;
+  energy: number;
+  /** Current Power (may differ from printed Power on the board). */
+  power: number;
+  /** Current HP. */
+  hp: number;
+  /** Maximum HP. */
+  maxHp: number;
+  abilityName: string;
+  abilityDescription: string;
+}
+
+export interface LocationCardData {
+  /** Stable definition ID, e.g. "TE-L01". */
+  id: string;
+  name: string;
+  artworkUrl: string;
+  abilityName: string;
+  abilityDescription: string;
+}
+
+export const FACTION_LABEL: Record<Faction, string> = {
+  GUARDIAN: "Guardian",
+  SHADOW: "Shadow",
+};
+
+/** Resolve a file below `public/artworks/` while respecting Vite's base URL. */
+export function artworkUrl(relativePath: string): string {
+  const base = import.meta.env.BASE_URL || "/";
+  return `${base.replace(/\/+$/, "")}/artworks/${relativePath.replace(/^\/+/, "")}`;
+}
+
+export const CARD_BACK_ARTWORK: Record<Faction, string> = {
+  GUARDIAN: artworkUrl("card-backs/guardian-card-back.webp"),
+  SHADOW: artworkUrl("card-backs/shadow-card-back.webp"),
+};

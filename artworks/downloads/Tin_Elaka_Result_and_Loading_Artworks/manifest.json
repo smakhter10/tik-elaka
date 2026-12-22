@@ -1,0 +1,58 @@
+[
+  {
+    "name": "loading-screen",
+    "master": "masters/loading/loading-screen.png",
+    "webp": "webp/loading/loading-screen.webp",
+    "transparent": false,
+    "master_size": [
+      1672,
+      941
+    ],
+    "webp_size": [
+      1672,
+      941
+    ]
+  },
+  {
+    "name": "defeat",
+    "master": "masters/results/defeat.png",
+    "webp": "webp/results/defeat.webp",
+    "transparent": false,
+    "master_size": [
+      1672,
+      941
+    ],
+    "webp_size": [
+      1672,
+      941
+    ]
+  },
+  {
+    "name": "draw",
+    "master": "masters/results/draw.png",
+    "webp": "webp/results/draw.webp",
+    "transparent": false,
+    "master_size": [
+      1672,
+      941
+    ],
+    "webp_size": [
+      1672,
+      941
+    ]
+  },
+  {
+    "name": "victory",
+    "master": "masters/results/victory.png",
+    "webp": "webp/results/victory.webp",
+    "transparent": false,
+    "master_size": [
+      1672,
+      941
+    ],
+    "webp_size": [
+      1672,
+      941
+    ]
+  }
+]

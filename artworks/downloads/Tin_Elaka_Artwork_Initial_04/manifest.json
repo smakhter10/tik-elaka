@@ -1,0 +1,34 @@
+[
+  {
+    "id": "TE-001",
+    "name": "Bonbibi",
+    "master": "masters/TE-001_bonbibi.png",
+    "webp": "webp/TE-001_bonbibi.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "id": "TE-002",
+    "name": "Chhayaraj",
+    "master": "masters/TE-002_chhayaraj.png",
+    "webp": "webp/TE-002_chhayaraj.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "id": "TE-017",
+    "name": "Tahsaan",
+    "master": "masters/TE-017_tahsaan.png",
+    "webp": "webp/TE-017_tahsaan.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "id": "TE-031",
+    "name": "Rafsaan Bhoj",
+    "master": "masters/TE-031_rafsaan-bhoj.png",
+    "webp": "webp/TE-031_rafsaan-bhoj.webp",
+    "width": 1024,
+    "height": 1536
+  }
+]

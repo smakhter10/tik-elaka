@@ -1,0 +1,641 @@
+[
+  {
+    "id": "TE-001",
+    "name": "Bonbibi",
+    "inspiration": "Sundarbans folklore guardian; Core mythology; Protection",
+    "energy": 5,
+    "power": 4,
+    "hp": 8,
+    "ability": {
+      "name": "Forest's Blessing",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "HEAL", "target": "OTHER_ALLIES_HERE", "value": 2 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-002",
+    "name": "Chhayaraj",
+    "inspiration": "Original shadow entity; Core mythology; Copy / control",
+    "energy": 6,
+    "power": 6,
+    "hp": 7,
+    "ability": {
+      "name": "Reflection Curse",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "COPY_STRONGEST_ENEMY_POWER", "max": 12 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-005",
+    "name": "Rokeya Noor",
+    "inspiration": "Begum Rokeya — writer and reformer; Historical legend; Support / resource",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Dream Archive",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "DRAW", "value": 1 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-006",
+    "name": "Nazrul Agni",
+    "inspiration": "Kazi Nazrul Islam — poet and musician; Historical legend; Comeback",
+    "energy": 4,
+    "power": 5,
+    "hp": 5,
+    "ability": {
+      "name": "Rebel Verse",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "LOCATION_SCORE_LOWER" },
+          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 3 }]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-004",
+    "name": "Pritila",
+    "inspiration": "Pritilata Waddedar — revolutionary; Historical legend; Damage",
+    "energy": 3,
+    "power": 4,
+    "hp": 3,
+    "ability": {
+      "name": "Break the Siege",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "DAMAGE", "target": "HIGHEST_HP_ENEMY_HERE", "value": 3 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-009",
+    "name": "Lalon Fakir",
+    "inspiration": "Lalon Shah — mystic and musician; Historical legend; Healing",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Song of Return",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "HEAL", "target": "MOST_INJURED_OTHER_ALLY_HERE", "value": 3 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-037",
+    "name": "Hamza Dhrubo",
+    "inspiration": "Hamza Choudhury — football midfielder; Football; Flagship / commander",
+    "energy": 6,
+    "power": 7,
+    "hp": 8,
+    "ability": {
+      "name": "Midfield Dominion",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "ADD_POWER", "target": "OTHER_ALLIES_HERE", "value": 2 },
+        { "type": "ADD_MAX_AND_CURRENT_HP", "target": "OTHER_ALLIES_HERE", "value": 1 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-038",
+    "name": "Jamal Joddha",
+    "inspiration": "Jamal Bhuyan — football; Football; Playmaker",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Through Pass",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "MOVE",
+          "target": "OLDEST_OTHER_ALLY_HERE",
+          "mode": "LOWER_ADJACENT_SCORE"
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-021",
+    "name": "Sabina Shikha",
+    "inspiration": "Sabina Khatun — football; Football; Mobility",
+    "energy": 3,
+    "power": 4,
+    "hp": 4,
+    "ability": {
+      "name": "Swift Passage",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "MOVE", "target": "OLDEST_OTHER_ALLY_HERE", "mode": "RIGHT" }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-039",
+    "name": "Rakib Bijoy",
+    "inspiration": "Rakib Hossain — footballer; Football; Speed / offense",
+    "energy": 2,
+    "power": 3,
+    "hp": 3,
+    "ability": {
+      "name": "Breakaway",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "FEWER_ALLIES_HERE_THAN_ENEMIES" },
+          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-018",
+    "name": "Shakiraan",
+    "inspiration": "Shakib Al Hasan — cricket; Cricket; Versatile",
+    "energy": 4,
+    "power": 5,
+    "hp": 5,
+    "ability": {
+      "name": "All-Round Strike",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "DAMAGE", "target": "HIGHEST_POWER_ENEMY_HERE", "value": 2 },
+        { "type": "HEAL", "target": "MOST_INJURED_OTHER_ALLY_HERE", "value": 2 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-020",
+    "name": "Tamiraan",
+    "inspiration": "Tamim Iqbal — cricket; Cricket; Burst",
+    "energy": 3,
+    "power": 5,
+    "hp": 4,
+    "ability": {
+      "name": "Opening Drive",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "NO_OTHER_ALLY_HERE" },
+          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-040",
+    "name": "Taskin Tufaan",
+    "inspiration": "Taskin Ahmed — cricketer; Cricket; Damage",
+    "energy": 4,
+    "power": 5,
+    "hp": 5,
+    "ability": {
+      "name": "Thunder Delivery",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "DAMAGE", "target": "LOWEST_HP_ENEMY_HERE", "value": 4 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-041",
+    "name": "Fizaan",
+    "inspiration": "Mustafizur Rahman — cricketer; Cricket; Control",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "River Cutter",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "REDUCE_POWER_AND_DAMAGE",
+          "target": "HIGHEST_POWER_ENEMY_HERE",
+          "power": 2,
+          "damage": 1
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-022",
+    "name": "Chanchal Rupa",
+    "inspiration": "Chanchal Chowdhury — actor; Film, television & streaming; Adaptation",
+    "energy": 4,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Many Faces",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "COPY_PRINTED_POWER_STRONGEST_OTHER_ALLY" }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-024",
+    "name": "Moshar Rosh",
+    "inspiration": "Mosharraf Karim — actor; Film, television & streaming; Trickery",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Perfect Timing",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "REDUCE_POWER", "target": "HIGHEST_POWER_ENEMY_HERE", "value": 2 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-042",
+    "name": "Nishor",
+    "inspiration": "Afran Nisho — actor; Film, television & streaming; Resilience",
+    "energy": 4,
+    "power": 5,
+    "hp": 6,
+    "ability": {
+      "name": "Second Act",
+      "trigger": "ON_DAMAGE_SURVIVED",
+      "effects": [{ "type": "ADD_POWER", "target": "SELF", "value": 3 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-043",
+    "name": "Apurvayan",
+    "inspiration": "Ziaul Faruq Apurba — actor; Film, television & streaming; Support",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Thread of Trust",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "ADD_POWER", "target": "OLDEST_ALLY_AT_EACH_ADJACENT", "value": 1 },
+        { "type": "HEAL", "target": "OLDEST_ALLY_AT_EACH_ADJACENT", "value": 1 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-044",
+    "name": "Shakib Sheraan",
+    "inspiration": "Shakib Khan — film actor; Film, television & streaming; Heavy hitter",
+    "energy": 6,
+    "power": 8,
+    "hp": 7,
+    "ability": {
+      "name": "Grand Entrance",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "ENEMY_PRESENT_HERE" },
+          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
+        },
+        { "type": "ADD_POWER", "target": "OLDEST_OTHER_ALLY_HERE", "value": 2 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-045",
+    "name": "Mehza Noor",
+    "inspiration": "Mehazabien Chowdhury — actress; Film, television & streaming; Illusion / protection",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Moon Veil",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "ADD_MAX_AND_CURRENT_HP",
+          "target": "LOWEST_HP_OTHER_ALLY_HERE",
+          "value": 3
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-046",
+    "name": "Farin Tara",
+    "inspiration": "Tasnia Farin — actress; Film, television & streaming; Resource / mobility",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Star Passage",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "ALLY_AT_ADJACENT" },
+          "then": [{ "type": "DRAW", "value": 1 }]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-047",
+    "name": "Tisha Jhinuk",
+    "inspiration": "Tanjin Tisha — actress; Film, television & streaming; Growth",
+    "energy": 3,
+    "power": 3,
+    "hp": 4,
+    "ability": {
+      "name": "Jewel Chorus",
+      "trigger": "END_OF_TURN",
+      "cap": 3,
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "OTHER_ALLY_HERE" },
+          "then": [
+            {
+              "type": "ADD_POWER_CAPPED",
+              "target": "SELF",
+              "value": 1,
+              "cap": 3,
+              "flagKey": "jewelChorusBonus"
+            }
+          ]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-048",
+    "name": "Polash Rong",
+    "inspiration": "Ziaul Hoque Polash — television actor; Film, television & streaming; Comedy / decoy",
+    "energy": 1,
+    "power": 1,
+    "hp": 2,
+    "ability": {
+      "name": "Para Performance",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "SUMMON_TOKEN", "count": 1, "power": 1, "hp": 1 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-049",
+    "name": "Yunus Shunno",
+    "inspiration": "Muhammad Yunus — economist and public figure; Public life & politics; Resource / support",
+    "energy": 4,
+    "power": 3,
+    "hp": 6,
+    "ability": {
+      "name": "Seed of Renewal",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "ADD_POWER",
+          "target": "LOWEST_POWER_ALLY_AT_EACH_OTHER_LOCATION",
+          "value": 2
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-050",
+    "name": "Nahid Shikha",
+    "inspiration": "Nahid Islam — political figure; Public life & politics; Rally",
+    "energy": 3,
+    "power": 3,
+    "hp": 4,
+    "ability": {
+      "name": "Gathering Call",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "NAHID_RALLY" }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-051",
+    "name": "Partho Bakya",
+    "inspiration": "Andaleeve Rahman Partho — political figure; Public life & politics; Tactical support",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Council Accord",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "HEAL_AND_BUFF",
+          "target": "LOWEST_POWER_OTHER_ALLY_HERE",
+          "heal": 1,
+          "power": 2
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-017",
+    "name": "Tahsaan",
+    "inspiration": "Tahsan Khan — singer and actor; Music & dance; Support",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Celestial Chorus",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "ADD_POWER", "target": "OTHER_ALLIES_HERE", "value": 1 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-052",
+    "name": "Pritom Shoor",
+    "inspiration": "Pritom Hasan — musician and actor; Music & dance; Tempo",
+    "energy": 3,
+    "power": 4,
+    "hp": 4,
+    "ability": {
+      "name": "Beat Surge",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "GAIN_POWER_PER_OTHER_ALLY", "max": 3 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-053",
+    "name": "Xefera",
+    "inspiration": "Xefer Rahman — singer; Music & dance; Disruption",
+    "energy": 4,
+    "power": 4,
+    "hp": 5,
+    "ability": {
+      "name": "Prism Frequency",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "REDUCE_POWER", "target": "ENEMIES_HERE", "value": 1 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-054",
+    "name": "Ridy Nritya",
+    "inspiration": "Ridy Sheikh — dancer and choreographer; Music & dance; Mobility",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Step of Light",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "MOVE",
+          "target": "SELF",
+          "mode": "LOWER_ADJACENT_SCORE",
+          "gainPowerIfMoved": 2
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-031",
+    "name": "Rafsaan Bhoj",
+    "inspiration": "Rafsan the Chotobhai — food creator; Digital creators & influencers; Support",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Bhoj Break",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "HEAL_AND_BUFF",
+          "target": "MOST_INJURED_OTHER_ALLY_HERE",
+          "heal": 2,
+          "power": 1
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-029",
+    "name": "Nadir Pathik",
+    "inspiration": "Nadir Nibras — travel filmmaker; Digital creators & influencers; Mobility",
+    "energy": 3,
+    "power": 3,
+    "hp": 5,
+    "ability": {
+      "name": "Hidden Route",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "MOVE",
+          "target": "SELF",
+          "mode": "LOWER_ADJACENT_SCORE"
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-027",
+    "name": "Ayman Shikkha",
+    "inspiration": "Ayman Sadiq — educator and creator; Digital creators & influencers; Resource",
+    "energy": 1,
+    "power": 1,
+    "hp": 3,
+    "ability": {
+      "name": "Quick Lesson",
+      "trigger": "ON_DEPLOY",
+      "effects": [{ "type": "DRAW", "value": 1 }]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-028",
+    "name": "Muneira",
+    "inspiration": "Munzereen Shahid — educator and creator; Digital creators & influencers; Support",
+    "energy": 2,
+    "power": 2,
+    "hp": 4,
+    "ability": {
+      "name": "Clear Command",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "ADD_POWER", "target": "OLDEST_OTHER_ALLY_HERE", "value": 2 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-032",
+    "name": "Prottoy Natok",
+    "inspiration": "Prottoy Heron — comedy creator; Digital creators & influencers; Disruption",
+    "energy": 3,
+    "power": 3,
+    "hp": 4,
+    "ability": {
+      "name": "Plot Twist",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        { "type": "REDUCE_POWER", "target": "NEWEST_ENEMY_HERE", "value": 3 }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-033",
+    "name": "Raba Jhakanaka",
+    "inspiration": "Raba Khan — comedy creator; Digital creators & influencers; Counter / support",
+    "energy": 2,
+    "power": 3,
+    "hp": 3,
+    "ability": {
+      "name": "Punchline",
+      "trigger": "ON_DEPLOY",
+      "effects": [
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "ENEMY_PRESENT_HERE" },
+          "then": [
+            {
+              "type": "ADD_POWER",
+              "target": "LOWEST_POWER_OTHER_ALLY_HERE",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    "assets": { "guardian": null, "shadow": null }
+  }
+]

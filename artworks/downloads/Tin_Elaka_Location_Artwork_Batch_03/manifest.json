@@ -1,0 +1,62 @@
+[
+  {
+    "id": "TE-L13",
+    "name": "Shobuj Bagan",
+    "inspiration": "Srimangal Tea Gardens",
+    "master": "masters/TE-L13_shobuj-bagan.png",
+    "webp": "webp/TE-L13_shobuj-bagan.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  },
+  {
+    "id": "TE-L14",
+    "name": "Jolbon",
+    "inspiration": "Ratargul Swamp Forest",
+    "master": "masters/TE-L14_jolbon.png",
+    "webp": "webp/TE-L14_jolbon.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  },
+  {
+    "id": "TE-L15",
+    "name": "Meghshikhor",
+    "inspiration": "Nilgiri, Bandarban",
+    "master": "masters/TE-L15_meghshikhor.png",
+    "webp": "webp/TE-L15_meghshikhor.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  },
+  {
+    "id": "TE-L16",
+    "name": "Dui Surjo",
+    "inspiration": "Kuakata",
+    "master": "masters/TE-L16_dui-surjo.png",
+    "webp": "webp/TE-L16_dui-surjo.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  },
+  {
+    "id": "TE-L17",
+    "name": "Shila Bihar",
+    "inspiration": "Paharpur",
+    "master": "masters/TE-L17_shila-bihar.png",
+    "webp": "webp/TE-L17_shila-bihar.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  },
+  {
+    "id": "TE-L18",
+    "name": "Shomudro Bandar",
+    "inspiration": "Chattogram Port",
+    "master": "masters/TE-L18_shomudro-bandar.png",
+    "webp": "webp/TE-L18_shomudro-bandar.webp",
+    "width": 1536,
+    "height": 1024,
+    "status": "review"
+  }
+]

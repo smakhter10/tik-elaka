@@ -1,0 +1,98 @@
+[
+  {
+    "id": "TE-046",
+    "name": "Farin Tara",
+    "inspiration": "Tasnia Farin",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-046_farin-tara_shadow.png",
+    "webp": "webp/TE-046_farin-tara_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-047",
+    "name": "Tisha Jhinuk",
+    "inspiration": "Tanjin Tisha",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-047_tisha-jhinuk_shadow.png",
+    "webp": "webp/TE-047_tisha-jhinuk_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-048",
+    "name": "Polash Rong",
+    "inspiration": "Ziaul Hoque Polash",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-048_polash-rong_shadow.png",
+    "webp": "webp/TE-048_polash-rong_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-049",
+    "name": "Yunus Shunno",
+    "inspiration": "Muhammad Yunus",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-049_yunus-shunno_shadow.png",
+    "webp": "webp/TE-049_yunus-shunno_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-050",
+    "name": "Nahid Shikha",
+    "inspiration": "Nahid Islam",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-050_nahid-shikha_shadow.png",
+    "webp": "webp/TE-050_nahid-shikha_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-051",
+    "name": "Partho Bakya",
+    "inspiration": "Andaleeve Rahman Partho",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-051_partho-bakya_shadow.png",
+    "webp": "webp/TE-051_partho-bakya_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-052",
+    "name": "Pritom Shoor",
+    "inspiration": "Pritom Hasan",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-052_pritom-shoor_shadow.png",
+    "webp": "webp/TE-052_pritom-shoor_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-053",
+    "name": "Xefera",
+    "inspiration": "Xefer Rahman",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-053_xefera_shadow.png",
+    "webp": "webp/TE-053_xefera_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  }
+]

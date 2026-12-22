@@ -1,0 +1,82 @@
+[
+  {
+    "id": "TE-005",
+    "name": "Rokeya Noor",
+    "inspiration": "Begum Rokeya",
+    "master": "masters/TE-005_rokeya-noor.png",
+    "webp": "webp/TE-005_rokeya-noor.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-006",
+    "name": "Nazrul Agni",
+    "inspiration": "Kazi Nazrul Islam",
+    "master": "masters/TE-006_nazrul-agni.png",
+    "webp": "webp/TE-006_nazrul-agni.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-004",
+    "name": "Pritila",
+    "inspiration": "Pritilata Waddedar",
+    "master": "masters/TE-004_pritila.png",
+    "webp": "webp/TE-004_pritila.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-009",
+    "name": "Lalon Fakir",
+    "inspiration": "Lalon Shah",
+    "master": "masters/TE-009_lalon-fakir.png",
+    "webp": "webp/TE-009_lalon-fakir.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-037",
+    "name": "Hamza Dhrubo",
+    "inspiration": "Hamza Choudhury",
+    "master": "masters/TE-037_hamza-dhrubo.png",
+    "webp": "webp/TE-037_hamza-dhrubo.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-038",
+    "name": "Jamal Joddha",
+    "inspiration": "Jamal Bhuyan",
+    "master": "masters/TE-038_jamal-joddha.png",
+    "webp": "webp/TE-038_jamal-joddha.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-021",
+    "name": "Sabina Shikha",
+    "inspiration": "Sabina Khatun",
+    "master": "masters/TE-021_sabina-shikha.png",
+    "webp": "webp/TE-021_sabina-shikha.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-039",
+    "name": "Rakib Bijoy",
+    "inspiration": "Rakib Hossain",
+    "master": "masters/TE-039_rakib-bijoy.png",
+    "webp": "webp/TE-039_rakib-bijoy.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  }
+]

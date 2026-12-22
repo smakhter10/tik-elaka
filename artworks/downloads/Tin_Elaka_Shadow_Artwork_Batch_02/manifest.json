@@ -1,0 +1,98 @@
+[
+  {
+    "id": "TE-040",
+    "name": "Taskin Tufaan",
+    "inspiration": "Taskin Ahmed",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-040_taskin-tufaan_shadow.png",
+    "webp": "webp/TE-040_taskin-tufaan_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-041",
+    "name": "Fizaan",
+    "inspiration": "Mustafizur Rahman",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-041_fizaan_shadow.png",
+    "webp": "webp/TE-041_fizaan_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-022",
+    "name": "Chanchal Rupa",
+    "inspiration": "Chanchal Chowdhury",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-022_chanchal-rupa_shadow.png",
+    "webp": "webp/TE-022_chanchal-rupa_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-024",
+    "name": "Moshar Rosh",
+    "inspiration": "Mosharraf Karim",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-024_moshar-rosh_shadow.png",
+    "webp": "webp/TE-024_moshar-rosh_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-042",
+    "name": "Nishor",
+    "inspiration": "Afran Nisho",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-042_nishor_shadow.png",
+    "webp": "webp/TE-042_nishor_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-043",
+    "name": "Apurvayan",
+    "inspiration": "Ziaul Faruq Apurba",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-043_apurvayan_shadow.png",
+    "webp": "webp/TE-043_apurvayan_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-044",
+    "name": "Shakib Sheraan",
+    "inspiration": "Shakib Khan",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-044_shakib-sheraan_shadow.png",
+    "webp": "webp/TE-044_shakib-sheraan_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  },
+  {
+    "id": "TE-045",
+    "name": "Mehza Noor",
+    "inspiration": "Mehazabien Chowdhury",
+    "variant": "shadow",
+    "faction": "Chhayabahini",
+    "master": "masters/TE-045_mehza-noor_shadow.png",
+    "webp": "webp/TE-045_mehza-noor_shadow.webp",
+    "width": 1024,
+    "height": 1536,
+    "status": "review"
+  }
+]

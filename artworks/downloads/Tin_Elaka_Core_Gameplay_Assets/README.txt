@@ -1,0 +1,2 @@
+TIN ELAKA — Core Gameplay Assets
+Nine separate assets with PNG masters and optimized WebP copies. Icons and deployment-effect sprites have genuine alpha transparency. Location and token artworks are full-bleed. The icons are standalone glyphs; render stats and badges dynamically in React. Deployment rings are static overlay textures, animate opacity/scale in CSS. Blank Echo is a summoned token, 1 Power and 1 HP, with no printed Energy cost; do not include in the deck roster. The unrevealed-location visual contains no hidden identity.

@@ -1,0 +1,208 @@
+/* Dev-only preview controls (/battlefield-preview.html). Scoped under .bp-*
+   so the production battlefield UI is untouched. */
+
+.bp {
+  position: fixed;
+  inset: 0;
+  background: #061012;
+}
+
+.bp-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bp-toggle {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 400;
+  padding: 12px 6px;
+  border: 1px solid rgba(245, 223, 161, 0.55);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: rgba(6, 16, 18, 0.92);
+  color: #ffe9b0;
+  font: 700 10px/1 "Space Grotesk", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.bp-toggle:hover,
+.bp-toggle:focus-visible {
+  color: #fff;
+  border-color: #ffd166;
+  outline: none;
+}
+
+.bp-panel {
+  position: fixed;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 401;
+  width: min(330px, calc(100vw - 28px));
+  max-height: min(86dvh, 660px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid rgba(245, 223, 161, 0.45);
+  border-radius: 14px;
+  background: rgba(7, 15, 17, 0.97);
+  color: #fff1cf;
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+}
+
+.bp-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bp-panel__eyebrow {
+  margin: 0;
+  color: #ffd166;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.bp-panel__title {
+  margin: 2px 0 0;
+  color: #fff1cf;
+  font-family: "Bangers", Impact, "Arial Black", sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.bp-panel__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(245, 223, 161, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffe9b0;
+  cursor: pointer;
+}
+
+.bp-panel__close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bp-panel__note {
+  margin: 8px 0 12px;
+  color: #b9c7c3;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.bp-panel__label {
+  margin: 12px 0 6px;
+  color: #ffd166;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bp-panel__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bp-panel__scenario,
+.bp-panel__side,
+.bp-panel__hide {
+  border: 1px solid rgba(245, 223, 161, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f2ead6;
+  font: 600 11px/1.25 "Space Grotesk", system-ui, sans-serif;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.bp-panel__scenario {
+  padding: 7px 8px;
+  text-align: left;
+}
+
+.bp-panel__scenario:hover,
+.bp-panel__side:hover,
+.bp-panel__hide:hover {
+  border-color: rgba(255, 209, 102, 0.75);
+  background: rgba(255, 209, 102, 0.1);
+}
+
+.bp-panel__scenario[aria-pressed="true"] {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.18);
+  color: #fff7e0;
+}
+
+.bp-panel__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.bp-panel__side {
+  padding: 8px 6px;
+}
+
+.bp-panel__side[data-side="GUARDIAN"][aria-pressed="true"] {
+  border-color: #23c98c;
+  background: rgba(16, 185, 129, 0.22);
+  color: #eafff6;
+}
+
+.bp-panel__side[data-side="SHADOW"][aria-pressed="true"] {
+  border-color: #b478ff;
+  background: rgba(168, 85, 247, 0.24);
+  color: #f6ecff;
+}
+
+.bp-panel__hint {
+  margin: 12px 0 10px;
+  color: #b9c7c3;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.bp-panel__hide {
+  width: 100%;
+  padding: 8px 10px;
+}
+
+.bp-panel button:focus-visible {
+  outline: 2px solid #ffd166;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-panel__scenario,
+  .bp-panel__side,
+  .bp-panel__hide {
+    transition: none;
+  }
+}

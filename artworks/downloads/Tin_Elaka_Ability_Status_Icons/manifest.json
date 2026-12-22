@@ -1,0 +1,182 @@
+[
+  {
+    "id": "healing",
+    "name": "Healing",
+    "master": "masters/healing-icon.png",
+    "webp": "webp/healing-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "damage",
+    "name": "Damage",
+    "master": "masters/damage-icon.png",
+    "webp": "webp/damage-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "power-gain",
+    "name": "Power Gain",
+    "master": "masters/power-gain-icon.png",
+    "webp": "webp/power-gain-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "protection",
+    "name": "Protection",
+    "master": "masters/protection-icon.png",
+    "webp": "webp/protection-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "movement",
+    "name": "Movement",
+    "master": "masters/movement-icon.png",
+    "webp": "webp/movement-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "draw-card",
+    "name": "Draw Card",
+    "master": "masters/draw-card-icon.png",
+    "webp": "webp/draw-card-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "summoning",
+    "name": "Summoning",
+    "master": "masters/summoning-icon.png",
+    "webp": "webp/summoning-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "energy-gain",
+    "name": "Energy Gain",
+    "master": "masters/energy-gain-icon.png",
+    "webp": "webp/energy-gain-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "power-loss",
+    "name": "Power Loss",
+    "master": "masters/power-loss-icon.png",
+    "webp": "webp/power-loss-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "triggered-ability",
+    "name": "Triggered Ability",
+    "master": "masters/triggered-ability-icon.png",
+    "webp": "webp/triggered-ability-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "reflection",
+    "name": "Reflection",
+    "master": "masters/reflection-icon.png",
+    "webp": "webp/reflection-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  },
+  {
+    "id": "removal",
+    "name": "Removal",
+    "master": "masters/removal-icon.png",
+    "webp": "webp/removal-icon.webp",
+    "master_size": [
+      627,
+      627
+    ],
+    "webp_size": [
+      256,
+      256
+    ],
+    "transparent": true
+  }
+]

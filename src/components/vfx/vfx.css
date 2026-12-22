@@ -1,0 +1,235 @@
+/* ==========================================================================
+   Tin Elaka — reusable gameplay VFX
+   Sprite effects, overlay layer and CSS card feedback (shake / glow /
+   floating numbers). Fonts reuse the established families: Bangers
+   (--te-font-display) for floating numbers, Space Grotesk for UI.
+   ========================================================================== */
+
+/* --- Sprite effect renderer --------------------------------------------- */
+
+.te-sprite-effect {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  z-index: 40;
+}
+
+/* --- Overlay layer over a card ------------------------------------------- */
+
+.te-vfx-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  overflow: visible;
+}
+
+/* --- Card feedback wrapper (shake / glow / floats) ------------------------ */
+
+.te-card-feedback {
+  position: relative;
+  /* Lets floating numbers scale with the card via cqw without touching the
+     card's own container queries. */
+  container-type: inline-size;
+}
+
+/* Damage: brief horizontal shake. Two identical keyframe names alternate so
+   consecutive triggers always restart the animation. */
+@keyframes te-vfx-shake-a {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-2.6%);
+  }
+  30% {
+    transform: translateX(2.1%);
+  }
+  45% {
+    transform: translateX(-1.6%);
+  }
+  60% {
+    transform: translateX(1.1%);
+  }
+  80% {
+    transform: translateX(-0.5%);
+  }
+}
+
+@keyframes te-vfx-shake-b {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-2.6%);
+  }
+  30% {
+    transform: translateX(2.1%);
+  }
+  45% {
+    transform: translateX(-1.6%);
+  }
+  60% {
+    transform: translateX(1.1%);
+  }
+  80% {
+    transform: translateX(-0.5%);
+  }
+}
+
+.te-card-feedback--shake-a {
+  animation: te-vfx-shake-a 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.te-card-feedback--shake-b {
+  animation: te-vfx-shake-b 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Healing: subtle emerald glow wash. drop-shadow follows the card's rounded
+   silhouette instead of a rectangular box-shadow halo. */
+@keyframes te-vfx-glow-a {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(52, 211, 153, 0)) brightness(1);
+  }
+  30% {
+    filter: drop-shadow(0 0 0.9em rgba(52, 211, 153, 0.72))
+      drop-shadow(0 0 1.9em rgba(16, 185, 129, 0.38)) brightness(1.13);
+  }
+  100% {
+    filter: drop-shadow(0 0 0 rgba(52, 211, 153, 0)) brightness(1);
+  }
+}
+
+@keyframes te-vfx-glow-b {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(52, 211, 153, 0)) brightness(1);
+  }
+  30% {
+    filter: drop-shadow(0 0 0.9em rgba(52, 211, 153, 0.72))
+      drop-shadow(0 0 1.9em rgba(16, 185, 129, 0.38)) brightness(1.13);
+  }
+  100% {
+    filter: drop-shadow(0 0 0 rgba(52, 211, 153, 0)) brightness(1);
+  }
+}
+
+.te-card-feedback--glow-a {
+  animation: te-vfx-glow-a 760ms ease-out both;
+}
+
+.te-card-feedback--glow-b {
+  animation: te-vfx-glow-b 760ms ease-out both;
+}
+
+/* --- Floating numbers ------------------------------------------------------ */
+
+.te-card-feedback__floats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: visible;
+}
+
+.te-vfx-float {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  font-family: var(--te-font-display, "Bangers", "Impact", "Arial Black", sans-serif);
+  /* Scales with the card (cqw of the feedback wrapper) but stays readable on
+     tiny 80px battlefield tiles. */
+  font-size: clamp(17px, 15cqw, 48px);
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  /* Dark outline drawn outside the glyph (paint-order) so the number stays
+     legible over bright artwork and over the red/emerald sprite bursts. */
+  -webkit-text-stroke: 0.14em #1a0508;
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0.16em rgba(0, 0, 0, 0.55);
+  animation: te-vfx-float 900ms linear both;
+}
+
+.te-vfx-float--damage {
+  color: #ff7d72;
+}
+
+.te-vfx-float--heal {
+  color: #57e894;
+}
+
+/* Pops up, rises, holds fully opaque for the first half (so it can be read
+   while the sprite burst plays), then fades out. */
+@keyframes te-vfx-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0.35em) scale(0.72);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -0.25em) scale(1.16);
+    animation-timing-function: linear;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -1.35em) scale(1.03);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -2.3em) scale(1);
+  }
+}
+
+/* --- Reduced motion --------------------------------------------------------- */
+/* Shake and float movement are nonessential: drop them. The sprite playback
+   and color feedback (glow / hit flash / badge pulse) remain.
+
+   The app-wide reduced-motion reset (index.css) forces every animation to
+   ~0ms, which would make the floating number and the heal glow flash past
+   unreadably — feedback, not decoration. Both are opacity/filter-only under
+   reduced motion (no movement), so they keep their readable lifetimes here:
+   class specificity outranks the universal selector even under !important. */
+/* Descendant/compound selectors keep specificity (0,2,0) above both the
+   universal reset (index.css) and the battlefield-scoped reset
+   (battlefield.css `.bf *`), regardless of stylesheet order. */
+@media (prefers-reduced-motion: reduce) {
+  .te-card-feedback--shake-a,
+  .te-card-feedback--shake-b {
+    animation: none;
+  }
+
+  .te-card-feedback .te-vfx-float {
+    animation-name: te-vfx-float-reduced;
+    animation-duration: 900ms !important;
+  }
+
+  .te-card-feedback.te-card-feedback--glow-a,
+  .te-card-feedback.te-card-feedback--glow-b {
+    animation-duration: 760ms !important;
+  }
+}
+
+@keyframes te-vfx-float-reduced {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}

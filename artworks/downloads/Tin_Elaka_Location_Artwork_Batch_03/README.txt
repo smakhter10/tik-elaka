@@ -1,0 +1,2 @@
+TIN ELAKA — Season One / Location Artwork Batch 03
+Six individual location illustrations (TE-L13–TE-L18) based on the Season One Location Design Bible. These are original fantasy interpretations of Bangladeshi settings. PNG masters are unchanged artwork outputs. WebP copies are compressed at quality 90, retaining the original dimensions. No UI or card framing is baked into the artwork. Contact sheet is for review only; the locations are not approved for integration until reviewed.

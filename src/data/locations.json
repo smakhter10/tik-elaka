@@ -1,0 +1,182 @@
+[
+  {
+    "id": "TE-L01",
+    "name": "Bonchhaya",
+    "inspiration": "Sundarbans",
+    "lore": "Bonbibi's living forest shelters wounded Echoes beneath sentient mangroves.",
+    "abilityName": "Forest Sanctuary",
+    "description": "At the end of each turn, each side heals its most injured surviving Echo here by 1 HP.",
+    "handler": "TE-L01",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L02",
+    "name": "Shonar Teer",
+    "inspiration": "Cox's Bazar",
+    "lore": "A seemingly endless golden shore guards a mirror where the Hollow meets the sea.",
+    "abilityName": "Open Horizon",
+    "description": "At final scoring, each side with at least one Echo here gains +1 location score per empty friendly slot here.",
+    "handler": "TE-L02",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L03",
+    "name": "Padmar Dwar",
+    "inspiration": "Padma Bridge",
+    "lore": "A colossal bridge of runes connects distant realms over a glowing river.",
+    "abilityName": "Gate of Passage",
+    "description": "The first friendly Echo per side to successfully move into this location gains +2 Power.",
+    "handler": "TE-L03",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L04",
+    "name": "Nagar Rekha",
+    "inspiration": "Dhaka Metro Rail",
+    "lore": "A spectral train carries defenders between floating city districts.",
+    "abilityName": "Last Train",
+    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), move each side's oldest Echo here to the next location on the right, or to the left if this is the rightmost location. If that destination is full, do not move it.",
+    "handler": "TE-L04",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L05",
+    "name": "Jadubazar",
+    "inspiration": "Old Dhaka Chawkbazar",
+    "lore": "A night market trades enchanted street food and fragments of forgotten stories.",
+    "abilityName": "One More Plate",
+    "description": "The first time each side plays a printed Energy 2 Echo here, that side draws 1 card after the Echo's entry ability resolves.",
+    "handler": "TE-L05",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L06",
+    "name": "Bijoy Arena",
+    "inspiration": "Mirpur Cricket Stadium",
+    "lore": "An arena lit by enchanted floodlights turns crowd chants into strength.",
+    "abilityName": "Crowd Roar",
+    "description": "At the end of turn 4, if both sides have at least one Echo here and their location scores are tied, each side's oldest Echo here gains +2 Power.",
+    "handler": "TE-L06",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L07",
+    "name": "Golap Durbar",
+    "inspiration": "Ahsan Manzil",
+    "lore": "A rose-colored palace hosts the council of magical guilds.",
+    "abilityName": "Royal Assembly",
+    "description": "At final scoring, each side gains +3 location score here if its surviving Echoes here have at least three distinct printed Energy costs.",
+    "handler": "TE-L07",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L08",
+    "name": "Lal Durg",
+    "inspiration": "Lalbagh Fort",
+    "lore": "An ancient red fortress is defended by a stubborn magical wall.",
+    "abilityName": "Fortress Ward",
+    "description": "The first time each side would take positive HP damage to an Echo here, reduce that single damage instance by 2 (minimum 0).",
+    "handler": "TE-L08",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L09",
+    "name": "Bhashar Alok",
+    "inspiration": "Shaheed Minar",
+    "lore": "A sanctuary of memory protects the words that keep the realms connected.",
+    "abilityName": "Voice of Memory",
+    "description": "Echoes here cannot take HP damage from any source. Power changes, movement and non-damage effects still work.",
+    "handler": "TE-L09",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L10",
+    "name": "Nouka Ghat",
+    "inspiration": "Sadarghat",
+    "lore": "An enchanted river terminal ferries travelers through the dark waterways.",
+    "abilityName": "Ferry Blessing",
+    "description": "The first friendly Echo per side to successfully move out of here gains +1 Power at its destination.",
+    "handler": "TE-L10",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L11",
+    "name": "Nilmoti Dweep",
+    "inspiration": "Saint Martin's Island",
+    "lore": "A small island surrounded by luminous reef spirits shelters new arrivals.",
+    "abilityName": "Pearl Shield",
+    "description": "The first Echo per side played here with printed Energy 1 or 2 gains +2 maximum HP and +2 current HP immediately after placement, before its entry ability.",
+    "handler": "TE-L11",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L12",
+    "name": "Neel Hrod",
+    "inspiration": "Kaptai Lake",
+    "lore": "A vast blue reservoir carries restorative magic between the hills.",
+    "abilityName": "Lake of Renewal",
+    "description": "At the end of turn 3, for each side with an Echo here, heal that side's most injured Echo at each adjacent location by 2 HP.",
+    "handler": "TE-L12",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L13",
+    "name": "Shobuj Bagan",
+    "inspiration": "Srimangal Tea Gardens",
+    "lore": "Endless terraces of enchanted tea leaves feed the life force of travelers.",
+    "abilityName": "First Harvest",
+    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), each side's lowest-current-HP Echo here gains +1 Power, +2 maximum HP and +2 current HP.",
+    "handler": "TE-L13",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L14",
+    "name": "Jolbon",
+    "inspiration": "Ratargul Swamp Forest",
+    "lore": "Flooded trees pull magical energy from crowded gatherings.",
+    "abilityName": "Sinking Roots",
+    "description": "At the end of turn 4, each side's highest-current-Power Echo here loses 1 Power per other friendly Echo here, up to 3 (minimum 0 Power).",
+    "handler": "TE-L14",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L15",
+    "name": "Meghshikhor",
+    "inspiration": "Nilgiri, Bandarban",
+    "lore": "A mountaintop fortress rises above the clouds and welcomes mighty guardians.",
+    "abilityName": "Above the Clouds",
+    "description": "Whenever an Echo with printed Energy 5 or more is played here, it gains +2 Power immediately after placement, before its entry ability.",
+    "handler": "TE-L15",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L16",
+    "name": "Dui Surjo",
+    "inspiration": "Kuakata",
+    "lore": "A twilight coast holds two magical sun discs that rise and set across the realm.",
+    "abilityName": "Twin Sun",
+    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), and again at the end of turn 5, each side's oldest Echo here gains +1 Power.",
+    "handler": "TE-L16",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L17",
+    "name": "Shila Bihar",
+    "inspiration": "Paharpur",
+    "lore": "A peaceful terracotta archive keeps ancient inscriptions alive.",
+    "abilityName": "Ancient Harmony",
+    "description": "At the end of turn 4, every Echo here at full current HP gains +1 Power.",
+    "handler": "TE-L17",
+    "assets": { "guardian": null, "shadow": null }
+  },
+  {
+    "id": "TE-L18",
+    "name": "Shomudro Bandar",
+    "inspiration": "Chattogram Port",
+    "lore": "A magical trade harbor supplies both armies through floating cargo vessels.",
+    "abilityName": "Supply Convoy",
+    "description": "At the end of turn 4, each side with at least two surviving Echoes here gets +1 bonus Energy on turn 5 only (6 total rather than 5).",
+    "handler": "TE-L18",
+    "assets": { "guardian": null, "shadow": null }
+  }
+]

@@ -7,7 +7,7 @@ description: Implement, inspect, test, or propose changes to Tin Elaka character
 
 ## Authority
 
-Read `docs/TECHNICAL_ARCHITECTURE.md` and `docs/GAMEPLAY_RULEBOOK.md`, especially Appendix A, combat rules and implementation clarifications. Read `docs/IMPLEMENTATION_STATUS.md` when available. If the specifications are absent or contradictory, ask. Neither a skill nor implementation may silently change an approved stat, identity, ability, or balance value.
+Read `docs/TIN_ELAKA_V3_1_RELEASE_READINESS.md`, `docs/TIN_ELAKA_COMBAT_V3_1_RULEBOOK.md` and the approved catalog in `docs/TIN_ELAKA_COMBAT_V3_1_CHARACTER_BALANCE.md`. Read `PROGRESS.md` when available. If the specifications are absent or contradictory, ask. Neither a skill nor implementation may silently change an approved stat, identity, ability, or balance value.
 
 ## Implementation workflow
 

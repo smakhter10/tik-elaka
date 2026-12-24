@@ -61,7 +61,11 @@ export function addUnit(
     lane,
     slot,
     deploymentSequence: state.nextDeploymentSequence++,
-    power: def.power,
+    // Directly-added test units represent older, pre-existing board occupants
+    // unless a test overrides deploymentTurn/origin for combat eligibility.
+    deploymentTurn: state.turn - 1,
+    origin: "HAND",
+    attack: def.attack,
     hp: def.hp,
     maxHp: def.hp,
     flags: {},
@@ -79,9 +83,11 @@ export function addToken(
 ): CardInstance {
   return addUnit(state, side, lane, "TE-001", {
     definitionId: null,
-    power: 1,
+    // Combat V2 §3: blank Echo tokens are 0 Attack / 1 HP.
+    attack: 0,
     hp: 1,
     maxHp: 1,
+    origin: "SUMMON",
     ...overrides,
   });
 }
@@ -114,7 +120,7 @@ export function playCards(
   state: MatchState,
   side: Side,
   plays: PlaySpec[],
-  opts: { energy?: number } = {},
+  opts: { energy?: number; resolveCombat?: boolean } = {},
 ): PlayOutcome {
   let s = structuredClone(state);
   const events: GameEvent[] = [];
@@ -155,23 +161,51 @@ export function playCards(
   }
 
   const resolved = resolvePending(s);
-  return { state: resolved.state, events: [...events, ...resolved.events] };
+  s = resolved.state;
+  events.push(...resolved.events);
+  if (opts.resolveCombat) {
+    const combat = resolveCombatStep(s);
+    s = combat.state;
+    events.push(...combat.events);
+  }
+  return { state: s, events };
 }
 
-/** Resolve all pending plays without ending the turn. */
+/**
+ * Resolve deployments and entry/post-play steps without ending the turn.
+ * Stops before automatic combat so entry-ability unit tests can inspect the
+ * post-entry board; use `resolveCombatStep` or `resolveTurn` for combat.
+ */
 export function resolvePending(state: MatchState): PlayOutcome {
   let s = state;
   const events: GameEvent[] = [];
   let guard = 0;
   while (
     s.phase === "RESOLVE" &&
-    (s.players.GUARDIAN.pending.length > 0 || s.players.SHADOW.pending.length > 0)
+    (s.players.GUARDIAN.pending.length > 0 ||
+      s.players.SHADOW.pending.length > 0 ||
+      s.pendingEntries.length > 0)
   ) {
     const res = resolveNext(s);
     s = res.state;
     events.push(...res.events);
     guard++;
     if (guard > 100) throw new Error("resolvePending loop guard");
+  }
+  return { state: s, events };
+}
+
+/** Run the automatic basic-combat step for the current turn, if not yet run. */
+export function resolveCombatStep(state: MatchState): PlayOutcome {
+  let s = state;
+  const events: GameEvent[] = [];
+  let guard = 0;
+  while (s.phase === "RESOLVE" && !s.combatResolved) {
+    const res = resolveNext(s);
+    s = res.state;
+    events.push(...res.events);
+    guard++;
+    if (guard > 10) throw new Error("resolveCombatStep loop guard");
   }
   return { state: s, events };
 }
@@ -206,6 +240,9 @@ export function forceEndTurn(state: MatchState): PlayOutcome {
   s.players.SHADOW.locked = true;
   s.players.GUARDIAN.pending = [];
   s.players.SHADOW.pending = [];
+  s.pendingEntries = [];
+  // Forced end-of-turn helper: skip basic combat (tests cover it separately).
+  s.combatResolved = true;
   s.resolveTurn = s.initiative;
   return resolveTurn(s);
 }
@@ -222,6 +259,73 @@ export function passTurn(state: MatchState): PlayOutcome {
   }
   const resolved = resolveTurn(s);
   return { state: resolved.state, events: [...events, ...resolved.events] };
+}
+
+/** A planned play for `commitBoth`. */
+export interface SidePlaySpec {
+  cardId: string;
+  lane: LaneIndex;
+}
+
+/**
+ * Queue, lock and resolve both sides' plans through the real command path.
+ * By default runs through placements, entry/post-play steps and automatic
+ * combat (stopping before end-of-turn / advance, once `combatResolved` is true).
+ * `stopAfter` lets tests stop earlier: "placements" (before any entry) or
+ * "entries" (after entries, before combat).
+ */
+export function commitBoth(
+  state: MatchState,
+  guardianPlays: SidePlaySpec[],
+  shadowPlays: SidePlaySpec[],
+  opts: { stopAfter?: "placements" | "entries" } = {},
+): PlayOutcome {
+  let s = structuredClone(state);
+  const events: GameEvent[] = [];
+  s.phase = "PLAN";
+  for (const side of ["GUARDIAN", "SHADOW"] as const) {
+    const plays = side === "GUARDIAN" ? guardianPlays : shadowPlays;
+    const player = s.players[side];
+    const totalCost = plays.reduce(
+      (sum, p) => sum + (CHARACTER_BY_ID[p.cardId]?.energy ?? 0),
+      0,
+    );
+    player.energy = Math.max(player.energy, totalCost + 6);
+    player.locked = false;
+    player.queue = [];
+    const hand = setHand(s, side, plays.map((p) => p.cardId));
+    plays.forEach((p, i) => {
+      const res = applyCommand(s, {
+        type: "QUEUE_PLAY",
+        side,
+        cardInstanceId: hand[i]!.instanceId,
+        lane: p.lane,
+      });
+      if (res.error) throw new Error(`QUEUE_PLAY failed: ${res.error}`);
+      s = res.state;
+      events.push(...res.events);
+    });
+    const lock = applyCommand(s, { type: "LOCK_PLAN", side });
+    if (lock.error) throw new Error(`LOCK_PLAN failed: ${lock.error}`);
+    s = lock.state;
+    events.push(...lock.events);
+  }
+
+  let guard = 0;
+  while (s.phase === "RESOLVE" && !s.combatResolved) {
+    const res = resolveNext(s);
+    s = res.state;
+    events.push(...res.events);
+    guard++;
+    if (guard > 100) throw new Error("commitBoth loop guard");
+    const placementsRemain =
+      s.players.GUARDIAN.pending.length > 0 || s.players.SHADOW.pending.length > 0;
+    if (opts.stopAfter === "placements" && !placementsRemain) break;
+    if (opts.stopAfter === "entries" && !placementsRemain && s.pendingEntries.length === 0) {
+      break;
+    }
+  }
+  return { state: s, events };
 }
 
 export function eventsOfType(events: GameEvent[], type: GameEvent["type"]): GameEvent[] {

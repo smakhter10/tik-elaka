@@ -8,25 +8,31 @@ import type {
   Side,
 } from "../engine/types";
 import { createMatch, getEventsForSide, getPlayerView } from "../engine/gameState";
-import { applyCommand, resolveNext } from "../engine/gameEngine";
+import { applyCommand } from "../engine/gameEngine";
 import { otherSide } from "../engine/helpers";
 import { chooseNormalPlan } from "../ai/normalBot";
 import { initialBotRng } from "../ai/simulate";
 import { STARTER_DECK, getCardDefinition } from "../data/index";
-import { isValidDeck } from "../data/validate";
+import { deckProblem, practiceRules, practiceStarter } from "../services/practiceRules";
+import { usesV3 } from "../engine/v3Rules";
 import {
+  DEFAULT_AUDIO,
   DEFAULT_PREFERENCES,
   defaultDecks,
   loadDecks,
   loadPreferences,
   saveDeck,
   savePreferences,
+  sanitizeAudio,
 } from "../services/preferences";
-import type { Decks, Preferences } from "../services/preferences";
+import { resolveTurnPlayback, SPEED_FACTOR, type CombatFrame } from "./combatPlayback";
+import { conclusionStages, presentConclusion, type MatchConclusion } from "./matchConclusion";
+import type { CombatLogContext } from "./combatLogContext";
+import type { AudioPreferences, Decks, PlaybackSpeed, Preferences } from "../services/preferences";
 
-export type Screen = "home" | "deck" | "battle" | "howto" | "results";
+export type Screen = "home" | "setup" | "deck" | "loading" | "battle" | "howto" | "results" | "settings";
 
-export interface LogEntry {
+export interface LogEntry extends CombatLogContext {
   id: number;
   turn: number;
   type: GameEvent["type"];
@@ -49,7 +55,8 @@ export interface OwnPlanItem {
 }
 
 export const PLAN_TIME_MS = 25_000;
-const STEP_DELAY_MS = 700;
+let playback: ReturnType<typeof resolveTurnPlayback> | null = null;
+let shownEventId = 0;
 
 /* ------------------------------------------------------------------ */
 /* Module-level UI-only scheduling state (never part of the engine)    */
@@ -103,11 +110,15 @@ export interface AppState {
 
   /* Match state (ephemeral; never persisted to storage). */
   matchSeed: number | null;
+  matchDeck: readonly string[] | null;
   rawState: MatchState | null;
   view: PlayerView | null;
   botRng: number;
   log: LogEntry[];
   recentIds: string[];
+  frame: CombatFrame | null;
+  conclusion: MatchConclusion | null;
+  resultRevealMs: number;
 
   /* Redacted/derived projections for the UI (the raw state stays internal). */
   ownPlan: OwnPlanItem[];
@@ -128,6 +139,10 @@ export interface AppState {
   setFaction: (side: Side) => void;
   setTimerEnabled: (enabled: boolean) => void;
   setMirrorDeck: (enabled: boolean) => void;
+  setPlaybackSpeed: (speed: PlaybackSpeed) => void;
+  setAudio: (options: Partial<AudioPreferences>) => void;
+  setPresentation: (options: Pick<Preferences, "reducedMotion" | "showCombatLog" | "cinematicAbilities">) => void;
+  setEnvironmentalEffects: (level: Preferences["environmentalEffects"]) => void;
 
   /* Deck builder (edits the deck for the currently selected faction). */
   addCardToDeck: (definitionId: string) => void;
@@ -136,13 +151,13 @@ export interface AppState {
   clearDeck: () => void;
 
   /* Match lifecycle. */
-  startMatch: () => void;
-  rematch: () => void;
+  startMatch: (deck?: readonly string[], loading?: boolean, rules?: "V2" | "V3") => void;
+  rematch: (loading?: boolean) => void;
 
   /* Planning actions (all go through the engine command validator). */
   selectCard: (instanceId: string | null) => void;
   setHoverLane: (lane: LaneIndex | null) => void;
-  queuePlay: (lane: LaneIndex) => void;
+  queuePlay: (lane: LaneIndex, cardId?: string) => void;
   removePlay: (instanceId: string) => void;
   reorderPlan: (instanceId: string, direction: -1 | 1) => void;
   clearPlan: () => void;
@@ -153,6 +168,7 @@ export interface AppState {
 
   /* Resolution playback and timer. */
   skipResolution: () => void;
+  skipConclusion: () => void;
   tickTimer: () => void;
   _resolveStep: () => void;
 
@@ -165,7 +181,9 @@ export interface AppState {
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
-function toLogEntries(events: readonly GameEvent[], humanSide: Side): LogEntry[] {
+function toLogEntries(
+  events: readonly GameEvent[], humanSide: Side, contexts?: ReadonlyMap<number, CombatLogContext>,
+): LogEntry[] {
   return getEventsForSide(events, humanSide)
     .filter((e) => e.type !== "PLAN_CHANGED")
     .map((e) => ({
@@ -176,6 +194,9 @@ function toLogEntries(events: readonly GameEvent[], humanSide: Side): LogEntry[]
       actor: e.actor,
       privateTo: e.privateTo,
       targetIds: e.targetIds,
+      ...contexts?.get(e.id),
+      locationName: contexts?.get(e.id)?.locationName ??
+        (typeof e.data?.locationName === "string" ? e.data.locationName : undefined),
     }));
 }
 
@@ -239,12 +260,42 @@ function beginPlanningTimer(): void {
 function scheduleResolve(): void {
   clearResolveTimer();
   const st = useAppStore.getState();
-  if (!st.rawState || st.rawState.phase !== "RESOLVE") return;
-  const delay = prefersReducedMotion() ? 0 : STEP_DELAY_MS;
+  if (st.screen !== "battle" || st.rawState?.phase !== "RESOLVE") return;
+  const factor = SPEED_FACTOR[st.prefs.playbackSpeed];
+  const reduced = st.prefs.reducedMotion || prefersReducedMotion();
+  const basic = st.frame?.basic;
+  const compactDurations = { pools: 320, strike: 0, impact: 280, destruction: 160, scores: 260 };
+  const duration = reduced
+    ? (basic ? compactDurations[basic.stage] : Math.min(st.frame?.duration ?? 30, 140))
+    : (st.prefs.cinematicAbilities === false ? undefined : st.frame?.cinematicDuration) ?? st.frame?.duration ?? 30;
+  const delay = factor ? duration / factor : 0;
   resolveTimer = setTimeout(() => {
     resolveTimer = null;
     useAppStore.getState()._resolveStep();
   }, delay);
+}
+
+function showResults(revealMs: number): void {
+  clearResolveTimer();
+  useAppStore.setState({ screen: "results", conclusion: null, resultRevealMs: revealMs });
+}
+
+function scheduleConclusion(conclusion: MatchConclusion): void {
+  clearResolveTimer();
+  const index = conclusionStages.indexOf(conclusion.stage);
+  resolveTimer = setTimeout(() => {
+    resolveTimer = null;
+    const state = useAppStore.getState();
+    if (state.screen !== "battle" || state.conclusion !== conclusion) return;
+    const stage = conclusionStages[index + 1];
+    if (!stage) {
+      showResults(conclusion.durations[3]);
+      return;
+    }
+    const next = { ...conclusion, stage };
+    useAppStore.setState({ conclusion: next });
+    scheduleConclusion(next);
+  }, conclusion.durations[index]);
 }
 
 /**
@@ -255,23 +306,28 @@ function scheduleResolve(): void {
 function commitEngineResult(
   state: MatchState,
   events: readonly GameEvent[],
-  botRng?: number,
+  contexts?: ReadonlyMap<number, CombatLogContext>,
 ): void {
   const st = useAppStore.getState();
   const humanSide = st.prefs.faction;
-  const entries = toLogEntries(events, humanSide);
+  const entries = toLogEntries(events, humanSide, contexts);
   const next: Partial<AppState> = {
     rawState: state,
+    frame: null,
     ...deriveFromEngine(state, humanSide),
-    recentIds: collectRecentIds(events),
+    recentIds: state.phase === "RESOLVE" ? collectRecentIds(events) : [],
     log: entries.length > 0 ? [...st.log, ...entries] : st.log,
   };
-  if (botRng !== undefined) next.botRng = botRng;
 
   if (state.phase === "FINISHED") {
-    next.screen = "results";
+    next.conclusion = st.screen === "battle" ? presentConclusion(
+      st.prefs.playbackSpeed, st.prefs.reducedMotion || prefersReducedMotion(), state.result?.reason === "CONCESSION",
+    ) : null;
+    next.resultRevealMs = 0;
+    if (!next.conclusion) next.screen = "results";
     next.selectedCardId = null;
     next.hoverLane = null;
+    next.inspector = null;
     next.confirmConcede = false;
     next.timerDeadline = null;
     next.timerRemainingMs = 0;
@@ -283,6 +339,8 @@ function commitEngineResult(
     scheduleResolve();
   } else if (state.phase === "PLAN") {
     beginPlanningTimer();
+  } else if (next.conclusion) {
+    scheduleConclusion(next.conclusion);
   }
 }
 
@@ -297,12 +355,10 @@ function finishHumanCommit(res: CommandResult): void {
   const botSide = otherSide(humanSide);
   let s = res.state;
   const events: GameEvent[] = [...res.events];
-  let rng = st.botRng;
 
   if (s.phase === "PLAN" && !s.players[botSide].locked) {
     const botView = getPlayerView(s, botSide);
-    const plan = chooseNormalPlan(botView, rng);
-    rng = plan.rngState;
+    const plan = chooseNormalPlan(botView, st.botRng);
     for (const play of plan.plays) {
       const queued = applyCommand(s, {
         type: "QUEUE_PLAY",
@@ -329,7 +385,7 @@ function finishHumanCommit(res: CommandResult): void {
   }
 
   useAppStore.setState({ selectedCardId: null, hoverLane: null, errorMessage: null });
-  commitEngineResult(s, events, rng);
+  commitEngineResult(s, events);
 }
 
 /* ------------------------------------------------------------------ */
@@ -345,11 +401,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   decks: initialDecks ?? defaultDecks(),
 
   matchSeed: null,
+  matchDeck: null,
   rawState: null,
   view: null,
   botRng: 0,
   log: [],
   recentIds: [],
+  frame: null,
+  conclusion: null,
+  resultRevealMs: 0,
   ownPlan: [],
   hasActiveMatch: false,
   matchTurn: null,
@@ -365,19 +425,37 @@ export const useAppStore = create<AppState>((set, get) => ({
   goTo: (screen) => {
     const st = get();
     if (screen === "battle") {
+      if (st.conclusion) return;
       if (!st.hasActiveMatch) {
         get().startMatch();
         return;
       }
       set({ screen: "battle", errorMessage: null, confirmConcede: false });
       if (st.rawState?.phase === "RESOLVE") scheduleResolve();
+      else if (st.timerDeadline === null) beginPlanningTimer();
       return;
     }
     if (screen === "results" && !st.view?.result) {
       set({ screen: "home" });
       return;
     }
-    set({ screen, errorMessage: null, confirmConcede: false });
+    if (st.rawState?.phase === "RESOLVE") get().skipResolution();
+    clearPlanningTimerState();
+    if (get().conclusion) clearResolveTimer();
+    const navigation = { screen, errorMessage: null, confirmConcede: false, frame: null, conclusion: null, resultRevealMs: 0 };
+    if (st.screen === "loading" || (screen === "home" && get().rawState?.phase === "FINISHED")) {
+      clearResolveTimer();
+      playback = null;
+      shownEventId = 0;
+      set({
+        ...navigation,
+        matchSeed: null, matchDeck: null, rawState: null, view: null,
+        hasActiveMatch: false, matchTurn: null, ownPlan: [], log: [], recentIds: [],
+        inspector: null, selectedCardId: null, hoverLane: null,
+      });
+    } else {
+      set(navigation);
+    }
   },
 
   setFaction: (side) => {
@@ -402,6 +480,39 @@ export const useAppStore = create<AppState>((set, get) => ({
   setMirrorDeck: (enabled) => {
     const st = get();
     const prefs = { ...st.prefs, mirrorDeck: enabled };
+    savePreferences(prefs);
+    set({ prefs });
+  },
+
+  setPlaybackSpeed: (speed) => {
+    const prefs = { ...get().prefs, playbackSpeed: speed };
+    savePreferences(prefs);
+    set({ prefs });
+    if (speed === "instant" && get().conclusion) get().skipConclusion();
+    if (get().rawState?.phase === "RESOLVE") {
+      if (speed === "instant") get().skipResolution();
+      else scheduleResolve();
+    }
+  },
+
+  setAudio: (options) => {
+    const current = get().prefs;
+    const prefs = { ...current, audio: sanitizeAudio({ ...(current.audio ?? DEFAULT_AUDIO), ...options }) };
+    savePreferences(prefs);
+    set({ prefs });
+  },
+
+  setPresentation: (options) => {
+    const prefs = { ...get().prefs, ...options };
+    savePreferences(prefs);
+    set({ prefs });
+    if (get().rawState?.phase === "RESOLVE") {
+      if (options.reducedMotion !== undefined || options.cinematicAbilities !== undefined) scheduleResolve();
+    }
+  },
+
+  setEnvironmentalEffects: (environmentalEffects) => {
+    const prefs = { ...get().prefs, environmentalEffects };
     savePreferences(prefs);
     set({ prefs });
   },
@@ -442,28 +553,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ decks: { ...st.decks, [side]: [] } });
   },
 
-  startMatch: () => {
-    clearResolveTimer();
+  startMatch: (deck, loading = false, requestedRules = practiceRules()) => {
     const st = get();
+    const rules = requestedRules === "V3" ? "V3" : undefined;
     const humanSide = st.prefs.faction;
     const botSide = otherSide(humanSide);
-    const humanDeck = st.decks[humanSide];
-    if (!isValidDeck(humanDeck)) {
-      set({
-        errorMessage:
-          "Your deck needs exactly 12 distinct Echoes. Open the Deck Builder to fix it.",
-      });
+    const humanDeck = deck ?? (rules ? practiceStarter(humanSide, rules) : st.decks[humanSide]);
+    const problem = deckProblem(humanDeck, humanSide, rules);
+    if (problem) {
+      set({ errorMessage: rules ? problem : "Your deck needs exactly 12 distinct Echoes. Open the Deck Builder to fix it." });
       return;
     }
     const botDeck =
-      st.prefs.mirrorDeck && isValidDeck(humanDeck)
+      !rules && st.prefs.mirrorDeck
         ? [...humanDeck]
-        : [...STARTER_DECK];
+        : [...practiceStarter(botSide, rules)];
     const seed = pickSeed();
     let state: MatchState;
     try {
       state = createMatch(
         {
+          rules,
           guardianDeck: humanSide === "GUARDIAN" ? [...humanDeck] : botDeck,
           shadowDeck: humanSide === "SHADOW" ? [...humanDeck] : botDeck,
         },
@@ -480,15 +590,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ errorMessage: started.error });
       return;
     }
+    clearResolveTimer();
+    playback = null;
+    shownEventId = 0;
     const rng = initialBotRng(seed)[botSide];
     set({
-      screen: "battle",
+      screen: loading ? "loading" : "battle",
+      matchDeck: [...humanDeck],
       matchSeed: seed,
       rawState: started.state,
       ...deriveFromEngine(started.state, humanSide),
       botRng: rng,
       log: toLogEntries(started.events, humanSide),
       recentIds: [],
+      frame: null,
+      conclusion: null,
+      resultRevealMs: 0,
       selectedCardId: null,
       hoverLane: null,
       inspector: null,
@@ -497,11 +614,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       timerRemainingMs: 0,
       confirmConcede: false,
     });
-    beginPlanningTimer();
+    if (!loading) beginPlanningTimer();
   },
 
-  rematch: () => {
-    get().startMatch();
+  rematch: (loading = false) => {
+    const { rawState, matchDeck, startMatch } = get();
+    startMatch(matchDeck ?? undefined, loading, rawState ? (usesV3(rawState) ? "V3" : "V2") : undefined);
   },
 
   selectCard: (instanceId) => {
@@ -527,20 +645,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (get().hoverLane !== lane) set({ hoverLane: lane });
   },
 
-  queuePlay: (lane) => {
+  queuePlay: (lane, cardId) => {
     const st = get();
     const s = st.rawState;
     if (!s || !st.view) return;
     const humanSide = st.prefs.faction;
     if (s.phase !== "PLAN" || s.players[humanSide].locked) return;
-    if (!st.selectedCardId) {
+    const cardInstanceId = cardId ?? st.selectedCardId;
+    if (!cardInstanceId) {
       set({ errorMessage: "Select a card from your hand first." });
       return;
     }
     const res = applyCommand(s, {
       type: "QUEUE_PLAY",
       side: humanSide,
-      cardInstanceId: st.selectedCardId,
+      cardInstanceId,
       lane,
     });
     if (res.error) {
@@ -662,6 +781,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ errorMessage: res.error, confirmConcede: false });
       return;
     }
+    playback = null;
+    shownEventId = 0;
+    set({ log: st.log.filter((entry) => entry.id < s.nextEventId) });
     commitEngineResult(res.state, res.events);
   },
 
@@ -670,17 +792,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   skipResolution: () => {
     clearResolveTimer();
     const st = get();
-    let s = st.rawState;
-    if (!s || s.phase !== "RESOLVE") return;
-    const events: GameEvent[] = [];
-    let guard = 0;
-    while (s.phase === "RESOLVE" && guard < 600) {
-      const res = resolveNext(s);
-      s = res.state;
-      events.push(...res.events);
-      guard++;
-    }
-    commitEngineResult(s, events);
+    if (st.rawState?.phase !== "RESOLVE") return;
+    const result = playback ?? resolveTurnPlayback(st.rawState, st.prefs.faction, false);
+    const events = result.events.filter((event) => event.id > shownEventId);
+    playback = null;
+    shownEventId = 0;
+    commitEngineResult(result.state, events, result.logContexts);
+  },
+
+  skipConclusion: () => {
+    if (get().conclusion) showResults(0);
   },
 
   tickTimer: () => {
@@ -705,8 +826,29 @@ export const useAppStore = create<AppState>((set, get) => ({
     const st = get();
     const s = st.rawState;
     if (!s || s.phase !== "RESOLVE") return;
-    const res = resolveNext(s);
-    commitEngineResult(res.state, res.events);
+    if (st.prefs.playbackSpeed === "instant") {
+      st.skipResolution();
+      return;
+    }
+    playback ??= resolveTurnPlayback(s, st.prefs.faction, true);
+    const frame = playback.frames.shift();
+    if (!frame) {
+      st.skipResolution();
+      return;
+    }
+    const lastId = frame.logThrough === null ? shownEventId : frame.logThrough ?? frame.events.at(-1)?.id ?? shownEventId;
+    const entries = toLogEntries(
+      playback.events.filter((e) => e.id > shownEventId && e.id <= lastId), st.prefs.faction, playback.logContexts,
+    );
+    shownEventId = lastId;
+    set({
+      frame,
+      view: frame.view,
+      ownPlan: st.ownPlan.filter((p) => frame.view.ownQueue.some((q) => q.cardInstanceId === p.cardInstanceId)),
+      recentIds: [],
+      log: [...st.log, ...entries],
+    });
+    scheduleResolve();
   },
 
   inspect: (target) => set({ inspector: target }),
@@ -717,4 +859,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 export function resetUiSchedulingForTests(): void {
   clearResolveTimer();
   matchCounter = 0;
+  playback = null;
+  shownEventId = 0;
 }

@@ -1,0 +1,1069 @@
+[
+  {
+    "identityId": "TE-001",
+    "faction": "GUARDIAN",
+    "energy": 6,
+    "attack": 0,
+    "hp": 2,
+    "role": "Ultimate protector/healer",
+    "ability": {
+      "name": "Sanctuary of the Forest",
+      "description": "Heal every living ally here by 1, including herself, then give that living formation full shield until end of current turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-002",
+    "faction": "SHADOW",
+    "energy": 6,
+    "attack": 6,
+    "hp": 2,
+    "role": "Ultimate aggressor",
+    "ability": {
+      "name": "Reign of Shadows",
+      "description": "Deal 1 direct damage to every living enemy here from a common target snapshot; resolve the group under the rulebook's multi-target damage rule.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-005",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 0,
+    "hp": 4,
+    "role": "Protector",
+    "ability": {
+      "name": "Archive Aegis",
+      "description": "Ward 1 on oldest other ally here; if no other ally, Ward 1 on herself.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-005",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 0,
+    "hp": 4,
+    "role": "Protector",
+    "ability": {
+      "name": "Forbidden Archive",
+      "description": "Ward 2 on lowest-HP ally here, including herself as a candidate.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-006",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 4,
+    "hp": 4,
+    "role": "Comeback aggressor",
+    "ability": {
+      "name": "Rebel Verse",
+      "description": "Combat-start: +2 ATK if friendly HP score here is lower than enemy HP score.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-006",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 4,
+    "hp": 3,
+    "role": "Aggressor",
+    "ability": {
+      "name": "Rebel Inferno",
+      "description": "Combat-start: +2 ATK if at least 2 enemies are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-004",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Aggressor",
+    "ability": {
+      "name": "Break the Siege",
+      "description": "Deal 2 direct damage to highest-HP enemy here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-004",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 2,
+    "role": "Finisher",
+    "ability": {
+      "name": "Shatter the Line",
+      "description": "Deal 2 direct damage to lowest-HP enemy here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-009",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Healer",
+    "ability": {
+      "name": "Song of Return",
+      "description": "Heal most injured other ally here by 2.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-009",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Drain support",
+    "ability": {
+      "name": "Hollow Song",
+      "description": "Deal 1 direct damage to highest-HP enemy here, then heal most injured ally here (including self) by actual HP lost.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-037",
+    "faction": "GUARDIAN",
+    "energy": 5,
+    "attack": 1,
+    "hp": 7,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "Defensive Wall",
+      "description": "Ward 2 on himself and oldest other ally here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-037",
+    "faction": "SHADOW",
+    "energy": 5,
+    "attack": 2,
+    "hp": 6,
+    "role": "Tank/disruptor",
+    "ability": {
+      "name": "Shadow Press",
+      "description": "Ward 2 on himself; reduce highest-ATK newly deployed enemy here by 2 ATK this turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-038",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Healer/mobility",
+    "ability": {
+      "name": "Through Pass",
+      "description": "Heal most injured other ally here by 2, then attempt to move that same ally to the adjacent lane with lowest friendly HP score.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-038",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Conditional healer",
+    "ability": {
+      "name": "Counter-Rally",
+      "description": "Heal most injured other ally here by 1 per living enemy here, maximum 2.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-021",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Team aggressor",
+    "ability": {
+      "name": "Team Strike",
+      "description": "Combat-start: +2 ATK if at least one other ally is here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-021",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 2,
+    "role": "Aggressor",
+    "ability": {
+      "name": "Ruthless Finish",
+      "description": "Combat-start: +2 ATK if at least 2 enemies are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-039",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 2,
+    "hp": 2,
+    "role": "Mobility aggressor",
+    "ability": {
+      "name": "Breakaway",
+      "description": "Move himself to adjacent lane with lowest friendly HP score; +1 ATK this turn if movement succeeds.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-039",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 2,
+    "hp": 2,
+    "role": "Comeback aggressor",
+    "ability": {
+      "name": "Shadow Breakaway",
+      "description": "Combat-start: +2 ATK if enemies outnumber allies here (including self).",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-018",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 3,
+    "hp": 4,
+    "role": "Hybrid/healer",
+    "ability": {
+      "name": "All-Round Resolve",
+      "description": "Deal 1 direct damage to highest-HP enemy here, then heal most injured other ally here by 2. The heal can succeed without an enemy.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-018",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 3,
+    "hp": 4,
+    "role": "Aggressor/drain support",
+    "ability": {
+      "name": "Dark All-Round Strike",
+      "description": "Deal 2 direct damage to highest-HP enemy here, then heal most injured other ally by actual HP lost here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-020",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Solo aggressor",
+    "ability": {
+      "name": "Opening Drive",
+      "description": "Combat-start: +2 ATK if he is the only ally here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-020",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Duelist",
+    "ability": {
+      "name": "Isolated Target",
+      "description": "Combat-start: +2 ATK if exactly one enemy is here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-040",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 4,
+    "hp": 4,
+    "role": "Aggressor",
+    "ability": {
+      "name": "Thunder Delivery",
+      "description": "Combat-start: +2 ATK if at least 2 enemies are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-040",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 5,
+    "hp": 3,
+    "role": "Burst aggressor",
+    "ability": {
+      "name": "Black Thunder",
+      "description": "Deal 1 direct damage to lowest-HP enemy here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-041",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 1,
+    "hp": 5,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "River Shield",
+      "description": "Ward 1 on himself and lowest-HP other ally here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-041",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 1,
+    "hp": 5,
+    "role": "Tank/disruptor",
+    "ability": {
+      "name": "River Cutter",
+      "description": "Ward 1 on himself; reduce highest-ATK newly deployed enemy here by 2 ATK this turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-022",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 2,
+    "hp": 5,
+    "role": "Adaptive hybrid",
+    "ability": {
+      "name": "Many Faces",
+      "description": "Copy highest printed ATK of another ally here into own temporary baseline, capped at 5 and never below own printed ATK.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-022",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 2,
+    "hp": 4,
+    "role": "Adaptive aggressor",
+    "ability": {
+      "name": "Stolen Identity",
+      "description": "Copy highest currently effective enemy ATK here into own temporary baseline, capped at 5 and never below own printed ATK.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-024",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Protector",
+    "ability": {
+      "name": "Perfect Timing",
+      "description": "Ward 2 on oldest other ally here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-024",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Disruptor",
+    "ability": {
+      "name": "Broken Timing",
+      "description": "Reduce highest-ATK newly deployed enemy here by 2 ATK this turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-042",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 3,
+    "hp": 5,
+    "role": "Reaction tank",
+    "ability": {
+      "name": "Second Act",
+      "description": "Reaction: first time he survives positive HP loss, deal separate 2-damage overflow to enemies in current lane. Once per match.",
+      "timings": [
+        "ON_DAMAGE_SURVIVED"
+      ],
+      "usageLimit": {
+        "maxPerMatch": 1,
+        "countOn": "REACTION_QUEUED"
+      }
+    }
+  },
+  {
+    "identityId": "TE-042",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 3,
+    "hp": 4,
+    "role": "Reaction aggressor",
+    "ability": {
+      "name": "Final Retribution",
+      "description": "Reaction: first time he survives positive HP loss, deal separate 3-damage overflow to enemies in current lane. Once per match.",
+      "timings": [
+        "ON_DAMAGE_SURVIVED"
+      ],
+      "usageLimit": {
+        "maxPerMatch": 1,
+        "countOn": "REACTION_QUEUED"
+      }
+    }
+  },
+  {
+    "identityId": "TE-043",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 1,
+    "hp": 4,
+    "role": "Cross-lane healer",
+    "ability": {
+      "name": "Thread of Trust",
+      "description": "Heal most injured friendly character at each adjacent lane by 2.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-043",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 2,
+    "hp": 3,
+    "role": "Cross-lane drain",
+    "ability": {
+      "name": "Thread of Sorrow",
+      "description": "In each adjacent lane, deal 1 direct damage to highest-HP enemy, then heal most injured friendly character there by actual HP lost. Process lanes left-to-right.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-044",
+    "faction": "GUARDIAN",
+    "energy": 6,
+    "attack": 6,
+    "hp": 6,
+    "role": "Heavy aggressor",
+    "ability": {
+      "name": "Grand Entrance",
+      "description": "Combat-start: +1 ATK if an enemy is here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-044",
+    "faction": "SHADOW",
+    "energy": 6,
+    "attack": 6,
+    "hp": 5,
+    "role": "Heavy burst",
+    "ability": {
+      "name": "Dark Grand Entrance",
+      "description": "Combat-start: +2 ATK if at least 2 enemies are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-045",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 1,
+    "hp": 5,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "Moon Veil",
+      "description": "Ward 2 on lowest-HP other ally here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-045",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Reinforcement/protector",
+    "ability": {
+      "name": "Violet Veil",
+      "description": "Reinforce lowest-HP other ally here by 1 and give that same ally Ward 1.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-046",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Draw support",
+    "ability": {
+      "name": "Star Passage",
+      "description": "Draw 1 if an ally occupies an adjacent lane.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-046",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 2,
+    "hp": 2,
+    "role": "Draw/offense",
+    "ability": {
+      "name": "Shadow Passage",
+      "description": "Draw 1 if an enemy occupies an adjacent lane.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-047",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 1,
+    "hp": 4,
+    "role": "Scaling tank",
+    "ability": {
+      "name": "Jewel Chorus",
+      "description": "End-turn: reinforce herself by 1 if at least one other ally here. Maximum 2 successful gains per match.",
+      "timings": [
+        "END_OF_TURN"
+      ],
+      "usageLimit": {
+        "maxPerMatch": 2,
+        "countOn": "REINFORCEMENT_APPLIED"
+      }
+    }
+  },
+  {
+    "identityId": "TE-047",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 2,
+    "hp": 3,
+    "role": "Sustained drain",
+    "ability": {
+      "name": "Crimson Chorus",
+      "description": "End-turn: deal 1 direct damage to lowest-HP enemy here and heal herself by actual HP lost. Maximum 2 positive-damage successful uses per match.",
+      "timings": [
+        "END_OF_TURN"
+      ],
+      "usageLimit": {
+        "maxPerMatch": 2,
+        "countOn": "POSITIVE_HP_LOSS"
+      }
+    }
+  },
+  {
+    "identityId": "TE-048",
+    "faction": "GUARDIAN",
+    "energy": 1,
+    "attack": 1,
+    "hp": 1,
+    "role": "Cheap formation",
+    "ability": {
+      "name": "Para Performance",
+      "description": "Summon one Blank Echo (0 ATK/1 HP) here if space exists.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-048",
+    "faction": "SHADOW",
+    "energy": 1,
+    "attack": 0,
+    "hp": 2,
+    "role": "Cheap formation",
+    "ability": {
+      "name": "Hollow Performance",
+      "description": "Summon one Shadow Echo (0 ATK/1 HP) here if an enemy is present and space exists.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-049",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 1,
+    "hp": 5,
+    "role": "Cross-lane healer",
+    "ability": {
+      "name": "Seed of Renewal",
+      "description": "Heal most injured friendly character at each other lane by 2.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-049",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 2,
+    "hp": 5,
+    "role": "Comeback healer",
+    "ability": {
+      "name": "Desperate Renewal",
+      "description": "In every lane where friendly current HP score is lower than enemy score, heal most injured friendly character by 2. Include own lane.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-050",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Reactivation support",
+    "ability": {
+      "name": "Gathering Call",
+      "description": "Reactivate lowest-ATK eligible older ally here whose current effective ATK is 2 or less.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-050",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Aggressor",
+    "ability": {
+      "name": "Dark Gathering",
+      "description": "Entry: deal 1 direct damage to lowest-HP enemy here. Combat-start: +1 ATK if at least 2 enemies remain here.",
+      "timings": [
+        "ON_DEPLOY",
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-051",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 1,
+    "hp": 5,
+    "role": "Tank/reinforcement",
+    "ability": {
+      "name": "Council Accord",
+      "description": "Reinforce lowest-HP other ally here by 1.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-051",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 1,
+    "hp": 5,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "Shadow Accord",
+      "description": "Ward 2 on lowest-HP other ally here, or himself if no other ally exists.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-017",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 2,
+    "hp": 5,
+    "role": "Team healer",
+    "ability": {
+      "name": "Celestial Chorus",
+      "description": "Heal every other living ally here by 1.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-017",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Reactivation support",
+    "ability": {
+      "name": "Echo of the Fallen",
+      "description": "Give lowest-ATK eligible older ally here +1 ATK this turn and reactivate that ally. No valid target means neither effect.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-052",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Formation aggressor",
+    "ability": {
+      "name": "Beat Surge",
+      "description": "Combat-start: +3 ATK if at least 2 other allies are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-052",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Comeback aggressor",
+    "ability": {
+      "name": "Dark Beat",
+      "description": "Combat-start: +2 ATK if enemies outnumber allies here (including self).",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-053",
+    "faction": "GUARDIAN",
+    "energy": 4,
+    "attack": 1,
+    "hp": 6,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "Prism Sanctuary",
+      "description": "Ward 1 on herself and Ward 2 on lowest-HP other ally here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-053",
+    "faction": "SHADOW",
+    "energy": 4,
+    "attack": 2,
+    "hp": 5,
+    "role": "Tank/disruptor",
+    "ability": {
+      "name": "Fractured Frequency",
+      "description": "Combat-start: reduce all eligible enemy attackers here by 1 ATK this turn, including reactivated older enemy characters.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-054",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Mobility support",
+    "ability": {
+      "name": "Step of Light",
+      "description": "Move herself to adjacent lane with lowest friendly HP score; +1 ATK this turn if successful.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-054",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Mobility/healer",
+    "ability": {
+      "name": "Shadow Waltz",
+      "description": "Attempt to move herself to adjacent lane with lowest friendly HP score, then heal most injured other ally at her current lane by 2. Heal still available if movement fails.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-031",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Healer/reinforcement",
+    "ability": {
+      "name": "Bhoj Break",
+      "description": "Reinforce most injured other ally here by 1, then heal that same ally by 2. Requires wounded ally; otherwise skip both.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-031",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 1,
+    "hp": 3,
+    "role": "Drain-trigger healer",
+    "ability": {
+      "name": "Midnight Feast",
+      "description": "Deal 1 direct damage to lowest-HP enemy here; if actual HP loss >0, heal most injured other ally here by 2.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-029",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 2,
+    "hp": 4,
+    "role": "Mobility/tank",
+    "ability": {
+      "name": "Hidden Route",
+      "description": "Move himself to adjacent lane with lowest friendly HP score. Reinforce himself by 1 if successful.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-029",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Mobility/aggressor",
+    "ability": {
+      "name": "Dark Route",
+      "description": "Move himself to adjacent lane with lowest enemy HP score if selected lane has space.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-027",
+    "faction": "GUARDIAN",
+    "energy": 1,
+    "attack": 1,
+    "hp": 2,
+    "role": "Draw support",
+    "ability": {
+      "name": "Quick Lesson",
+      "description": "Draw 1 card.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-027",
+    "faction": "SHADOW",
+    "energy": 1,
+    "attack": 2,
+    "hp": 1,
+    "role": "Cheap offense/draw",
+    "ability": {
+      "name": "Forbidden Lesson",
+      "description": "Draw 1 if no other ally is here at entry.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-028",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 0,
+    "hp": 4,
+    "role": "Tank/protector",
+    "ability": {
+      "name": "Clear Command",
+      "description": "Ward 2 on oldest other ally here, or herself if no other ally exists.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-028",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 1,
+    "hp": 4,
+    "role": "Tank/disruptor",
+    "ability": {
+      "name": "Dark Command",
+      "description": "Reduce highest-ATK newly deployed enemy here by 1 ATK this turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-032",
+    "faction": "GUARDIAN",
+    "energy": 3,
+    "attack": 3,
+    "hp": 3,
+    "role": "Disruptor",
+    "ability": {
+      "name": "Plot Twist",
+      "description": "Reduce highest-ATK newly deployed enemy here by 2 ATK this turn.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-032",
+    "faction": "SHADOW",
+    "energy": 3,
+    "attack": 4,
+    "hp": 2,
+    "role": "Finisher",
+    "ability": {
+      "name": "Final Twist",
+      "description": "Deal 1 direct damage to lowest-HP enemy here.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-033",
+    "faction": "GUARDIAN",
+    "energy": 2,
+    "attack": 2,
+    "hp": 3,
+    "role": "Hybrid support",
+    "ability": {
+      "name": "Punchline",
+      "description": "Reinforce lowest-HP other ally here by 1 if an enemy is present.",
+      "timings": [
+        "ON_DEPLOY"
+      ]
+    }
+  },
+  {
+    "identityId": "TE-033",
+    "faction": "SHADOW",
+    "energy": 2,
+    "attack": 2,
+    "hp": 2,
+    "role": "Combo aggressor",
+    "ability": {
+      "name": "Cruel Punchline",
+      "description": "Combat-start: +2 ATK if at least one other ally and at least one enemy are here.",
+      "timings": [
+        "COMBAT_START"
+      ]
+    }
+  }
+]

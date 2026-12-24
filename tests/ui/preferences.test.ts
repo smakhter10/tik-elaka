@@ -21,6 +21,34 @@ beforeEach(() => {
 });
 
 describe("versioned local preferences", () => {
+  it("loads audio controls through the existing settings key and sanitizes invalid volumes", () => {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify({
+      audio: { master: 130, music: -1, effects: "95", muted: true },
+    }));
+    expect(loadPreferences().audio).toEqual({ master: 100, music: 0, effects: 65, muted: true });
+    savePreferences({ ...DEFAULT_PREFERENCES, audio: { master: 54, music: 31, effects: 26, muted: false } });
+    expect(loadPreferences().audio).toEqual({ master: 54, music: 31, effects: 26, muted: false });
+    savePreferences({ ...DEFAULT_PREFERENCES, audio: { master: 70, music: 35, effects: 65, muted: false } });
+    expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("persists accessibility overrides and restores defaults by clearing them", () => {
+    savePreferences({ ...DEFAULT_PREFERENCES, reducedMotion: true, showCombatLog: false });
+    expect(loadPreferences()).toMatchObject({ reducedMotion: true, showCombatLog: false });
+    savePreferences({ ...DEFAULT_PREFERENCES, reducedMotion: false, showCombatLog: true });
+    expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
+  });
+
+  it("keeps explicit environmental effects levels with the existing preferences", () => {
+    for (const environmentalEffects of ["off", "low", "high"] as const) {
+      savePreferences({ ...DEFAULT_PREFERENCES, environmentalEffects, playbackSpeed: "fast", reducedMotion: true });
+      expect(loadPreferences()).toMatchObject({ environmentalEffects, playbackSpeed: "fast", reducedMotion: true });
+    }
+    expect(sanitizePreferences({ environmentalEffects: "invalid" })).toEqual(DEFAULT_PREFERENCES);
+    savePreferences(DEFAULT_PREFERENCES);
+    expect(loadPreferences().environmentalEffects).toBeUndefined();
+  });
+
   it("falls back to defaults when storage is empty", () => {
     expect(loadPreferences()).toEqual(DEFAULT_PREFERENCES);
     expect(loadDecks()).toEqual(defaultDecks());
@@ -29,7 +57,7 @@ describe("versioned local preferences", () => {
   });
 
   it("round-trips valid preferences under a versioned key", () => {
-    savePreferences({ version: 1, faction: "SHADOW", timerEnabled: true, mirrorDeck: true });
+    savePreferences({ version: 1, faction: "SHADOW", timerEnabled: true, mirrorDeck: true, playbackSpeed: "fast" });
     const raw = window.localStorage.getItem(PREFS_KEY);
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw as string)).toEqual({
@@ -37,12 +65,14 @@ describe("versioned local preferences", () => {
       faction: "SHADOW",
       timerEnabled: true,
       mirrorDeck: true,
+      playbackSpeed: "fast",
     });
     expect(loadPreferences()).toEqual({
       version: 1,
       faction: "SHADOW",
       timerEnabled: true,
       mirrorDeck: true,
+      playbackSpeed: "fast",
     });
   });
 
@@ -62,6 +92,7 @@ describe("versioned local preferences", () => {
       faction: "SHADOW",
       timerEnabled: true,
       mirrorDeck: false,
+      playbackSpeed: "normal",
     });
   });
 

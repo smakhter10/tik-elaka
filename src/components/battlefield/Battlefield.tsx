@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CombatPresentation } from "./combatPresentation";
+import type { CSSProperties } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ListOrdered, X } from "lucide-react";
 import type { LaneIndex, PlayerView, Side } from "../../engine/types";
 import { otherSide } from "../../engine/helpers";
-import { getCardDefinition } from "../../data/index";
+import { cardDataForDefinitionId } from "./battlefieldData";
 import {
   getLaneLegality,
   getReservedSlots,
@@ -14,6 +16,10 @@ import { BattlefieldBackground } from "./BattlefieldBackground";
 import { MatchHUD } from "./MatchHUD";
 import { BattlefieldLane } from "./BattlefieldLane";
 import { PlayerHand } from "./PlayerHand";
+import { useHandDrag } from "./useHandDrag";
+import { CharacterCard } from "../cards";
+import { AbilitySpotlight } from "./AbilitySpotlight";
+import { CombatMotion } from "./CombatMotion";
 import { EnergyIndicator } from "./EnergyIndicator";
 import { TurnControls } from "./TurnControls";
 import { PlanQueuePopover } from "./PlanQueuePopover";
@@ -36,8 +42,9 @@ export interface BattlefieldProps {
   notice?: EffectNotificationData | null;
   errorMessage?: string | null;
   settings?: BattlefieldSettings | null;
+  backgroundEffects?: ReactNode;
 
-  onSelectCard: (instanceId: string) => void;
+  onSelectCard: (instanceId: string | null) => void;
   onQueuePlay: (lane: LaneIndex) => void;
   onRemovePlay: (instanceId: string) => void;
   onReorderPlay: (instanceId: string, direction: -1 | 1) => void;
@@ -48,8 +55,10 @@ export interface BattlefieldProps {
   onSkipResolution: () => void;
   onInspectUnit: (instanceId: string) => void;
   onInspectLocation: (lane: LaneIndex) => void;
-  onInspectHandCard: (definitionId: string) => void;
+  onInspectHandCard: (definitionId: string, instanceId: string) => void;
+  onDropCard?: (instanceId: string, lane: LaneIndex) => void;
   onDismissError?: () => void;
+  onOpenLog?: () => void;
 }
 
 const EMPTY_RECENT: ReadonlySet<string> = new Set();
@@ -70,6 +79,7 @@ export function Battlefield({
   notice = null,
   errorMessage = null,
   settings = null,
+  backgroundEffects,
   onSelectCard,
   onQueuePlay,
   onRemovePlay,
@@ -82,8 +92,14 @@ export function Battlefield({
   onInspectUnit,
   onInspectLocation,
   onInspectHandCard,
+  onDropCard,
   onDismissError,
+  onOpenLog,
 }: BattlefieldProps) {
+  const { frame, speed, cinematic } = useContext(CombatPresentation);
+  const spotlight = cinematic && speed > 0 ? frame?.spotlight : undefined;
+  const motion = view.rules === "V3" && speed > 0 && frame?.events.some((event) =>
+    event.type === "CHARACTER_MOVED" || event.type === "REACTIVATED" || !!event.v3?.drainFrom) ? frame : null;
   const botSide = otherSide(humanSide);
   const isPlan = view.phase === "PLAN";
   const isResolve = view.phase === "RESOLVE";
@@ -94,6 +110,17 @@ export function Battlefield({
   const [queueOpen, setQueueOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hoverLane, setHoverLane] = useState<LaneIndex | null>(null);
+  const [dropFeedback, setDropFeedback] = useState("");
+  const board = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<string | null>(null);
+  const dragInput = useHandDrag(editable && !!onDropCard, (id, lane) => {
+    if (lane === null) { setDropFeedback("Drop on a location to queue an Echo."); return; }
+    const destination = getLaneLegality(view, plan, id)[lane];
+    if (!destination?.legal) { setDropFeedback(destination?.reason ?? "That location is unavailable."); return; }
+    setDropFeedback("");
+    onDropCard?.(id, lane);
+  });
+  const activeCard = dragInput.drag?.id ?? selectedCardId;
 
   useEffect(() => {
     setHoverLane(null);
@@ -109,20 +136,20 @@ export function Battlefield({
   }, [queueOpen]);
 
   const energy = planningEnergy(view, plan);
-  const queuedCost = planCost(plan);
+  const queuedCost = planCost(plan, humanSide, view.rules);
 
-  const selectedCard = selectedCardId
-    ? view.hand.find((card) => card.instanceId === selectedCardId)
+  const selectedCard = activeCard
+    ? view.hand.find((card) => card.instanceId === activeCard)
     : undefined;
   const selectedDef = selectedCard
-    ? getCardDefinition(selectedCard.definitionId)
+    ? cardDataForDefinitionId(selectedCard.definitionId, humanSide, view.rules)
     : undefined;
   const canTarget = editable && selectedCard !== undefined;
   const selectedCardName = selectedDef?.name ?? null;
 
   const legality = useMemo(
-    () => getLaneLegality(view, plan, canTarget ? selectedCardId : null),
-    [view, plan, canTarget, selectedCardId],
+    () => getLaneLegality(view, plan, canTarget ? activeCard : null),
+    [view, plan, canTarget, activeCard],
   );
 
   const reservedByLane = useMemo(
@@ -135,33 +162,39 @@ export function Battlefield({
     if (last) onRemovePlay(last.cardInstanceId);
   };
 
+  useLayoutEffect(() => {
+    const id = returnFocus.current;
+    if (!id) return;
+    returnFocus.current = null;
+    board.current?.querySelector<HTMLButtonElement>(`[data-testid="hand-card-${CSS.escape(id)}"]`)?.focus();
+  }, [plan]);
+
   let prompt: ReactNode;
   if (editable) {
     const anyLegal = legality.some((lane) => lane.legal);
-    if (selectedDef && !anyLegal) {
+    if (dropFeedback && !dragInput.drag) {
+      prompt = dropFeedback;
+    } else if (selectedDef && !anyLegal) {
       prompt = (
         <>
-          Selected <strong>{selectedDef.name}</strong> — {legality[0]?.reason ?? "no legal destination"}.
-          Pick another card or deselect.
+          <strong>{selectedDef.name}</strong> · {legality[0]?.reason ?? "No open location"}
         </>
       );
     } else if (selectedDef) {
       prompt = (
         <>
-          Selected <strong>{selectedDef.name}</strong> — choose a glowing location to
-          deploy.
+          Choose a location for <strong>{selectedDef.name}</strong>.
         </>
       );
     } else if (plan.length > 0) {
       prompt = (
         <>
-          {plan.length} play{plan.length === 1 ? "" : "s"} queued — reorder, undo, or
-          lock the turn.
+          {plan.length} queued. Tap a queued card to return it to your hand.
         </>
       );
     } else {
       prompt = (
-        <>Select a card from your hand, then tap a glowing location to deploy it.</>
+        <>{dropFeedback || "Tap to inspect. Drag to deploy."}</>
       );
     }
   } else if (waiting) {
@@ -169,8 +202,7 @@ export function Battlefield({
   } else if (isResolve) {
     prompt = (
       <>
-        Resolving plays… effects are applied one card at a time, initiative side
-        first.
+        {frame ? `Resolving · ${frame.kind}` : "Resolving combat…"}
       </>
     );
   } else {
@@ -182,10 +214,17 @@ export function Battlefield({
       className="bf"
       data-side={humanSide}
       data-phase={view.phase}
+      data-basic-lane={frame?.basic?.lane}
+      data-basic-stage={frame?.basic?.stage}
+      data-motion={speed === 0 ? "instant" : undefined}
+      style={{ "--bf-motion-scale": speed ? 1 / speed : 1 } as CSSProperties}
       data-editable={editable ? "true" : "false"}
+      data-dragging={!!dragInput.drag}
+      data-draw-focus={spotlight?.impacts.find((impact) => impact.effect === "draw")?.actor}
       data-testid="battlefield"
+      ref={board}
     >
-      <BattlefieldBackground />
+      <BattlefieldBackground>{backgroundEffects}</BattlefieldBackground>
 
       <MatchHUD
         view={view}
@@ -197,7 +236,7 @@ export function Battlefield({
         onSettingsOpenChange={setSettingsOpen}
       />
 
-      <main className="bf__main" aria-label="Battlefield">
+      <main className="bf__main" aria-label="Battlefield" tabIndex={0}>
         {view.lanes.map((lane) => (
           <BattlefieldLane
             key={lane.lane}
@@ -208,23 +247,29 @@ export function Battlefield({
             reserved={reservedByLane[lane.lane]}
             canTarget={canTarget}
             legality={canTarget ? legality[lane.lane] : null}
-            active={hoverLane === lane.lane}
+            active={(dragInput.drag ? dragInput.over : hoverLane) === lane.lane}
             committed={locked}
             selectedCardName={selectedCardName}
             onDeploy={onQueuePlay}
             onHover={setHoverLane}
             onInspectUnit={onInspectUnit}
             onInspectLocation={onInspectLocation}
-            onOpenQueue={() => setQueueOpen(true)}
+            onUndoQueued={(instanceId) => {
+              if (document.activeElement?.matches(`[data-testid="reserved-card-${CSS.escape(instanceId)}"]:focus-visible`)) {
+                returnFocus.current = instanceId;
+              }
+              onRemovePlay(instanceId);
+              setDropFeedback("");
+            }}
             recentIds={recentIds}
           />
         ))}
 
-        <div key={view.turn} className="bf-turn-flash" aria-hidden="true">
+        {view.phase !== "FINISHED" && <div key={view.turn} className="bf-turn-flash" aria-hidden="true">
           <span>Turn {view.turn}</span>
-        </div>
+        </div>}
 
-        <EffectNotification notification={notice} />
+        <EffectNotification notification={spotlight ? null : notice} />
 
         {errorMessage ? (
           <div role="alert" className="bf-alert" data-testid="battle-error">
@@ -242,6 +287,9 @@ export function Battlefield({
           </div>
         ) : null}
       </main>
+      {spotlight && <AbilitySpotlight key={spotlight.focus.id} spotlight={spotlight} speed={speed}
+        duration={frame?.cinematicDuration ?? 0} humanSide={humanSide} />}
+      {motion && <CombatMotion frame={motion} speed={speed} />}
 
       <footer className="bf-dock" aria-label="Hand and match controls">
         <div className="bf-dock__status">
@@ -252,23 +300,30 @@ export function Battlefield({
           >
             {prompt}
           </p>
-          <button
+          <div className="bf-dock__tools">
+            {editable && selectedDef && !dragInput.drag && <button type="button" className="bf-queue-btn"
+              onClick={() => onSelectCard(null)}>Cancel placement</button>}
+            {onOpenLog && <button type="button" className="bf-queue-btn bf-log-btn" onClick={onOpenLog}>Combat log</button>}
+            <button
             type="button"
             className="bf-queue-btn"
             data-testid="queue-summary"
             aria-haspopup="dialog"
             aria-expanded={queueOpen}
+            aria-label={`Plan: ${plan.length} card${plan.length === 1 ? "" : "s"} · ${queuedCost} Energy`}
             onClick={() => setQueueOpen((open) => !open)}
           >
             <ListOrdered aria-hidden="true" focusable="false" />
             <span>
-              {plan.length} card{plan.length === 1 ? "" : "s"} · {queuedCost} Energy
+              {plan.length} card{plan.length === 1 ? "" : "s"}<span className="bf-queue-cost"> · {queuedCost} Energy</span>
             </span>
-          </button>
+            </button>
+          </div>
         </div>
 
         <div className="bf-dock__main">
-          <div className="bf-dock__energy">
+          <div className="bf-dock__energy" data-energy-effect={frame?.events.some((event) =>
+            event.actor === humanSide && event.type === "ENERGY_CHANGED" && Number(event.data?.bonus) > 0)}>
             <EnergyIndicator
               remaining={energy.remaining}
               budget={energy.budget}
@@ -284,10 +339,11 @@ export function Battlefield({
               plan={plan}
               selectedCardId={selectedCardId}
               editable={editable}
-              committed={locked}
-              onSelectCard={onSelectCard}
-              onRemoveQueued={onRemovePlay}
               onInspectCard={onInspectHandCard}
+              onPointerCard={(event, id, card) => { setDropFeedback(""); dragInput.begin(event, id, card); }}
+              suppressInspect={dragInput.consumeClick}
+              clearClickGuard={dragInput.clearClickGuard}
+              lifted={dragInput.drag?.id}
             />
           </div>
 
@@ -307,6 +363,8 @@ export function Battlefield({
 
         {queueOpen ? (
           <PlanQueuePopover
+            side={humanSide}
+            rules={view.rules}
             plan={plan}
             editable={editable}
             committed={locked}
@@ -318,6 +376,12 @@ export function Battlefield({
           />
         ) : null}
       </footer>
+      {dragInput.drag && <div ref={dragInput.preview} className="bf-card-drag" aria-hidden="true">
+        <div data-faction={humanSide}>
+          <CharacterCard {...dragInput.drag.card} disabled />
+          <span>{dragInput.drag.card.energy} Energy · {energy.remaining - dragInput.drag.card.energy} left</span>
+        </div>
+      </div>}
     </div>
   );
 }

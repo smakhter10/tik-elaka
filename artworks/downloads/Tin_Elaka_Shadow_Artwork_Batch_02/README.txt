@@ -1,2 +1,0 @@
-TIN ELAKA — Season One / Shadow Echo Artwork Batch 02
-Eight individual Chhayabahini artwork variants referencing the corresponding original Guardian character artwork. PNG masters are unchanged generated output; WebP copies use quality 90 and retain the original resolution. The Shadow variants share the same character ID and gameplay rules as Guardian originals. No UI or card framing is baked into art. They are original fictional alternate-realm echoes, not depictions of real-world affiliation or wrongdoing. Artwork is for review before integration.

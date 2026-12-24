@@ -3,7 +3,7 @@
  * glow and floating numbers.
  *
  * Wraps any card-sized child in a positioned, pointer-events-transparent
- * feedback layer. The HP/Power badge pulses and the red hit vignette already
+ * feedback layer. The HP/Attack badge pulses and the red hit vignette already
  * live inside `CharacterCard` (they trigger on stat changes); this component
  * adds the card-level reactions on top:
  *

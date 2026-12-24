@@ -20,10 +20,10 @@ interface UnitChipProps {
 export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
   const def = unit.definitionId ? getCardDefinition(unit.definitionId) : undefined;
   const name = def?.name ?? "Blank Echo";
-  const buffed = def ? unit.power > def.power : false;
-  const weakened = def ? unit.power < def.power : false;
+  const buffed = def ? unit.attack > def.attack : false;
+  const weakened = def ? unit.attack < def.attack : false;
   const wounded = unit.hp < unit.maxHp;
-  const label = `${name}, ${SIDE_LABEL[side]}: ${unit.power} Power, ${unit.hp} of ${unit.maxHp} HP${
+  const label = `${name}, ${SIDE_LABEL[side]}: ${unit.attack} Attack, ${unit.hp} of ${unit.maxHp} HP${
     def ? `, cost ${def.energy}` : ", blank Echo token"
   }. Inspect.`;
 
@@ -36,7 +36,7 @@ export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
       }}
       aria-label={label}
       data-testid={`unit-${unit.instanceId}`}
-      data-power={unit.power}
+      data-power={unit.attack}
       data-hp={unit.hp}
       className={`flex h-full min-h-[58px] w-full flex-col justify-between gap-1 rounded-lg border-2 px-1.5 py-1 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
         SIDE_CHIP[side]
@@ -66,8 +66,8 @@ export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
           data-testid={`unit-${unit.instanceId}-power`}
         >
           <span aria-hidden="true">⚔ </span>
-          {unit.power}
-          <span className="sr-only"> Power</span>
+          {unit.attack}
+          <span className="sr-only"> Attack</span>
         </span>
         <span className={wounded ? "text-red-700" : ""} data-testid={`unit-${unit.instanceId}-hp`}>
           <span aria-hidden="true">♥ </span>

@@ -1,21 +1,25 @@
 import type { LaneIndex, MatchState, Result, ResultLane, Side } from "./types";
-import { laneBaseScore, laneHpTotal, otherSide } from "./helpers";
+import { laneHpTotal, otherSide } from "./helpers";
 import { computeFinalLocationBonuses } from "./locations";
 
 export type LaneScores = Record<Side, [number, number, number]>;
 
-/** Current in-play lane scores: sum of current Power of surviving Echoes. */
+/**
+ * Current in-play lane scores (Combat V2 §9): sum of current HP of all living
+ * friendly occupants, including tokens. Attack and printed HP are not score
+ * components.
+ */
 export function getLaneScores(state: MatchState): LaneScores {
   return {
     GUARDIAN: [
-      laneBaseScore(state, "GUARDIAN", 0),
-      laneBaseScore(state, "GUARDIAN", 1),
-      laneBaseScore(state, "GUARDIAN", 2),
+      laneHpTotal(state, "GUARDIAN", 0),
+      laneHpTotal(state, "GUARDIAN", 1),
+      laneHpTotal(state, "GUARDIAN", 2),
     ],
     SHADOW: [
-      laneBaseScore(state, "SHADOW", 0),
-      laneBaseScore(state, "SHADOW", 1),
-      laneBaseScore(state, "SHADOW", 2),
+      laneHpTotal(state, "SHADOW", 0),
+      laneHpTotal(state, "SHADOW", 1),
+      laneHpTotal(state, "SHADOW", 2),
     ],
   };
 }
@@ -29,20 +33,22 @@ export function computeLaneResults(state: MatchState): {
   const claimed: Record<Side, number> = { GUARDIAN: 0, SHADOW: 0 };
 
   for (const laneIndex of [0, 1, 2] as LaneIndex[]) {
-    const guardianBaseScore = laneBaseScore(state, "GUARDIAN", laneIndex);
-    const shadowBaseScore = laneBaseScore(state, "SHADOW", laneIndex);
+    // Base score = surviving-HP sum. guardianHp/shadowHp are kept for UI
+    // compatibility and are now equal to the base scores.
+    const guardianBaseScore = laneHpTotal(state, "GUARDIAN", laneIndex);
+    const shadowBaseScore = laneHpTotal(state, "SHADOW", laneIndex);
     const guardianBonus = bonuses[laneIndex].GUARDIAN;
     const shadowBonus = bonuses[laneIndex].SHADOW;
     const guardianScore = guardianBaseScore + guardianBonus;
     const shadowScore = shadowBaseScore + shadowBonus;
-    const guardianHp = laneHpTotal(state, "GUARDIAN", laneIndex);
-    const shadowHp = laneHpTotal(state, "SHADOW", laneIndex);
+    const guardianHp = guardianBaseScore;
+    const shadowHp = shadowBaseScore;
 
+    // §9: greater HP claims the lane; equal values (including 0–0) are neutral.
+    // No tiebreaks of any kind.
     let claimedBy: Side | "NEUTRAL" = "NEUTRAL";
     if (guardianScore > shadowScore) claimedBy = "GUARDIAN";
     else if (shadowScore > guardianScore) claimedBy = "SHADOW";
-    else if (guardianHp > shadowHp) claimedBy = "GUARDIAN";
-    else if (shadowHp > guardianHp) claimedBy = "SHADOW";
 
     if (claimedBy !== "NEUTRAL") claimed[claimedBy]++;
 
@@ -65,10 +71,9 @@ export function computeLaneResults(state: MatchState): {
 
 export function resolveFinalScores(state: MatchState): Result {
   const { lanes, claimed } = computeLaneResults(state);
+  // §9: higher claimed-location count wins (including 1–0); equal counts draw.
   let winner: Side | "DRAW";
-  if (claimed.GUARDIAN >= 2) winner = "GUARDIAN";
-  else if (claimed.SHADOW >= 2) winner = "SHADOW";
-  else if (claimed.GUARDIAN > claimed.SHADOW) winner = "GUARDIAN";
+  if (claimed.GUARDIAN > claimed.SHADOW) winner = "GUARDIAN";
   else if (claimed.SHADOW > claimed.GUARDIAN) winner = "SHADOW";
   else winner = "DRAW";
   return { winner, reason: "LANES", lanes, claimed };

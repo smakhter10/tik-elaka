@@ -9,6 +9,29 @@ export interface FitSingleLineOptions {
   safetyScale?: number;
   /** Multiplicative shrink step per iteration. Default 0.97. */
   step?: number;
+  /** Wait until the label is near the viewport before measuring it. */
+  defer?: boolean;
+}
+
+const pendingFits = new Map<Element, () => void>();
+let fitObserver: IntersectionObserver | undefined;
+
+function observeFit(element: Element, fit: () => void): () => void {
+  fitObserver ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const run = pendingFits.get(entry.target);
+      pendingFits.delete(entry.target);
+      fitObserver?.unobserve(entry.target);
+      run?.();
+    }
+  }, { rootMargin: "60px 0px" });
+  pendingFits.set(element, fit);
+  fitObserver.observe(element);
+  return () => {
+    pendingFits.delete(element);
+    fitObserver?.unobserve(element);
+  };
 }
 
 /**
@@ -24,20 +47,25 @@ export function useFitSingleLine<T extends HTMLElement>(
   options: number | FitSingleLineOptions = {},
 ) {
   const textRef = useRef<T | null>(null);
+  const fittedWidth = useRef<number | null>(null);
   const resolved: FitSingleLineOptions =
     typeof options === "number" ? { minFontSize: options } : options;
-  const { minFontSize = 11, minScale = 0, safetyScale = 0, step = 0.97 } = resolved;
+  const { minFontSize = 11, minScale = 0, safetyScale = 0, step = 0.97, defer = false } = resolved;
+  const lazy = defer && typeof IntersectionObserver !== "undefined";
 
   const fit = useCallback(() => {
     const el = textRef.current;
     const parent = el?.parentElement;
     if (!el || !parent) return;
 
+    const available = parent.clientWidth;
+    fittedWidth.current = available;
     el.style.fontSize = "";
     const baseSize = parseFloat(window.getComputedStyle(el).fontSize);
-    const available = parent.clientWidth;
     if (!Number.isFinite(baseSize) || baseSize <= 0 || available <= 0) return;
 
+    const range = typeof document.createRange === "function" ? document.createRange() : null;
+    range?.selectNodeContents(el);
     const measure = () => {
       // getBoundingClientRect includes ancestor transforms (e.g. reveal
       // animations scaling a card); divide them out so fitting compares
@@ -45,32 +73,31 @@ export function useFitSingleLine<T extends HTMLElement>(
       const elRect = el.getBoundingClientRect();
       const scale =
         el.offsetWidth > 0 && elRect.width > 0 ? elRect.width / el.offsetWidth : 1;
-      if (typeof document.createRange === "function") {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const rect = range.getBoundingClientRect();
-        if (rect.width > 0) return rect.width / scale;
-      }
+      const width = range?.getBoundingClientRect().width;
+      if (width) return width / scale;
       return el.scrollWidth;
     };
 
     const min = Math.max(Math.min(minFontSize, baseSize), baseSize * minScale);
-    let size = baseSize;
-    let guard = 0;
-    while (
-      measure() > available - size * safetyScale + 0.5 &&
-      size > min &&
-      guard < 160
-    ) {
-      size = Math.max(min, size * step);
+    const limit = available + 0.5;
+    let occupied = measure() + baseSize * safetyScale;
+    if (occupied <= limit || baseSize <= min) return;
+
+    // Text width largely scales with font size. Make one proportional jump,
+    // then verify the fit to account for glyph hinting and rounding.
+    let size = Math.max(min, baseSize * limit / occupied);
+    el.style.fontSize = `${size}px`;
+    for (let attempt = 0; attempt < 3 && size > min; attempt++) {
+      occupied = measure() + size * safetyScale;
+      if (occupied <= limit) break;
+      size = Math.max(min, size * Math.min(step, limit / occupied));
       el.style.fontSize = `${size}px`;
-      guard += 1;
     }
   }, [minFontSize, minScale, safetyScale, step]);
 
   useLayoutEffect(() => {
-    fit();
-  }, [fit, text]);
+    if (!lazy) fit();
+  }, [fit, lazy, text]);
 
   useEffect(() => {
     const el = textRef.current;
@@ -82,18 +109,28 @@ export function useFitSingleLine<T extends HTMLElement>(
       if (!cancelled) fit();
     };
 
-    const observer = new ResizeObserver(scheduleFit);
-    observer.observe(parent);
-
-    if (document.fonts?.ready) {
-      void document.fonts.ready.then(scheduleFit).catch(() => undefined);
-    }
+    // Setting the font can resize the label's height. Only width changes
+    // require another fit, including when a previously hidden card appears.
+    let observer: ResizeObserver | undefined;
+    const start = () => {
+      if (lazy) scheduleFit();
+      observer = new ResizeObserver(() => {
+        if (parent.clientWidth !== fittedWidth.current) scheduleFit();
+      });
+      observer.observe(parent);
+      if (document.fonts?.status === "loading") {
+        void document.fonts.ready.then(scheduleFit).catch(() => undefined);
+      }
+    };
+    const stopWaiting = lazy ? observeFit(parent, start) : undefined;
+    if (!lazy) start();
 
     return () => {
       cancelled = true;
-      observer.disconnect();
+      stopWaiting?.();
+      observer?.disconnect();
     };
-  }, [fit, text]);
+  }, [fit, lazy, text]);
 
   return textRef;
 }

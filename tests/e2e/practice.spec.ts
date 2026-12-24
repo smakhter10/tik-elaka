@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
+import { inspectForDeployment } from "./inspectHand";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -11,6 +12,16 @@ function collectErrors(page: Page): string[] {
     if (m.type() === "error") errors.push(`console: ${m.text()}`);
   });
   return errors;
+}
+
+async function setupStarterMatch(page: Page) {
+  await page.getByTestId("play").click();
+  await page.getByTestId("choose-deck").click();
+  await page.getByTestId("start-match").click();
+}
+
+async function openSettings(page: Page) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
 }
 
 async function waitForPlanOrResults(page: Page, timeout = 25_000): Promise<void> {
@@ -44,21 +55,21 @@ async function horizontalOverflow(page: Page): Promise<{ scrollWidth: number; in
 /** Desktop/pointer flow: select hand cards and deploy affordable ones, cycling lanes. */
 async function queueAffordableCardsDesktop(page: Page): Promise<number> {
   const cards = page.locator('[data-testid^="hand-card-"]:not([disabled])');
-  const count = await cards.count();
+  const ids = await cards.evaluateAll((hand) => hand.map((card) => card.getAttribute("data-testid")!));
   let queued = 0;
-  for (let i = 0; i < count; i++) {
-    const card = cards.nth(i);
-    await card.click();
+  for (const id of ids) {
+    const card = page.getByTestId(id);
+    if (!await inspectForDeployment(page, card)) continue;
     const lane = queued % 3;
     const laneButton = page.getByTestId(`deploy-lane-${lane}`);
     if (!(await laneButton.isEnabled())) {
-      await card.click();
+      await page.getByRole("button", { name: "Cancel placement" }).click();
       continue;
     }
     await laneButton.click();
     const error = page.getByTestId("battle-error");
     if (await error.isVisible().catch(() => false)) {
-      await card.click(); // deselect the rejected card
+      await page.getByRole("button", { name: "Cancel placement" }).click();
     } else {
       queued++;
     }
@@ -99,12 +110,11 @@ test.describe("practice match vs Normal bot (desktop)", () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await page.goto("/?seed=424242");
+    await page.goto("/?rules=v2&seed=424242");
 
     // Home screen.
     await expect(page.getByRole("heading", { name: "Tin Elaka", level: 1 })).toBeVisible();
-    await expect(page.getByTestId("faction-GUARDIAN")).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByTestId("timer-toggle")).not.toBeChecked();
+    await expect(page.getByTestId("play")).toBeVisible();
 
     // Deck builder: 12-card deck, all 36 Echoes available.
     await page.getByTestId("open-deck-builder").click();
@@ -125,27 +135,25 @@ test.describe("practice match vs Normal bot (desktop)", () => {
 
     // Inspector shows printed stats and ability text for a pool card.
     await page.getByTestId("details-TE-001").click();
-    const sidebar = page.locator('aside[aria-label="Card inspector"]');
-    await expect(sidebar).toContainText("Bonbibi");
+    const sidebar = page.getByTestId("card-detail-modal");
+    await expect(sidebar).toContainText(/Bonbibi/i);
     await expect(sidebar).toContainText("Forest's Blessing");
     await expect(sidebar).toContainText("Heals each other ally here by 2 HP");
 
-    // Deck persists across a full page reload (only the valid 12-card deck is stored).
+    await sidebar.getByRole("button", { name: "Close card details" }).click();
+    await page.getByRole("textbox", { name: "Deck name" }).fill("River Guard");
+    await page.getByRole("button", { name: "Save Deck" }).click();
+
+    // The named deck persists across a full page reload.
     await page.reload();
     await page.getByTestId("open-deck-builder").click();
     await expect(page.getByTestId("deck-card-TE-002")).toBeVisible();
     await expect(page.getByTestId("deck-card-TE-027")).toHaveCount(0);
-    const stored = await page.evaluate(() => ({
-      keys: Object.keys(window.localStorage).sort(),
-      decks: JSON.parse(window.localStorage.getItem("tin-elaka.decks.v1") ?? "null") as Record<
-        string,
-        string[]
-      >,
-    }));
-    expect(stored.keys).toEqual(["tin-elaka.decks.v1"]);
-    expect(stored.decks.GUARDIAN).toHaveLength(12);
-    expect(stored.decks.GUARDIAN).toContain("TE-002");
-    expect(stored.decks.GUARDIAN).not.toContain("TE-027");
+    const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem("tin-elaka.deck-library.v1") ?? "null"));
+    expect(stored.decks[0].name).toBe("River Guard");
+    expect(stored.decks[0].cards).toHaveLength(12);
+    expect(stored.decks[0].cards).toContain("TE-002");
+    expect(stored.decks[0].cards).not.toContain("TE-027");
 
     // Start the match with the edited deck.
     await page.getByTestId("deck-start-match").click();
@@ -186,11 +194,13 @@ test.describe("practice match vs Normal bot (desktop)", () => {
     await expect(page.getByTestId("results-headline")).toContainText(/Victory|Defeat|Draw/);
     await expect(page.getByTestId("results-reason")).not.toBeEmpty();
     await expect(page.locator('article[data-testid^="result-lane-"]')).toHaveCount(3);
-    await expect(page.getByTestId("results-panel")).toContainText("Seed 424242");
+    await expect(page.getByText("· Seed 424242")).toBeVisible();
     expect(totalQueued).toBeGreaterThan(0);
 
     // Effect log is populated and never exposes private plan-change events.
+    await page.locator(".te-result-log summary").click();
     const log = page.getByTestId("event-log");
+    await page.getByLabel("Show all events").check();
     expect(await log.locator("li").count()).toBeGreaterThan(20);
     await expect(log.locator('[data-event-type="PLAN_CHANGED"]')).toHaveCount(0);
     await expect(log).toContainText("Turn 6 ended");
@@ -201,7 +211,8 @@ test.describe("practice match vs Normal bot (desktop)", () => {
     await expect(page.getByTestId("phase-indicator")).toHaveText("Plan Phase");
     await expect(page.locator('[data-testid^="unit-"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="hand-card-"]')).toHaveCount(4);
-    await expect(page.getByTestId("battle-prompt")).toContainText("Select a card from your hand");
+    await expect(page.getByTestId("battle-prompt")).toHaveText("Tap to inspect. Drag to deploy.");
+    await expect(page.getByTestId("lock-turn")).toHaveText("Pass Turn");
 
     // Concede dialog: cancel keeps the match alive, confirm awards the win to the opponent.
     await page.getByTestId("concede").click();
@@ -213,9 +224,9 @@ test.describe("practice match vs Normal bot (desktop)", () => {
     await page.getByTestId("concede").click();
     await page.getByTestId("confirm-concede").click();
     await expect(page.getByTestId("results-panel")).toBeVisible();
-    await expect(page.getByTestId("results-headline")).toHaveText("Defeat — Shadow wins");
+    await expect(page.getByTestId("results-headline")).toHaveText("Defeat");
     await expect(page.getByTestId("results-reason")).toContainText("You conceded the match");
-    await expect(page.getByTestId("results-panel")).toContainText("Seed 424243");
+    await expect(page.getByText("· Seed 424243")).toBeVisible();
 
     // From results we can edit the deck again.
     await page.getByTestId("results-edit-deck").click();
@@ -226,13 +237,17 @@ test.describe("practice match vs Normal bot (desktop)", () => {
 
   test("how to play screen explains the rules and links into practice", async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto("/?seed=11");
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "How to Play" }).click();
+    await page.goto("/?rules=v2&seed=11");
+    await page.getByRole("navigation", { name: "Main menu" }).getByRole("button", { name: "How to Play" }).click();
     await expect(page.getByRole("heading", { name: "How to Play", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "The goal" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Each turn" })).toBeVisible();
-    await expect(page.getByText("25-second planning timer").first()).toBeVisible();
-    await page.getByRole("button", { name: "Enter Practice Battlefield" }).click();
+    await expect(page.getByRole("heading", { name: "Resolve" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Claim" })).toBeVisible();
+    await page.getByRole("button", { name: /^BONBIBI,/ }).click();
+    await expect(page.getByTestId("card-detail-modal")).toContainText("Forest's Blessing");
+    await page.getByRole("button", { name: "Close card details" }).click();
+    await page.getByRole("button", { name: "Play Practice" }).click();
+    await page.getByTestId("choose-deck").click();
+    await page.getByTestId("start-match").click();
     await expect(page.getByTestId("turn-indicator")).toHaveText("1 / 6");
     expect(errors).toEqual([]);
   });
@@ -247,17 +262,20 @@ test.describe("optional planning timer and resolution playback", () => {
 
   test("timer is persisted, runs only while planning, and resolution can be skipped", async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto("/?seed=4242");
+    await page.goto("/?rules=v2&seed=4242");
 
     // Enable the optional timer; it persists across reloads.
+    await openSettings(page);
     await page.getByTestId("timer-toggle").check();
     await expect(page.getByTestId("timer-toggle")).toBeChecked();
     await page.reload();
+    await openSettings(page);
     await expect(page.getByTestId("timer-toggle")).toBeChecked();
     const prefs = await page.evaluate(() => JSON.parse(window.localStorage.getItem("tin-elaka.prefs.v1") ?? "null"));
     expect(prefs).toMatchObject({ version: 1, faction: "GUARDIAN", timerEnabled: true });
 
-    await page.getByTestId("start-match").click();
+    await page.getByRole("button", { name: "Main Menu", exact: true }).click();
+    await setupStarterMatch(page);
     await expect(page.getByTestId("turn-indicator")).toHaveText("1 / 6");
     const timer = page.getByTestId("timer");
     await expect(timer).toBeVisible();
@@ -267,7 +285,7 @@ test.describe("optional planning timer and resolution playback", () => {
     await page.getByTestId("lock-turn").click();
     await expect(page.getByTestId("phase-indicator")).toHaveText("Resolving");
     await expect(page.getByTestId("skip-resolution")).toBeVisible();
-    await expect(page.getByTestId("battle-prompt")).toContainText("Resolving plays");
+    await expect(page.getByTestId("battle-prompt")).toContainText("Resolving");
     await expect(timer).toHaveCount(0);
     // The human is locked; their committed state is visible while resolving.
     await expect(page.getByTestId("lock-turn")).toHaveCount(0);
@@ -280,7 +298,7 @@ test.describe("optional planning timer and resolution playback", () => {
     // Turn 2: queue the 1-cost Ayman Shikkha, lock, watch the first resolution step, then skip.
     const cheap = page.locator('[data-testid^="hand-card-"][data-definition-id="TE-027"]');
     await expect(cheap).toHaveCount(1);
-    await cheap.click();
+    await inspectForDeployment(page, cheap);
     await page.getByTestId("deploy-lane-1").click();
     await expect(page.getByTestId("queue-summary")).toContainText("1 card · 1 Energy");
     await page.getByTestId("lock-turn").click();
@@ -314,9 +332,13 @@ test.describe("keyboard controls", () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await page.goto("/?seed=4242");
+    await page.goto("/?rules=v2&seed=4242");
 
-    // Tab to Start Practice Match and press Enter.
+    for (const step of ["play", "choose-deck"]) {
+      expect(await tabUntil(page, (info) => info.testId === step)).toBe(true);
+      await page.keyboard.press("Enter");
+    }
+    // Tab to Start Match and press Enter.
     expect(
       await tabUntil(page, (info) => info.testId === "start-match" && !info.disabled),
     ).toBe(true);
@@ -336,10 +358,11 @@ test.describe("keyboard controls", () => {
       await tabUntil(page, (info) => info.testId.startsWith("hand-card-") && info.defId === "TE-027"),
     ).toBe(true);
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("battle-prompt")).toContainText("Selected");
-    expect(
-      await tabUntil(page, (info) => info.testId.startsWith("deploy-lane-") && !info.disabled),
-    ).toBe(true);
+    await expect(page.getByTestId("card-detail-modal")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("battle-prompt")).toContainText("Choose a location");
+    await expect(page.getByTestId("deploy-lane-0")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("queue-summary")).toContainText("1 card · 1 Energy");
 
@@ -384,7 +407,7 @@ test.describe("mobile viewport (390 × 844, touch)", () => {
   }) => {
     const errors = collectErrors(page);
     // Seed 2: Guardian opens with the 1-cost Ayman Shikkha and draws Polash Rong on turn 2.
-    await page.goto("/?seed=2");
+    await page.goto("/?rules=v2&seed=2");
 
     // Home.
     let size = await horizontalOverflow(page);
@@ -396,13 +419,14 @@ test.describe("mobile viewport (390 × 844, touch)", () => {
     size = await horizontalOverflow(page);
     expect(size.scrollWidth).toBeLessThanOrEqual(size.innerWidth);
     await page.getByTestId("details-TE-001").tap();
-    const modal = page.getByTestId("inspector-modal");
+    const modal = page.getByTestId("card-detail-modal");
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Bonbibi");
-    await modal.getByRole("button", { name: "Close dialog" }).tap();
+    await expect(modal).toContainText(/Bonbibi/i);
+    await modal.getByRole("button", { name: "Close card details" }).tap();
     await expect(modal).toHaveCount(0);
 
-    // Start the match from the deck builder.
+    // Start the match from the mobile deck editor.
+    await page.getByRole("button", { name: "Manage Deck" }).tap();
     await page.getByTestId("deck-start-match").tap();
     await expect(page.getByTestId("turn-indicator")).toHaveText("1 / 6");
     size = await horizontalOverflow(page);
@@ -410,37 +434,33 @@ test.describe("mobile viewport (390 × 844, touch)", () => {
 
     // Location details open in the mobile modal.
     await page.locator('[data-testid^="lane-"] button[aria-label^="Location details"]').first().tap();
-    await expect(modal).toBeVisible();
-    await expect(modal).toContainText("Revealed on turn 1");
-    await modal.getByRole("button", { name: "Close dialog" }).tap();
+    const locationDetails = page.getByTestId("inspector-modal");
+    await expect(locationDetails).toBeVisible();
+    await expect(locationDetails).toContainText("Revealed on turn 1");
+    await locationDetails.getByRole("button", { name: "Close dialog" }).tap();
 
     let totalQueued = 0;
     for (let turn = 1; turn <= 6; turn++) {
       await waitForPlanOrResults(page);
       await expect(page.getByTestId("turn-indicator")).toHaveText(`${turn} / 6`);
 
-      // Tap hand cards to select them (selection itself never opens the inspector modal;
-      // if a modal is open for any reason it must be closed before choosing a lane).
+      // Inspect each remaining hand card, then choose a lane if it can be deployed.
       const cards = page.locator('[data-testid^="hand-card-"]:not([disabled])');
-      const count = await cards.count();
+      const ids = await cards.evaluateAll((hand) => hand.map((card) => card.getAttribute("data-testid")!));
       let queuedThisTurn = 0;
-      for (let i = 0; i < count; i++) {
-        const card = cards.nth(i);
-        await card.tap();
-        if (await modal.isVisible().catch(() => false)) {
-          await modal.getByRole("button", { name: "Close dialog" }).tap();
-          await expect(modal).toHaveCount(0);
-        }
+      for (const id of ids) {
+        const card = page.getByTestId(id);
+        if (!await inspectForDeployment(page, card, true)) continue;
         const lane = queuedThisTurn % 3;
         const laneButton = page.getByTestId(`deploy-lane-${lane}`);
         if (!(await laneButton.isEnabled())) {
-          await card.tap(); // deselect
+          await page.getByRole("button", { name: "Cancel placement" }).tap();
           continue;
         }
         await laneButton.tap();
         const error = page.getByTestId("battle-error");
         if (await error.isVisible().catch(() => false)) {
-          await card.tap(); // undo rejected selection
+          await page.getByRole("button", { name: "Cancel placement" }).tap();
         } else {
           queuedThisTurn++;
         }
@@ -480,7 +500,7 @@ test.describe("browser-local persistence and refresh safety", () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await page.goto("/?seed=777");
+    await page.goto("/?rules=v2&seed=777");
 
     // Corrupt both versioned keys, then reload.
     await page.evaluate(() => {
@@ -493,15 +513,22 @@ test.describe("browser-local persistence and refresh safety", () => {
     await page.reload();
 
     // Defaults are restored safely: Guardian faction, valid starter deck, timer off.
-    await expect(page.getByTestId("faction-GUARDIAN")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("play").click();
+    await expect(page.getByTestId("faction-GUARDIAN")).toBeChecked();
+    await page.getByTestId("choose-deck").click();
+    await expect(page.getByRole("heading", { name: "The Awakening Starter" })).toBeVisible();
+    await page.getByRole("button", { name: "Main Menu", exact: true }).click();
+    await openSettings(page);
     await expect(page.getByTestId("timer-toggle")).not.toBeChecked();
-    await expect(page.getByText("12 distinct Echoes — ready for battle.")).toBeVisible();
 
     // Saving preferences writes sanitized, versioned data back.
     await page.getByTestId("timer-toggle").check();
     const prefs = await page.evaluate(() => JSON.parse(window.localStorage.getItem("tin-elaka.prefs.v1") ?? "null"));
-    expect(prefs).toEqual({ version: 1, faction: "GUARDIAN", timerEnabled: true, mirrorDeck: false });
-    // The corrupted stored deck is ignored (starter deck in memory) and not trusted.
+    expect(prefs).toEqual({
+      version: 1, faction: "GUARDIAN", timerEnabled: true, mirrorDeck: false, playbackSpeed: "normal",
+    });
+    // The corrupted stored deck is ignored and the starter remains playable.
+    await page.getByRole("button", { name: "Main Menu", exact: true }).click();
     await page.getByTestId("open-deck-builder").click();
     await expect(page.getByTestId("deck-count")).toContainText("12/12");
     await expect(page.getByTestId("deck-count")).toContainText("Ready");
@@ -522,9 +549,7 @@ test.describe("browser-local persistence and refresh safety", () => {
     // Refresh mid-match: must not crash; the app returns to Home and the match is restarted fresh.
     await page.reload();
     await expect(page.getByRole("heading", { name: "Tin Elaka", level: 1 })).toBeVisible();
-    await expect(page.getByTestId("start-match")).toBeVisible();
-    await expect(page.getByTestId("timer-toggle")).toBeChecked();
-    await page.getByTestId("start-match").click();
+    await setupStarterMatch(page);
     await expect(page.getByTestId("turn-indicator")).toHaveText("1 / 6");
     await expect(page.getByTestId("phase-indicator")).toHaveText("Plan Phase");
     await expect(page.locator('[data-testid^="unit-"]')).toHaveCount(0);

@@ -1,0 +1,21 @@
+// Presentation only. The location definition and engine supply the full rules.
+export const LOCATION_SUMMARIES: Readonly<Record<string, string>> = {
+  "TE-L01": "Turn end: Each side heals its most injured Echo here by 1.",
+  "TE-L02": "Oldest per side gains +1 max & current HP per empty ally slot (up to +3).",
+  "TE-L03": "First move in per side: +2 max & current HP.",
+  "TE-L04": "Each side’s oldest Echo moves right (left from rightmost) if there’s room.",
+  "TE-L05": "First 2-cost play per side: Draw 1 after entry.",
+  "TE-L06": "If both sides have tied HP here, each oldest gains +2 max & current HP.",
+  "TE-L07": "3+ distinct printed costs (no tokens): oldest per side gains +3 max & current HP.",
+  "TE-L08": "First incoming damage per side: Reduce by 2.",
+  "TE-L09": "Echoes here cannot take HP damage.",
+  "TE-L10": "First move out per side: +1 max & current HP.",
+  "TE-L11": "First 1–2-cost play per side: +2 max & current HP on placement.",
+  "TE-L12": "With an ally here, heal your most injured Echo in each adjacent lane by 2.",
+  "TE-L13": "Lowest current HP per side gains +2 max & current HP.",
+  "TE-L14": "Highest current HP per side takes 1 damage per other ally here (up to 3).",
+  "TE-L15": "5+ cost plays gain +2 Attack here on placement this turn.",
+  "TE-L16": "Oldest Echo per side gains +1 max & current HP.",
+  "TE-L17": "All full-HP Echoes here gain +1 max & current HP.",
+  "TE-L18": "Each side with 2+ surviving Echoes here gains +1 Energy on turn 5.",
+};

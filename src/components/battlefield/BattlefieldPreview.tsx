@@ -75,7 +75,7 @@ function PreviewStage({ scenarioId, humanSide }: PreviewStageProps) {
   const editable = view.phase === "PLAN" && !view.locked[humanSide];
   const energy = planningEnergy(view, plan);
 
-  const selectCard = (instanceId: string) => {
+  const selectCard = (instanceId: string | null) => {
     if (!editable) return;
     setErrorMessage(null);
     setSelectedCardId((current) => (current === instanceId ? null : instanceId));

@@ -13,7 +13,7 @@ export default defineConfig({
     reducedMotion: "reduce",
   },
   webServer: {
-    command: "npm run build && npm run preview -- --port 4173 --strictPort",
+    command: "npm run build:qa && npm run preview -- --mode qa --port 4173 --strictPort",
     url: "http://localhost:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

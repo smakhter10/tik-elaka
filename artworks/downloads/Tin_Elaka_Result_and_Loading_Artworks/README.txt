@@ -1,2 +1,0 @@
-TIN ELAKA — Result and Loading Screen Artworks
-Four original faction-neutral full-bleed widescreen illustrations with no UI or text. PNG masters are unchanged and WebP copies preserve the original resolution. Use as responsive backgrounds or landscape result panels on mobile. Overlay result names, scores, controls and loading progress dynamically using React; check portrait crops and text contrast.

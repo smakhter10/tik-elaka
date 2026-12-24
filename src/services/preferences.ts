@@ -11,11 +11,41 @@ import { isValidDeck } from "../data/validate";
 export const PREFS_KEY = "tin-elaka.prefs.v1";
 export const DECKS_KEY = "tin-elaka.decks.v1";
 
+export const PLAYBACK_SPEEDS = ["slow", "normal", "fast", "instant"] as const;
+export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
+export const ENVIRONMENTAL_EFFECTS = ["off", "low", "high"] as const;
+export type EnvironmentalEffects = (typeof ENVIRONMENTAL_EFFECTS)[number];
+
+export interface AudioPreferences {
+  master: number;
+  music: number;
+  effects: number;
+  muted: boolean;
+}
+
+export const DEFAULT_AUDIO: AudioPreferences = { master: 70, music: 35, effects: 65, muted: false };
+
+export function sanitizeAudio(raw: unknown): AudioPreferences {
+  const data = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  const percent = (key: "master" | "music" | "effects") => {
+    const value = data[key];
+    return typeof value === "number" && Number.isFinite(value)
+      ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_AUDIO[key];
+  };
+  return { master: percent("master"), music: percent("music"), effects: percent("effects"), muted: data.muted === true };
+}
+
 export interface Preferences {
   version: 1;
   faction: Side;
   timerEnabled: boolean;
   mirrorDeck: boolean;
+  playbackSpeed: PlaybackSpeed;
+  reducedMotion?: boolean;
+  cinematicAbilities?: boolean;
+  environmentalEffects?: EnvironmentalEffects;
+  showCombatLog?: boolean;
+  audio?: AudioPreferences;
 }
 
 export type Decks = Record<Side, string[]>;
@@ -25,6 +55,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   faction: "GUARDIAN",
   timerEnabled: false,
   mirrorDeck: false,
+  playbackSpeed: "normal",
 };
 
 export function defaultDecks(): Decks {
@@ -34,7 +65,7 @@ export function defaultDecks(): Decks {
   };
 }
 
-function safeStorage(): Storage | null {
+export function safeStorage(): Storage | null {
   try {
     if (typeof window === "undefined") return null;
     const storage = window.localStorage;
@@ -56,8 +87,18 @@ function isSide(value: unknown): value is Side {
 export function sanitizePreferences(raw: unknown): Preferences {
   if (!raw || typeof raw !== "object") return { ...DEFAULT_PREFERENCES };
   const record = raw as Record<string, unknown>;
+  const audio = sanitizeAudio(record.audio);
+  const customAudio = audio.muted || audio.master !== DEFAULT_AUDIO.master ||
+    audio.music !== DEFAULT_AUDIO.music || audio.effects !== DEFAULT_AUDIO.effects;
+  const environmentalEffects = ENVIRONMENTAL_EFFECTS.find((level) => level === record.environmentalEffects);
   return {
     version: 1,
+    ...(customAudio ? { audio } : {}),
+    ...(record.reducedMotion === true ? { reducedMotion: true } : {}),
+    ...(record.cinematicAbilities === false ? { cinematicAbilities: false } : {}),
+    ...(environmentalEffects ? { environmentalEffects } : {}),
+    ...(record.showCombatLog === false ? { showCombatLog: false } : {}),
+    playbackSpeed: PLAYBACK_SPEEDS.find((speed) => speed === record.playbackSpeed) ?? "normal",
     faction: isSide(record.faction) ? record.faction : DEFAULT_PREFERENCES.faction,
     timerEnabled:
       typeof record.timerEnabled === "boolean"

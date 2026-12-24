@@ -14,42 +14,45 @@ const TARGETS: Target[] = [
   "ENEMIES_HERE",
   "HIGHEST_HP_ENEMY_HERE",
   "LOWEST_HP_ENEMY_HERE",
-  "HIGHEST_POWER_ENEMY_HERE",
-  "NEWEST_ENEMY_HERE",
+  "HIGHEST_POWER_NEWLY_DEPLOYED_ENEMY_HERE",
+  "NEWEST_NEWLY_DEPLOYED_ENEMY_HERE",
+  "NEWLY_DEPLOYED_ENEMIES_HERE",
+  "NEWLY_DEPLOYED_OTHER_ALLIES_HERE",
+  "OLDEST_OTHER_NEWLY_DEPLOYED_ALLY_HERE",
   "OLDEST_OTHER_ALLY_HERE",
-  "LOWEST_POWER_OTHER_ALLY_HERE",
   "LOWEST_HP_OTHER_ALLY_HERE",
   "MOST_INJURED_OTHER_ALLY_HERE",
-  "OLDEST_ALLY_AT_EACH_ADJACENT",
-  "LOWEST_POWER_ALLY_AT_EACH_OTHER_LOCATION",
+  "MOST_INJURED_ALLY_AT_EACH_ADJACENT",
+  "LOWEST_HP_ALLY_AT_EACH_OTHER_LOCATION",
 ];
 
 const CONDITIONS: Condition["type"][] = [
-  "FEWER_ALLIES_HERE_THAN_ENEMIES",
+  "ENEMIES_OUTNUMBER_ALL_ALLIES_HERE",
   "NO_OTHER_ALLY_HERE",
   "OTHER_ALLY_HERE",
   "LOCATION_SCORE_LOWER",
   "ENEMY_PRESENT_HERE",
+  "AT_LEAST_TWO_ENEMIES_HERE",
+  "AT_LEAST_TWO_OTHER_ALLIES_HERE",
   "ALLY_AT_ADJACENT",
 ];
 
 const EFFECT_TYPES = [
   "ADD_POWER",
-  "ADD_POWER_CAPPED",
   "REDUCE_POWER",
   "DAMAGE",
   "HEAL",
   "ADD_MAX_AND_CURRENT_HP",
+  "ADD_MAX_AND_CURRENT_HP_CAPPED",
+  "ADD_MAX_HP_AND_HEAL",
   "DRAW",
   "SUMMON_TOKEN",
   "MOVE",
   "CONDITIONAL",
   "COPY_STRONGEST_ENEMY_POWER",
   "COPY_PRINTED_POWER_STRONGEST_OTHER_ALLY",
-  "GAIN_POWER_PER_OTHER_ALLY",
   "REDUCE_POWER_AND_DAMAGE",
-  "HEAL_AND_BUFF",
-  "NAHID_RALLY",
+  "OVERFLOW_DAMAGE",
 ];
 
 function validateEffect(effect: Effect, where: string, errors: string[]): void {
@@ -103,7 +106,7 @@ export function validateAllDefinitions(): ValidationReport {
     if (!c.id || !/^TE-\d{3}$/.test(c.id)) errors.push(`${where}: malformed id`);
     if (!c.name) errors.push(`${where}: missing name`);
     if (!Number.isInteger(c.energy) || c.energy < 1) errors.push(`${where}: invalid energy`);
-    if (!Number.isInteger(c.power) || c.power < 0) errors.push(`${where}: invalid power`);
+    if (!Number.isInteger(c.attack) || c.attack < 0) errors.push(`${where}: invalid attack`);
     if (!Number.isInteger(c.hp) || c.hp < 1) errors.push(`${where}: invalid hp`);
     if (c.assets?.guardian !== null || c.assets?.shadow !== null) {
       errors.push(`${where}: prototype assets must be null`);

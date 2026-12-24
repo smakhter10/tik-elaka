@@ -29,8 +29,8 @@ import { FACTION_LABEL, type CharacterCardData, type Faction } from "./types";
 import "./cards.css";
 
 interface ShowcaseCardState extends ShowcaseCharacter {
-  /** Current Power (editable in the demo controls). */
-  power: number;
+  /** Current Attack (editable in the demo controls). */
+  attack: number;
   /** Current HP (editable in the demo controls). */
   hp: number;
 }
@@ -42,7 +42,7 @@ const FLIP_FRONT_UID: Record<Faction, string> = {
   SHADOW: "chhayaraj",
 };
 
-const POWER_MAX = 12;
+const ATTACK_MAX = 12;
 const DOUBLE_DIGIT_STAT = 12;
 const SIZE_STEPS = [120, 160, 220, 280] as const;
 
@@ -57,7 +57,7 @@ function toCardData(card: ShowcaseCardState): CharacterCardData {
     faction: card.faction,
     artworkUrl: card.artworkUrl,
     energy: card.energy,
-    power: card.power,
+    attack: card.attack,
     hp: card.hp,
     maxHp: card.maxHp,
     abilityName: card.abilityName,
@@ -247,7 +247,7 @@ export function CardShowcase() {
   const homeHref = import.meta.env.BASE_URL || "/";
 
   const updateActiveCard = (
-    patch: Partial<Pick<ShowcaseCardState, "power" | "hp" | "maxHp">>,
+    patch: Partial<Pick<ShowcaseCardState, "attack" | "hp" | "maxHp">>,
   ) => {
     setCards((previous) =>
       previous.map((card) => (card.uid === activeUid ? { ...card, ...patch } : card)),
@@ -361,13 +361,13 @@ export function CardShowcase() {
 
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <StatStepper
-                  label="Power"
-                  value={String(activeCard.power)}
+                  label="Attack"
+                  value={String(activeCard.attack)}
                   icon={<Sword className="h-3.5 w-3.5 text-orange-300" aria-hidden="true" />}
-                  canDecrease={activeCard.power > 0}
-                  canIncrease={activeCard.power < POWER_MAX}
-                  onDecrease={() => updateActiveCard({ power: clamp(activeCard.power - 1, 0, POWER_MAX) })}
-                  onIncrease={() => updateActiveCard({ power: clamp(activeCard.power + 1, 0, POWER_MAX) })}
+                  canDecrease={activeCard.attack > 0}
+                  canIncrease={activeCard.attack < ATTACK_MAX}
+                  onDecrease={() => updateActiveCard({ attack: clamp(activeCard.attack - 1, 0, ATTACK_MAX) })}
+                  onIncrease={() => updateActiveCard({ attack: clamp(activeCard.attack + 1, 0, ATTACK_MAX) })}
                 />
                 <StatStepper
                   label="HP"
@@ -382,7 +382,7 @@ export function CardShowcase() {
                   type="button"
                   onClick={() =>
                     updateActiveCard({
-                      power: DOUBLE_DIGIT_STAT,
+                      attack: DOUBLE_DIGIT_STAT,
                       hp: DOUBLE_DIGIT_STAT,
                       maxHp: Math.max(activeCard.maxHp, DOUBLE_DIGIT_STAT),
                     })
@@ -489,7 +489,7 @@ export function CardShowcase() {
             id="showcase-characters-title"
             eyebrow="CharacterCard · 2:3 aspect"
             title="Character Cards"
-            description="Full-size preview. The Energy medallion is the primary read, Power and HP are stacked at the top-right, and the comic name sits large along the bottom edge. Power and HP react to the controls above with brief feedback animations; selected cards get a faction-coloured outline and disabled cards dim."
+            description="Full-size preview. The Energy medallion is the primary read, Attack and HP are stacked at the top-right, and the comic name sits large along the bottom edge. Attack and HP react to the controls above with brief feedback animations; selected cards get a faction-coloured outline and disabled cards dim."
           />
           <div className="flex flex-wrap justify-center gap-6">
             {cards.map((card) => (

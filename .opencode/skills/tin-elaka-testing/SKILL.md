@@ -7,7 +7,7 @@ description: Write and run deterministic Vitest tests, data validation, simulati
 
 ## Authority
 
-Read `docs/TECHNICAL_ARCHITECTURE.md`, `docs/GAMEPLAY_RULEBOOK.md` and current implementation status. Tests encode approved rules, not an assumption that existing code is correct. An ambiguity should be documented and resolved before a conflicting test is adopted.
+Read `docs/TIN_ELAKA_V3_1_RELEASE_READINESS.md`, `docs/TIN_ELAKA_COMBAT_V3_1_RULEBOOK.md` and current implementation status. Tests encode approved rules, not an assumption that existing code is correct. An ambiguity should be documented and resolved before a conflicting test is adopted.
 
 ## Workflow
 

@@ -7,13 +7,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:qa": "tsc --noEmit && vite build --mode qa",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "sim": "tsx scripts/simulate.ts"
+    "sim": "tsx scripts/simulate.ts",
+    "sim:v3": "tsx scripts/simulateV3.ts",
+    "sim:v3.1": "tsx scripts/simulateV31.ts"
   },
   "dependencies": {
     "@fontsource/bangers": "^5.3.1",

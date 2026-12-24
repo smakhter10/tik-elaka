@@ -7,7 +7,7 @@ description: Implement or review the Tin Elaka deterministic TypeScript match en
 
 ## Authority and scope
 
-At the project root, read `docs/TECHNICAL_ARCHITECTURE.md` and `docs/GAMEPLAY_RULEBOOK.md` before implementation (read completely on initial setup; re-read pertinent sections when resuming). Read `docs/IMPLEMENTATION_STATUS.md` if present. If either contract is missing, ask for it; do not invent rules. The rulebook governs gameplay; architecture governs boundaries. Report ambiguities or conflicts and ask before choosing behavior that changes gameplay.
+At the project root, read `docs/TIN_ELAKA_V3_1_RELEASE_READINESS.md` and `docs/TIN_ELAKA_COMBAT_V3_1_RULEBOOK.md` before implementation (read completely on initial setup; re-read pertinent sections when resuming). Read `PROGRESS.md` if present. If either contract is missing, ask for it; do not invent rules. The rulebook governs gameplay; architecture governs boundaries. Report ambiguities or conflicts and ask before choosing behavior that changes gameplay.
 
 Keep the browser-first prototype on the approved React/TypeScript/Vite/Tailwind/Zustand stack. The engine is pure TypeScript, independent of browser, UI, storage, clocks, network and animations. Do not introduce a server, account system, paid APIs, third-party game engine, Resonance, final art or online multiplayer.
 

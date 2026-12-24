@@ -8,11 +8,29 @@ import {
   addUnit,
   baseState,
   eventsOfType,
+  forceEndTurn,
   resolveTurn,
   setHand,
   unitAt,
 } from "../helpers";
-import type { MatchState } from "../../src/engine/types";
+import { findUnit } from "../../src/engine/helpers";
+import type { CardInstance, LaneIndex, MatchState } from "../../src/engine/types";
+
+function u(state: MatchState, ref: CardInstance | string): CardInstance {
+  const id = typeof ref === "string" ? ref : ref.instanceId;
+  const found = findUnit(state, id);
+  if (!found) throw new Error(`Unit ${id} is not on the board`);
+  return found.unit;
+}
+
+/** Combat V2 §9: lane score = sum of current HP of living friendly occupants. */
+function laneHpTotalOf(state: MatchState, side: "GUARDIAN" | "SHADOW", lane: LaneIndex): number {
+  let sum = 0;
+  for (const unit of state.lanes[lane].units[side]) {
+    if (unit) sum += unit.hp;
+  }
+  return sum;
+}
 
 function passTurn(state: MatchState): { state: MatchState; events: ReturnType<typeof resolveTurn>["events"] } {
   let s = structuredClone(state);
@@ -324,21 +342,23 @@ describe("resolution", () => {
 });
 
 describe("scoring and victory", () => {
-  it("uses remaining HP as the lane tiebreak and keeps equal lanes neutral", () => {
+  it("scores lanes by surviving HP sums, ignores Attack, and keeps equal lanes neutral", () => {
     const state = baseState({ locations: ["TE-L01", "TE-L02", "TE-L03"] });
-    // Lane 0: Guardian wins on Power (5 vs 3)
-    addUnit(state, "GUARDIAN", 0, "TE-040"); // 5/5
-    addUnit(state, "SHADOW", 0, "TE-024"); // 2/4 -> power 2, plus...
-    addUnit(state, "SHADOW", 0, "TE-048"); // 1/2 -> total 3
-    // Lane 1: equal Power 4 vs 4; Guardian has more HP (4+4=8 vs 4)
-    addUnit(state, "GUARDIAN", 1, "TE-005"); // 2/4
-    addUnit(state, "GUARDIAN", 1, "TE-005"); // 2/4
-    addUnit(state, "SHADOW", 1, "TE-021"); // 4/4
-    // Lane 2: completely equal -> neutral
-    addUnit(state, "GUARDIAN", 2, "TE-024"); // 2/4
-    addUnit(state, "SHADOW", 2, "TE-024"); // 2/4
+    // Lane 0 (TE-L01, no final bonus): Guardian TE-037 (4 ATK / 8 HP) claims the
+    // lane on HP even though Shadow's TE-044 (6 ATK / 7 HP) has higher Attack.
+    addUnit(state, "GUARDIAN", 0, "TE-037");
+    addUnit(state, "SHADOW", 0, "TE-044");
+    // Lane 1 (TE-L02 still concealed -> no bonus): HP 4+4=8 vs 4.
+    addUnit(state, "GUARDIAN", 1, "TE-005"); // 1/4
+    addUnit(state, "GUARDIAN", 1, "TE-005"); // 1/4
+    addUnit(state, "SHADOW", 1, "TE-021"); // 3/4
+    // Lane 2: equal HP -> neutral.
+    addUnit(state, "GUARDIAN", 2, "TE-024"); // 1/3
+    addUnit(state, "SHADOW", 2, "TE-024"); // 1/3
 
     const result = resolveFinalScores(state);
+    expect(result.lanes[0].guardianBaseScore).toBe(8);
+    expect(result.lanes[0].shadowBaseScore).toBe(7);
     expect(result.lanes[0].claimedBy).toBe("GUARDIAN");
     expect(result.lanes[1].claimedBy).toBe("GUARDIAN");
     expect(result.lanes[2].claimedBy).toBe("NEUTRAL");
@@ -364,21 +384,26 @@ describe("scoring and victory", () => {
     expect(draw.winner).toBe("DRAW");
   });
 
-  it("applies final-only location bonuses without mutating card Power", () => {
-    // Shonar Teer: +1 per empty friendly slot with at least one Echo.
-    const state = baseState({ locations: ["TE-L02", "TE-L01", "TE-L03"] });
-    addUnit(state, "GUARDIAN", 0, "TE-040"); // power 5, 3 empty slots -> +3 bonus
-    addUnit(state, "SHADOW", 0, "TE-040"); // 5 power, 3 empty -> +3
-    addUnit(state, "SHADOW", 0, "TE-048"); // +1 power -> shadow 6
+  it("resolves final-turn location HP bonuses before scoring without mutating card Attack", () => {
+    // Shonar Teer (end of turn 6): oldest Echo gains +1 max/current HP per empty
+    // friendly slot (max +3). Real HP changes, so score = surviving current HP.
+    let state = baseState({ locations: ["TE-L02", "TE-L01", "TE-L03"] });
+    state.turn = 6;
+    const gOldest = addUnit(state, "GUARDIAN", 0, "TE-040"); // 4 ATK / 5 HP, deployed first
+    addUnit(state, "SHADOW", 0, "TE-040"); // 5 HP, Shadow's oldest
+    addUnit(state, "SHADOW", 0, "TE-048"); // 1/1, newer — not buffed
+    state = forceEndTurn(state).state;
+    // Guardian: 5 + 3 (3 empty slots) = 8. Shadow: oldest 5 + 3 = 8, token 1 -> 9.
+    expect(u(state, gOldest).maxHp).toBe(8);
+    expect(u(state, gOldest).hp).toBe(8);
+    expect(laneHpTotalOf(state, "GUARDIAN", 0)).toBe(8);
+    // Shadow: 2 units -> 2 empty slots -> +2 (not +3). Oldest 5+2=7, token 1 -> total 8.
+    expect(laneHpTotalOf(state, "SHADOW", 0)).toBe(8);
     const result = resolveFinalScores(state);
-    expect(result.lanes[0].guardianBaseScore).toBe(5);
-    expect(result.lanes[0].guardianBonus).toBe(3);
-    expect(result.lanes[0].shadowBaseScore).toBe(6);
-    expect(result.lanes[0].shadowBonus).toBe(2); // 2 occupied, 2 empty
-    expect(result.lanes[0].claimedBy).toBe("SHADOW"); // 8 vs 8? wait 5+3=8, 6+2=8 -> HP tiebreak
-    // Power was not mutated by final scoring:
-    const guardianUnit = unitAt(state, "GUARDIAN", 0)[0]!;
-    expect(guardianUnit.power).toBe(5);
+    // Guardian 8 vs Shadow 8: equal -> neutral (no tiebreaks in §9).
+    expect(result.lanes[0].claimedBy).toBe("NEUTRAL");
+    // Attack was not mutated by the location effect:
+    expect(u(state, gOldest).attack).toBe(4);
   });
 
   it("handles concession as an immediate loss for the conceding side", () => {
@@ -391,13 +416,13 @@ describe("scoring and victory", () => {
     expect(eventsOfType(res.events, "MATCH_FINISHED")).toHaveLength(1);
   });
 
-  it("reports current lane scores as surviving Power sums", () => {
+  it("reports current lane scores as surviving HP sums", () => {
     const state = baseState();
-    addUnit(state, "GUARDIAN", 0, "TE-040"); // 5
-    addUnit(state, "SHADOW", 0, "TE-024"); // 2
+    addUnit(state, "GUARDIAN", 0, "TE-040"); // 5 HP
+    addUnit(state, "SHADOW", 0, "TE-024"); // 3 HP
     const scores = getLaneScores(state);
     expect(scores.GUARDIAN[0]).toBe(5);
-    expect(scores.SHADOW[0]).toBe(2);
+    expect(scores.SHADOW[0]).toBe(3);
   });
 });
 

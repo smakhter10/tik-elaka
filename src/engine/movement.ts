@@ -1,16 +1,19 @@
-import type { CardInstance, GameEvent, LaneIndex, MatchState } from "./types";
+import type { CardInstance, GameEvent, LaneIndex, MatchState, V3EventDetails } from "./types";
 import {
-  addPower,
+  addAttack,
+  addMaxAndCurrentHp,
   availableSlots,
   findUnit,
   firstFreeSlot,
-  laneBaseScore,
   pushEvent,
   unitLabel,
+  otherSide,
 } from "./helpers";
 import { getLocationDefinition } from "../data/index";
+import { lowestAdjacentScore } from "./v3Actions";
+import { v3Target } from "./v3Rules";
 
-export type MoveMode = "LOWER_ADJACENT_SCORE" | "RIGHT";
+export type MoveMode = "LOWER_ADJACENT_SCORE" | "LOWER_ADJACENT_ENEMY_SCORE" | "RIGHT";
 
 function handlerOf(state: MatchState, lane: LaneIndex): string | null {
   const loc = state.lanes[lane].location;
@@ -28,21 +31,12 @@ export function chooseMoveDestination(
   if (mode === "RIGHT") {
     return origin < 2 ? ((origin + 1) as LaneIndex) : null;
   }
-  // LOWER_ADJACENT_SCORE: compare friendly current-Power sums; left wins ties.
-  const candidates: LaneIndex[] = [];
-  if (origin - 1 >= 0) candidates.push((origin - 1) as LaneIndex);
-  if (origin + 1 <= 2) candidates.push((origin + 1) as LaneIndex);
-  if (candidates.length === 0) return null;
-  if (candidates.length === 1) return candidates[0] as LaneIndex;
-  const left = candidates[0] as LaneIndex;
-  const right = candidates[1] as LaneIndex;
-  const leftScore = laneBaseScore(state, unit.owner, left);
-  const rightScore = laneBaseScore(state, unit.owner, right);
-  return leftScore <= rightScore ? left : right;
+  return lowestAdjacentScore(state, origin, mode === "LOWER_ADJACENT_ENEMY_SCORE" ? otherSide(unit.owner) : unit.owner);
 }
 
 export interface MoveOptions {
   gainPowerIfMoved?: number;
+  origin?: V3EventDetails;
 }
 
 /**
@@ -71,7 +65,7 @@ export function moveUnitToLane(
   // Remove from origin.
   found.lane.units[unit.owner][found.slotIndex] = null;
 
-  // Place into destination preserving stats, flags and deployment sequence.
+  // Place into destination preserving stats, flags and deployment fields.
   unit.lane = destination;
   unit.slot = slot;
   destLane.units[unit.owner][slot] = unit;
@@ -81,7 +75,9 @@ export function moveUnitToLane(
     actor: unit.owner,
     targetIds: [unit.instanceId],
     message: `${unitLabel(unit)} moved from lane ${origin + 1} to lane ${destination + 1}`,
-    data: { from: origin, to: destination },
+    data: { from: origin, to: destination, ...(unit.combat && { fromSlot: found.slotIndex, toSlot: slot }) },
+    ...(unit.combat && { sourceId: opts.origin?.sourceId,
+      v3: { sourceLane: origin, ...opts.origin, ...v3Target(unit) } }),
   });
 
   // Origin departure effects.
@@ -95,11 +91,10 @@ export function moveUnitToLane(
       type: "LOCATION_TRIGGERED",
       actor: unit.owner,
       targetIds: [unit.instanceId],
-      message: `Nouka Ghat's Ferry Blessing grants +1 Power at the destination`,
+      message: `Nouka Ghat's Ferry Blessing grants +1 max/current HP at the destination`,
       data: { location: "TE-L10" },
     });
   }
-
   // Destination arrival effects.
   const destHandler = handlerOf(state, destination);
   const destLoc = state.lanes[destination].location;
@@ -111,15 +106,15 @@ export function moveUnitToLane(
       type: "LOCATION_TRIGGERED",
       actor: unit.owner,
       targetIds: [unit.instanceId],
-      message: `Padmar Dwar's Gate of Passage grants +2 Power`,
+      message: `Padmar Dwar's Gate of Passage grants +2 max/current HP`,
       data: { location: "TE-L03" },
     });
   }
 
-  if (ferryBonus > 0) addPower(state, events, unit, ferryBonus, "Nouka Ghat");
-  if (gateBonus > 0) addPower(state, events, unit, gateBonus, "Padmar Dwar");
+  if (ferryBonus > 0) addMaxAndCurrentHp(state, events, unit, ferryBonus);
+  if (gateBonus > 0) addMaxAndCurrentHp(state, events, unit, gateBonus);
   if (opts.gainPowerIfMoved) {
-    addPower(state, events, unit, opts.gainPowerIfMoved, "move bonus");
+    addAttack(state, events, unit, opts.gainPowerIfMoved, "move bonus");
   }
 
   return true;

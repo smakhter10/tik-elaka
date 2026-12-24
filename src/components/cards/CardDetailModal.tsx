@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ImageOff, Moon, Shield, Sparkles, X } from "lucide-react";
-import { StatBadge } from "./StatBadge";
+import { AbilityIcons } from "./AbilityIcons";
+import { InspectionStats } from "./InspectionStats";
 import { CornerFlourish } from "./ornaments";
 import { FACTION_LABEL, type CharacterCardData } from "./types";
 import "./cards.css";
@@ -11,17 +12,19 @@ export interface CardDetailModalProps {
   card: CharacterCardData | null;
   onClose: () => void;
   testId?: string;
+  actions?: ReactNode;
+  focusAfterClose?: () => HTMLElement | null;
 }
 
 type Phase = "open" | "closing" | "closed";
 
 /**
  * Expanded comic-style detail view for a character card: larger art, name,
- * Energy / Power / HP, faction and the full ability description.
+ * Energy / Attack / HP, faction and the full ability description.
  * Accessible dialog: focus moves to the close button, Tab is trapped,
  * Escape / backdrop click closes, background scroll is locked.
  */
-export function CardDetailModal({ card, onClose, testId }: CardDetailModalProps) {
+export function CardDetailModal({ card, onClose, testId, actions, focusAfterClose }: CardDetailModalProps) {
   const [displayed, setDisplayed] = useState<CharacterCardData | null>(card);
   const [phase, setPhase] = useState<Phase>(card ? "open" : "closed");
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -39,9 +42,11 @@ export function CardDetailModal({ card, onClose, testId }: CardDetailModalProps)
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
+  const focusReturn = useRef(focusAfterClose);
 
   useEffect(() => {
     onCloseRef.current = onClose;
+    focusReturn.current = focusAfterClose;
   });
 
   // Fallback unmount in case animationend never fires (e.g. animations off).
@@ -111,9 +116,7 @@ export function CardDetailModal({ card, onClose, testId }: CardDetailModalProps)
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
-        previouslyFocused.focus({ preventScroll: true });
-      }
+      (focusReturn.current?.() ?? previouslyFocused)?.focus({ preventScroll: true });
     };
   }, [isOpen]);
 
@@ -122,7 +125,6 @@ export function CardDetailModal({ card, onClose, testId }: CardDetailModalProps)
   const displayName = displayed.name.toUpperCase();
   const FactionIcon = displayed.faction === "GUARDIAN" ? Shield : Moon;
   const artFailed = failedUrl === displayed.artworkUrl;
-  const hpPercent = Math.max(0, Math.min(100, (displayed.hp / Math.max(1, displayed.maxHp)) * 100));
 
   const handleBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
     if (event.target === event.currentTarget) onCloseRef.current();
@@ -189,50 +191,31 @@ export function CardDetailModal({ card, onClose, testId }: CardDetailModalProps)
         </div>
 
         <div className="te-detail__info">
-          <div className="te-detail__meta">
-            <span className="te-detail__faction">
-              <FactionIcon aria-hidden="true" />
-              {FACTION_LABEL[displayed.faction]}
-            </span>
-            <span className="te-detail__id">{displayed.id}</span>
-          </div>
-
-          <h2 id="te-detail-name" className="te-detail__name">
-            {displayName}
-          </h2>
-
-          <div className="te-detail__stats">
-            <div className="te-detail__stat">
-              <StatBadge kind="energy" value={displayed.energy} size="lg" />
-              <span className="te-detail__stat-label">Energy</span>
-            </div>
-            <div className="te-detail__stat">
-              <StatBadge kind="power" value={displayed.power} size="lg" />
-              <span className="te-detail__stat-label">Power</span>
-            </div>
-            <div className="te-detail__stat">
-              <StatBadge kind="hp" value={displayed.hp} max={displayed.maxHp} size="lg" />
-              <span className="te-detail__stat-label">Health</span>
-              <span className="te-detail__hpbar" aria-hidden="true">
-                <span className="te-detail__hpbar-fill" style={{ width: `${hpPercent}%` }} />
+          <div className="te-detail__identity">
+            <h2 id="te-detail-name" className="te-detail__name">{displayName}</h2>
+            <div className="te-detail__meta">
+              <span className="te-detail__faction">
+                <FactionIcon aria-hidden="true" />
+                {FACTION_LABEL[displayed.faction]}
               </span>
             </div>
           </div>
+          <InspectionStats energy={displayed.energy} attack={displayed.attack} hp={displayed.hp} maxHp={displayed.maxHp} />
 
           <div className="te-detail__ability">
             <div className="te-detail__ability-head">
               <Sparkles aria-hidden="true" />
-              <span>Ability</span>
+              <span>{displayed.timings ?? "Ability"}</span>
             </div>
-            <h3 className="te-detail__ability-name">{displayed.abilityName}</h3>
+            <h3 className="te-detail__ability-name">{!displayed.rules && <AbilityIcons definitionId={displayed.id} />}{displayed.abilityName}</h3>
             <p id="te-detail-ability-desc" className="te-detail__ability-desc">
               {displayed.abilityDescription}
             </p>
           </div>
 
-          <p className="te-detail__hint">
-            Press <kbd>Esc</kbd> to close
-          </p>
+          <p className="te-detail__lore">{displayed.role && <><strong>{displayed.role}</strong><br /></>}
+            {displayed.lore} <small className="te-detail__id">{displayed.id}</small></p>
+          {actions && <div className="te-detail__actions">{actions}</div>}
         </div>
       </div>
     </div>,

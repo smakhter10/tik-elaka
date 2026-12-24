@@ -1,0 +1,34 @@
+.bf-spotlight { position: absolute; z-index: 14; inset: 0; pointer-events: none; }
+.bf-spotlight > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bf-spotlight__panel {
+  position: absolute; inset: max(var(--spot-top, 70px), 12vh) 3.5% auto auto;
+  width: min(36vw, 425px); padding: .8rem; display: flex; align-items: center; gap: .75rem;
+  background: linear-gradient(130deg, #102927f7, #0c171df7 75%);
+  border: 1px solid color-mix(in srgb, var(--bf-side) 50%, #d3b579);
+  border-radius: 9px; box-shadow: 0 8px 25px #000b;
+}
+.bf-spotlight__panel[data-anchor="left"] { left: 3.5%; right: auto; }
+.bf-spotlight__card { flex: 0 0 clamp(65px, 9vw, 112px); }
+.bf-spotlight__card .te-char-card { width: 100%; opacity: 1; filter: none; }
+.bf-spotlight__card .te-char-card:disabled :is(.te-char-card__body, .te-char-card__energy) { filter: none; opacity: 1; }
+.bf-spotlight__copy { min-width: 0; display: grid; gap: .3rem; }
+.bf-spotlight__source { font-size: .78rem; font-weight: 700; color: var(--bf-side-soft, #ffe1a2); }
+.bf-spotlight__copy h2 { font: 400 clamp(1.34rem, 2.4vw, 1.95rem)/1.04 Bangers, sans-serif; color: #ffe6a6; }
+.bf-spotlight__copy h2 .te-ability-icon { display: inline-block; width: 1em; height: 1em; margin-right: .25rem; vertical-align: -.08em; }
+.bf-spotlight__copy p { font-size: clamp(.78rem, 1.17vw, 1rem); line-height: 1.26; }
+.bf-spotlight__result { font-weight: 700; }
+@media (max-width: 719px), (max-height: 500px) {
+  .bf-spotlight__panel, .bf-spotlight__panel[data-anchor="left"] {
+    top: var(--spot-top, 70px); left: 50%; right: auto; translate: -50% 0;
+    width: min(344px, calc(100% - 16px)); gap: .55rem; padding: .5rem;
+  }
+  .bf-spotlight__panel[data-vertical="bottom"] { top: auto; bottom: var(--spot-bottom, 140px); }
+  .bf-spotlight__card { flex-basis: 57px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .bf-spotlight__panel, .bf-spotlight__panel[data-anchor="left"] {
+    left: 3%; translate: none; top: var(--spot-top, 44px);
+  }
+  .bf-spotlight__panel[data-anchor="right"] { left: auto; right: 28%; }
+}
+@media (prefers-reduced-motion: reduce) { .bf-spotlight { display: none; } }

@@ -1,0 +1,34 @@
+import type { Result, Side } from "../engine/types";
+import type { PlaybackSpeed } from "../services/preferences";
+import { SPEED_FACTOR } from "./combatPlayback";
+import { SIDE_LABEL } from "../utils/describe";
+
+export const conclusionStages = ["settle", "announcement", "fade"] as const;
+export type ConclusionStage = (typeof conclusionStages)[number];
+export interface MatchConclusion {
+  stage: ConclusionStage;
+  durations: [number, number, number, number];
+  reduced: boolean;
+}
+
+export function presentConclusion(speed: PlaybackSpeed, reduced: boolean, concession: boolean): MatchConclusion | null {
+  const factor = SPEED_FACTOR[speed];
+  if (!factor) return null;
+  const normal: MatchConclusion["durations"] = reduced
+    ? (concession ? [90, 650, 180, 180] : [150, 850, 240, 220])
+    : (concession ? [220, 960, 420, 350] : [500, 1700, 800, 500]);
+  return { stage: "settle", durations: normal.map((duration) => duration / factor) as MatchConclusion["durations"], reduced };
+}
+
+export function outcomeTitle(result: Result, side: Side): "Victory" | "Defeat" | "Draw" {
+  return result.winner === "DRAW" ? "Draw" : result.winner === side ? "Victory" : "Defeat";
+}
+
+export function outcomeSummary(result: Result, side: Side): string {
+  if (result.reason === "CONCESSION") {
+    return result.concededBy === side ? "You conceded the match." : "Your opponent conceded the match.";
+  }
+  if (result.winner === "DRAW") return "Both factions claimed the same number of locations.";
+  const count = result.claimed[result.winner];
+  return `${SIDE_LABEL[result.winner]} claimed ${count} ${count === 1 ? "location" : "locations"}.`;
+}

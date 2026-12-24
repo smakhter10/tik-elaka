@@ -24,13 +24,14 @@ export function LocationScore({ side, score, lane, role, leading }: LocationScor
       data-role={role}
       data-leading={leading ? "true" : "false"}
       data-testid={`lane-score-${side}-${lane}`}
+      role="group"
+      aria-label={`${SIDE_LABEL[side]} · ${role === "player" ? "You" : "Opponent"} · ${score} HP${leading ? " · Leading" : ""}`}
     >
       <FactionEmblem side={side} className="bf-score__emblem" />
-      <span className="bf-score__label">{role === "player" ? "You" : "Opponent"}</span>
-      <span className="bf-score__side">{SIDE_LABEL[side]}</span>
       <span key={score} className="bf-score__value">
         {score}
       </span>
+      {leading && <span className="bf-score__lead" aria-hidden="true">◆</span>}
     </div>
   );
 }

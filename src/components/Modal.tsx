@@ -1,4 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+import type { Side } from "../engine/types";
+import "./panels.css";
 
 interface ModalProps {
   titleId: string;
@@ -6,46 +9,81 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   testId?: string;
+  faction?: Side;
+  className?: string;
+  closeLabel?: string;
 }
 
 /** Small accessible modal dialog (used for concede confirmation and mobile inspector). */
-export function Modal({ titleId, title, onClose, children, testId }: ModalProps) {
+export function Modal({ titleId, title, onClose, children, testId, faction, className, closeLabel = "Close dialog" }: ModalProps) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const previous = document.activeElement;
+    const node = dialog.current;
+    if (!node) return;
+    const focusable = () => Array.from(node.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]',
+    ));
+    if (!node.contains(previous)) focusable()[0]?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      const first = items[0];
+      const last = items.at(-1);
+      const active = document.activeElement;
+      if (!node.contains(active) || (event.shiftKey ? active === first : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
+    const bodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = bodyOverflow;
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, []);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-4 sm:items-center"
+      className="te-modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid={testId}
-        className="te-rise panel max-h-[85vh] w-full max-w-lg overflow-y-auto bg-white p-4 shadow-xl"
+        data-faction={faction}
+        className={["te-rise", "te-modal", className].filter(Boolean).join(" ")}
       >
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-lg font-bold text-stone-900">
+        <div className="te-modal__header">
+          <h2 id={titleId} className="te-modal__title">
             {title}
           </h2>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="te-modal__close"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={closeLabel}
           >
-            ✕
+            <X aria-hidden="true" size={18} />
           </button>
         </div>
-        {children}
+        <div className="te-modal__body">{children}</div>
       </div>
     </div>
   );

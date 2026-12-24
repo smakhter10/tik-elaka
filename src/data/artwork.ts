@@ -7,7 +7,7 @@ import type { Side } from "../engine/types";
 
 /** Resolve a file below `public/artworks/` while respecting Vite's base URL. */
 export function artworkUrl(relativePath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
+  const base = import.meta.env?.BASE_URL || "/";
   return `${base.replace(/\/+$/, "")}/artworks/${relativePath.replace(/^\/+/, "")}`;
 }
 

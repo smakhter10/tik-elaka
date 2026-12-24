@@ -38,10 +38,8 @@ export function TurnControls({
           onClick={onLockPlan}
         >
           <Lock className="bf-lock__icon" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">Lock Turn</span>
-          {queueLength === 0 ? (
-            <span className="bf-lock__sub">Pass</span>
-          ) : (
+          <span className="bf-lock__main">{queueLength ? "Lock Turn" : "Pass Turn"}</span>
+          {queueLength > 0 && (
             <span className="bf-lock__sub">
               {queueLength} play{queueLength === 1 ? "" : "s"}
             </span>

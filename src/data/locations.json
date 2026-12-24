@@ -15,7 +15,7 @@
     "inspiration": "Cox's Bazar",
     "lore": "A seemingly endless golden shore guards a mirror where the Hollow meets the sea.",
     "abilityName": "Open Horizon",
-    "description": "At final scoring, each side with at least one Echo here gains +1 location score per empty friendly slot here.",
+    "description": "At final scoring, each side with at least one Echo here gives its oldest Echo +1 maximum and current HP per empty friendly slot here (maximum +3).",
     "handler": "TE-L02",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -25,7 +25,7 @@
     "inspiration": "Padma Bridge",
     "lore": "A colossal bridge of runes connects distant realms over a glowing river.",
     "abilityName": "Gate of Passage",
-    "description": "The first friendly Echo per side to successfully move into this location gains +2 Power.",
+    "description": "The first friendly Echo per side to successfully move into this location gains +2 maximum and current HP. Direct deployment does not count.",
     "handler": "TE-L03",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -55,7 +55,7 @@
     "inspiration": "Mirpur Cricket Stadium",
     "lore": "An arena lit by enchanted floodlights turns crowd chants into strength.",
     "abilityName": "Crowd Roar",
-    "description": "At the end of turn 4, if both sides have at least one Echo here and their location scores are tied, each side's oldest Echo here gains +2 Power.",
+    "description": "At the end of turn 4, if both sides have at least one Echo here and their HP sums are equal, each side's oldest Echo here gains +2 maximum and current HP.",
     "handler": "TE-L06",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -65,7 +65,7 @@
     "inspiration": "Ahsan Manzil",
     "lore": "A rose-colored palace hosts the council of magical guilds.",
     "abilityName": "Royal Assembly",
-    "description": "At final scoring, each side gains +3 location score here if its surviving Echoes here have at least three distinct printed Energy costs.",
+    "description": "At final scoring, each side gives its oldest Echo here +3 maximum and current HP if its surviving Echoes here have at least three distinct printed Energy costs.",
     "handler": "TE-L07",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -85,7 +85,7 @@
     "inspiration": "Shaheed Minar",
     "lore": "A sanctuary of memory protects the words that keep the realms connected.",
     "abilityName": "Voice of Memory",
-    "description": "Echoes here cannot take HP damage from any source. Power changes, movement and non-damage effects still work.",
+    "description": "Echoes here cannot take HP damage from any source. Attack changes, movement and non-damage effects still work.",
     "handler": "TE-L09",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -95,7 +95,7 @@
     "inspiration": "Sadarghat",
     "lore": "An enchanted river terminal ferries travelers through the dark waterways.",
     "abilityName": "Ferry Blessing",
-    "description": "The first friendly Echo per side to successfully move out of here gains +1 Power at its destination.",
+    "description": "The first friendly Echo per side to successfully move out of here gains +1 maximum and current HP at its destination.",
     "handler": "TE-L10",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -125,7 +125,7 @@
     "inspiration": "Srimangal Tea Gardens",
     "lore": "Endless terraces of enchanted tea leaves feed the life force of travelers.",
     "abilityName": "First Harvest",
-    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), each side's lowest-current-HP Echo here gains +1 Power, +2 maximum HP and +2 current HP.",
+    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), each side's lowest-current-HP Echo here gains +2 maximum HP and +2 current HP.",
     "handler": "TE-L13",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -135,7 +135,7 @@
     "inspiration": "Ratargul Swamp Forest",
     "lore": "Flooded trees pull magical energy from crowded gatherings.",
     "abilityName": "Sinking Roots",
-    "description": "At the end of turn 4, each side's highest-current-Power Echo here loses 1 Power per other friendly Echo here, up to 3 (minimum 0 Power).",
+    "description": "At the end of turn 4, each side's highest-current-HP Echo here takes 1 direct damage per other friendly Echo here, up to 3.",
     "handler": "TE-L14",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -145,7 +145,7 @@
     "inspiration": "Nilgiri, Bandarban",
     "lore": "A mountaintop fortress rises above the clouds and welcomes mighty guardians.",
     "abilityName": "Above the Clouds",
-    "description": "Whenever an Echo with printed Energy 5 or more is played here, it gains +2 Power immediately after placement, before its entry ability.",
+    "description": "Whenever an Echo with printed Energy 5 or more is played here, it gains +2 Attack immediately after placement, before its entry ability.",
     "handler": "TE-L15",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -155,7 +155,7 @@
     "inspiration": "Kuakata",
     "lore": "A twilight coast holds two magical sun discs that rise and set across the realm.",
     "abilityName": "Twin Sun",
-    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), and again at the end of turn 5, each side's oldest Echo here gains +1 Power.",
+    "description": "At the end of turn 2 (or turn 3 if revealed on turn 3), and again at the end of turn 5, each side's oldest Echo here gains +1 maximum and current HP.",
     "handler": "TE-L16",
     "assets": { "guardian": null, "shadow": null }
   },
@@ -165,7 +165,7 @@
     "inspiration": "Paharpur",
     "lore": "A peaceful terracotta archive keeps ancient inscriptions alive.",
     "abilityName": "Ancient Harmony",
-    "description": "At the end of turn 4, every Echo here at full current HP gains +1 Power.",
+    "description": "At the end of turn 4, every Echo here at full current HP gains +1 maximum and current HP.",
     "handler": "TE-L17",
     "assets": { "guardian": null, "shadow": null }
   },

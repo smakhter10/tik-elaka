@@ -1,11 +1,11 @@
 import type { MatchState, Side, GameEvent } from "../engine/types";
 import { createMatch, getPlayerView } from "../engine/gameState";
 import { applyCommand, resolveNext } from "../engine/gameEngine";
-import { STARTER_DECK } from "../data/index";
+import { practiceStarter } from "../services/practiceRules";
 import { chooseRandomPlan } from "./randomBot";
 import { chooseNormalPlan } from "./normalBot";
 
-export type BotPolicy = "random" | "normal";
+export type BotPolicy = "random" | "normal" | "legacy";
 
 export interface BotRng {
   GUARDIAN: number;
@@ -34,7 +34,8 @@ export function choosePlan(
   rngState: number,
 ): { plays: ReturnType<typeof chooseRandomPlan>["plays"]; rngState: number } {
   const view = getPlayerView(state, side);
-  return policy === "random" ? chooseRandomPlan(view, rngState) : chooseNormalPlan(view, rngState);
+  return policy === "random" ? chooseRandomPlan(view, rngState) :
+    chooseNormalPlan(view, rngState, undefined, undefined, policy === "legacy" ? "legacy" : "strategic");
 }
 
 /** Queue and lock a bot's chosen plan through the shared command validator. */
@@ -43,10 +44,13 @@ export function lockBotPlan(
   side: Side,
   policy: BotPolicy,
   rngState: number,
+  onDecision?: (milliseconds: number) => void,
 ): TurnOutcome {
   const events: GameEvent[] = [];
   let s = state;
+  const started = onDecision ? performance.now() : 0;
   const chosen = choosePlan(s, side, policy, rngState);
+  onDecision?.(performance.now() - started);
   for (const play of chosen.plays) {
     const res = applyCommand(s, {
       type: "QUEUE_PLAY",
@@ -89,8 +93,7 @@ export function runBotTurn(
 
   // GUARDIAN plans & locks (its own view only).
   {
-    const view = getPlayerView(s, "GUARDIAN");
-    const plan = guardianPolicy === "random" ? chooseRandomPlan(view, rng.GUARDIAN) : chooseNormalPlan(view, rng.GUARDIAN);
+    const plan = choosePlan(s, "GUARDIAN", guardianPolicy, rng.GUARDIAN);
     rng.GUARDIAN = plan.rngState;
     for (const play of plan.plays) {
       const res = applyCommand(s, {
@@ -111,8 +114,7 @@ export function runBotTurn(
 
   // SHADOW plans & locks (its own view only).
   {
-    const view = getPlayerView(s, "SHADOW");
-    const plan = shadowPolicy === "random" ? chooseRandomPlan(view, rng.SHADOW) : chooseNormalPlan(view, rng.SHADOW);
+    const plan = choosePlan(s, "SHADOW", shadowPolicy, rng.SHADOW);
     rng.SHADOW = plan.rngState;
     for (const play of plan.plays) {
       const res = applyCommand(s, {
@@ -145,6 +147,7 @@ export function runBotTurn(
 }
 
 export interface SimMatchOptions {
+  rules?: "V3";
   guardianPolicy?: BotPolicy;
   shadowPolicy?: BotPolicy;
   guardianDeck?: string[];
@@ -165,8 +168,9 @@ export interface SimMatchResult {
 export function simulateMatch(seed: number, opts: SimMatchOptions = {}): SimMatchResult {
   let state = createMatch(
     {
-      guardianDeck: opts.guardianDeck ?? STARTER_DECK,
-      shadowDeck: opts.shadowDeck ?? STARTER_DECK,
+      rules: opts.rules,
+      guardianDeck: opts.guardianDeck ?? [...practiceStarter("GUARDIAN", opts.rules)],
+      shadowDeck: opts.shadowDeck ?? [...practiceStarter("SHADOW", opts.rules)],
       locationIds: opts.locationIds,
     },
     seed,

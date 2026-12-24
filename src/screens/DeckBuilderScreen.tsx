@@ -1,316 +1,327 @@
-import { useMemo } from "react";
-import { useAppStore } from "../store/useAppStore";
-import { useMediaQuery } from "../hooks/useMediaQuery";
-import { CHARACTERS, STARTER_DECK, getCardDefinition } from "../data/index";
-import { isValidDeck } from "../data/validate";
-import type { Side } from "../engine/types";
-import { SIDE_LABEL, describeEffects } from "../utils/describe";
-import { Inspector } from "../components/Inspector";
+import { playUiSound } from "../audio/gameAudioBinding";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Minus, Plus, Search, Trash2, X } from "lucide-react";
+import { CardBack, CardDetailModal, CharacterCard } from "../components/cards";
+import { AmbientEffects } from "../components/ambient/AmbientEffects";
+import { cardDataForDefinitionId, characterCardData } from "../components/battlefield/battlefieldData";
+import { CHARACTERS } from "../data/index";
+import { V3_CHARACTERS, getCharacterIdentity, getFactionCardDefinition } from "../data/combatV3";
+import { deckProblem, practiceRules } from "../services/practiceRules";
+import { DeckSummary } from "../components/DeckSummary";
 import { Modal } from "../components/Modal";
+import { useAppStore } from "../store/useAppStore";
+import { STARTER, starterDeck, useDeckLibrary, type SavedDeck } from "../store/useDeckLibrary";
+import type { CardDefinition, Side, V3CardDefinition } from "../engine/types";
 
-const FACTIONS: Side[] = ["GUARDIAN", "SHADOW"];
+type Sort = "name" | "energy" | "attack" | "hp";
+const editorQuery = "(max-width: 750px), (max-height: 500px) and (orientation: landscape)";
+function watchEditorSize(onChange: () => void) {
+  const query = window.matchMedia(editorQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const smallEditor = () => window.matchMedia(editorQuery).matches;
 
-export function DeckBuilderScreen() {
-  const prefs = useAppStore((s) => s.prefs);
-  const decks = useAppStore((s) => s.decks);
-  const hasActiveMatch = useAppStore((s) => s.hasActiveMatch);
-  const inspector = useAppStore((s) => s.inspector);
+const CollectionPortrait = memo(function CollectionPortrait({ definition, faction, lazy, onInspect }: {
+  definition: CardDefinition | V3CardDefinition;
+  faction: Side;
+  lazy: boolean;
+  onInspect: (id: string) => void;
+}) {
+  const data = characterCardData(definition, faction);
+  return <CharacterCard {...data} lazyArtwork={lazy} deferNameFit
+    onSelect={() => onInspect(data.id)} testId={`details-${data.id}`} />;
+});
+
+export function DeckBuilderScreen({ onReturnToSetup }: { onReturnToSetup?: () => void }) {
+  const side = useAppStore((s) => s.prefs.faction);
   const setFaction = useAppStore((s) => s.setFaction);
-  const addCardToDeck = useAppStore((s) => s.addCardToDeck);
-  const removeCardFromDeck = useAppStore((s) => s.removeCardFromDeck);
-  const resetDeckToStarter = useAppStore((s) => s.resetDeckToStarter);
-  const clearDeck = useAppStore((s) => s.clearDeck);
-  const inspect = useAppStore((s) => s.inspect);
   const startMatch = useAppStore((s) => s.startMatch);
-  const goTo = useAppStore((s) => s.goTo);
+  const active = useAppStore((s) => s.hasActiveMatch);
+  const error = useAppStore((s) => s.errorMessage);
+  const { decks, selected, save, remove, select } = useDeckLibrary();
+  const rules = practiceRules();
+  const starter = starterDeck(side, rules);
+  const initial = decks.find((deck) => deck.id === selected[side]);
+  const [editingId, setEditingId] = useState(initial?.id);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [cards, setCards] = useState<string[]>(initial?.cards ?? [...starter.cards]);
+  const [preview, setPreview] = useState<Side>(side);
+  const [search, setSearch] = useState("");
+  const [energy, setEnergy] = useState("");
+  const [ability, setAbility] = useState("");
+  const [sort, setSort] = useState<Sort>("name");
+  const [inspected, setInspected] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<SavedDeck | null>(null);
+  const [notice, setNotice] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [pendingOpen, setPendingOpen] = useState<SavedDeck | "new" | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const compact = useSyncExternalStore(watchEditorSize, smallEditor, () => false);
+  const heading = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const layout = useRef<HTMLDivElement>(null);
+  useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
+  useLayoutEffect(() => {
+    const container = layout.current;
+    if (compact || !container) return;
+    const sizeEditor = () => {
+      const top = Math.ceil(container.getBoundingClientRect().top + window.scrollY);
+      container.style.setProperty("--deck-start-y", `${top}px`);
+    };
+    sizeEditor();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(sizeEditor) : undefined;
+    if (heading.current) observer?.observe(heading.current);
+    window.addEventListener("resize", sizeEditor);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", sizeEditor);
+      container.style.removeProperty("--deck-start-y");
+    };
+  }, [compact]);
+  const problem = deckProblem(cards, side, rules);
+  const valid = !problem;
+  const saved = decks.find((deck) => deck.id === editingId);
+  const clean = !!saved && saved.name === name.trim() && saved.cards.join("/") === cards.join("/");
+  const dirty = saved ? !clean : name.length > 0 || cards.join("/") !== starter.cards.join("/");
+  const detail = inspected ? cardDataForDefinitionId(inspected, preview, rules) : null;
+  const filterCount = Number(!!energy) + Number(!!ability) + Number(sort !== "name");
+  const canSave = valid && !!name.trim() && !clean;
+  const deckStatus = `${cards.length}/12 · ${valid ? "Ready" : rules ? "Needs changes" : "Incomplete"}`;
+  const saveHint = new Set(cards).size !== cards.length ? "Remove duplicate Echoes." :
+    !valid ? (rules ? problem : "Add 12 distinct Echoes to save or practice.") :
+    clean ? "Saved." : !name.trim() ? "Enter a deck name to save." : "Unsaved changes.";
+  const shown = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    const pool = rules ? V3_CHARACTERS.filter((card) => card.faction === preview) : CHARACTERS;
+    return pool.map((def) => {
+      const id = "identityId" in def ? def.identityId : def.id;
+      return { def, id, name: getCharacterIdentity(id)?.name ?? id };
+    }).filter(({ def, name }) => {
+      if (!name.toLocaleLowerCase().includes(query) || (energy && def.energy !== Number(energy))) return false;
+      if (!ability) return true;
+      const effect = def.ability;
+      return "timings" in effect ? effect.timings.some((timing) => timing === (ability === "COMBAT" ? "COMBAT_START" : ability)) :
+        ability === "COMBAT" ? !!effect.combatBonuses?.length : effect.trigger === ability && !!effect.effects.length;
+    }).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : a.def[sort] - b.def[sort] || a.name.localeCompare(b.name));
+  }, [search, energy, ability, sort, preview, rules]);
 
-  const isDesktop = useMediaQuery("(min-width: 1280px)");
-  const side = prefs.faction;
-  const deck = decks[side];
-  const deckValid = isValidDeck(deck);
-  const deckFull = deck.length >= 12;
-
-  const costCurve = useMemo(() => {
-    const counts: Record<number, number> = {};
-    for (const id of deck) {
-      const def = getCardDefinition(id);
-      if (!def) continue;
-      counts[def.energy] = (counts[def.energy] ?? 0) + 1;
+  function changeFaction(faction: Side) {
+    if (rules && faction !== side) {
+      if (active) return;
+      setFaction(faction);
+      if (!dirty && !saved) openDeck(starterDeck(faction, rules));
+      setNotice("");
     }
-    return [1, 2, 3, 4, 5, 6].map((cost) => ({ cost, count: counts[cost] ?? 0 }));
-  }, [deck]);
+    setInspected(null);
+    setPreview(faction);
+  }
 
-  const isStarter = useMemo(() => {
-    if (deck.length !== STARTER_DECK.length) return false;
-    const set = new Set(deck);
-    return STARTER_DECK.every((id) => set.has(id));
-  }, [deck]);
+  function openDeck(deck: SavedDeck | "new") {
+    setEditingId(deck === "new" || deck.id === STARTER.id ? undefined : deck.id);
+    setName(deck === "new" || deck.id === STARTER.id ? "" : deck.name);
+    setCards(deck === "new" ? [] : [...deck.cards]);
+    setNotice("");
+  }
+
+  function changeDeck(deck: SavedDeck | "new") {
+    if (dirty) setPendingOpen(deck);
+    else openDeck(deck);
+  }
+
+  function toggleCard(id: string) {
+    const removing = cards.includes(id);
+    if (!removing && (cards.length >= 12 || !getFactionCardDefinition(id, side, rules))) return;
+    playUiSound("select");
+    setCards((before) => before.includes(id) ? before.filter((card) => card !== id) : before.length < 12 ? [...before, id] : before);
+    setNotice("");
+  }
+
+  function saveDeck() {
+    if (problem) return;
+    const deck = save(name, cards, editingId);
+    if (!deck) return;
+    setEditingId(deck.id);
+    setName(deck.name);
+    playUiSound("select");
+    select(side, deck.id);
+    setNotice(`Saved ${deck.name} and selected it for practice.`);
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setEnergy("");
+    setAbility("");
+    setSort("name");
+  }
+
+  const controls = (
+    <div className="te-deck-editor__body">
+      <div className="te-deck-editor__scroll">
+      <div className="te-deck-fields">
+        <div className="te-actions">
+          <button type="button" className="te-action te-action--quiet" onClick={() => changeDeck("new")}><Plus aria-hidden="true" /> New</button>
+          <button type="button" className="te-action te-action--quiet" data-testid="reset-starter"
+            onClick={() => changeDeck(starter)}>Copy Starter</button>
+        </div>
+        {decks.length > 0 && <label className="te-field">Saved deck<select value={editingId ?? ""} onChange={(event) => {
+          const deck = decks.find((item) => item.id === event.target.value);
+          if (deck) changeDeck(deck);
+        }}>
+          <option value="" disabled>Open a saved deck</option>
+          {decks.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+        </select></label>}
+        <label className="te-field">Deck name<input value={name} maxLength={48} placeholder="Name your deck"
+          onChange={(event) => { setName(event.target.value); setNotice(""); }} /></label>
+        <DeckSummary cards={cards} side={side} rules={rules} showCount={false} />
+      </div>
+      <ol className="te-deck-list" data-testid="deck-list">
+        {cards.map((id) => {
+          const identity = getCharacterIdentity(id);
+          const def = getFactionCardDefinition(id, side, rules);
+          const label = identity?.name ?? id;
+          return <li key={id} data-testid={`deck-card-${id}`}>
+            <span className="te-cost">{def?.energy ?? "–"}</span><span>{label}{!def && " · Unavailable"}</span>
+            <button className="te-icon-action" type="button" aria-label={`Remove ${label} from deck`}
+              data-testid={`deck-remove-${id}`} onClick={() => toggleCard(id)}><X aria-hidden="true" /></button>
+          </li>;
+        })}
+      </ol>
+      </div>
+      <footer className="te-deck-footer">
+        <p className="te-deck-notice" role="status">{notice || saveHint}</p>
+        <div className="te-deck-editor__controls">
+          <button type="button" className={canSave ? "te-action te-action--primary" : "te-action"}
+            disabled={!canSave} onClick={saveDeck}>Save Deck</button>
+          <button type="button" className={canSave ? "te-action" : "te-action te-action--primary"}
+            data-testid="deck-start-match" disabled={!valid || active}
+            onClick={() => startMatch(cards, true)}>Practice with This Deck</button>
+          {clean && saved && selected[side] !== saved.id && (
+            <button type="button" className="te-action te-action--quiet" onClick={() => {
+              select(side, saved.id); setNotice("Selected for practice.");
+            }}>Select for Practice</button>
+          )}
+          {saved && <button type="button" className="te-action te-action--quiet" onClick={() => setConfirmDelete(saved)}>
+            <Trash2 aria-hidden="true" /> Delete Deck
+          </button>}
+        </div>
+      </footer>
+    </div>
+  );
 
   return (
-    <div className="space-y-5">
-      <section className="panel p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-stone-900">Deck Builder</h1>
-            <p className="mt-1 max-w-2xl text-sm text-stone-600">
-              All 36 Echoes are unlocked. A deck needs exactly 12 distinct identities — no
-              duplicates. Both factions can use any Echo. Decks are saved in this browser only when
-              they are valid.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-secondary" onClick={() => goTo("home")}>
-              Back to Home
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={startMatch}
-              disabled={!deckValid}
-              data-testid="deck-start-match"
-            >
-              Start Practice Match
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-stone-500">
-            Editing deck for
-          </span>
-          <div role="group" aria-label="Deck faction" className="inline-flex rounded-lg border border-stone-300 bg-white p-0.5">
-            {FACTIONS.map((f) => {
-              const active = side === f;
-              return (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setFaction(f)}
-                  disabled={hasActiveMatch && !active}
-                  aria-pressed={active}
-                  data-testid={`deck-faction-${f}`}
-                  className={`rounded-md px-3 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    active
-                      ? f === "GUARDIAN"
-                        ? "bg-emerald-700 text-white"
-                        : "bg-violet-700 text-white"
-                      : "text-stone-700 hover:bg-stone-100"
-                  }`}
-                >
-                  {SIDE_LABEL[f]}
-                </button>
-              );
-            })}
-          </div>
-          <span
-            data-testid="deck-count"
-            className={`badge ${
-              deckValid
-                ? "bg-emerald-100 text-emerald-900"
-                : "bg-amber-100 text-amber-900"
-            }`}
-          >
-            {deck.length}/12 {deckValid ? "· Ready" : "· Incomplete"}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={resetDeckToStarter}
-            data-testid="reset-starter"
-          >
-            Use Starter Deck
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={clearDeck}
-            data-testid="clear-deck"
-          >
-            Clear
-          </button>
-          {isStarter ? (
-            <span className="text-xs text-stone-500">Currently the approved starter deck.</span>
-          ) : null}
-        </div>
-        {hasActiveMatch ? (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-            A match is in progress. Deck changes apply to your next match; faction cannot be
-            switched until the current match ends.
-          </p>
-        ) : null}
-      </section>
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-5">
-          <section aria-labelledby="your-deck-heading" className="panel p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="your-deck-heading" className="text-lg font-bold text-stone-900">
-                Your {SIDE_LABEL[side]} deck
-              </h2>
-              <div className="flex flex-wrap items-center gap-1 text-[11px] text-stone-600">
-                <span className="font-semibold uppercase tracking-wide text-stone-500">Costs:</span>
-                {costCurve.map(({ cost, count }) => (
-                  <span
-                    key={cost}
-                    className={`rounded px-1.5 py-0.5 font-semibold ${
-                      count > 0 ? "bg-stone-200 text-stone-800" : "bg-stone-100 text-stone-400"
-                    }`}
-                  >
-                    {cost}: {count}
-                  </span>
+    <section className="te-screen te-collection" data-rules={rules}>
+      <AmbientEffects preset="deck" />
+      <div className="te-page-heading te-team-heading" ref={heading}>
+        <h1 ref={title} tabIndex={-1}>Deck Builder</h1>
+        {onReturnToSetup && <button type="button" className="te-action te-action--quiet"
+          onClick={() => dirty ? setLeaving(true) : onReturnToSetup()}>Back to match setup</button>}
+      </div>
+      {error && <p className="te-error" role="alert">{error}</p>}
+      <div className="te-collection__layout" data-compact={compact} ref={layout}>
+        <section className="te-gallery" aria-labelledby="collection-title">
+          <div className="te-filter-panel">
+            <div className="te-team-heading">
+              <h2 id="collection-title">Echo Collection</h2>
+              <div role="group" aria-label={rules ? "Deck faction" : "Artwork preview"} className="te-segmented">
+                {(["GUARDIAN", "SHADOW"] as const).map((faction) => (
+                  <button key={faction} type="button" aria-pressed={preview === faction} onClick={() => changeFaction(faction)}
+                    disabled={!!rules && active && faction !== side}
+                    data-faction={faction}>{faction === "GUARDIAN" ? "Guardian" : "Shadow"}</button>
                 ))}
               </div>
             </div>
-
-            {deck.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-dashed border-stone-300 px-3 py-6 text-center text-sm text-stone-500">
-                Your deck is empty. Add Echoes from the pool below, or use the starter deck.
-              </p>
-            ) : (
-              <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="deck-list">
-                {deck.map((id, index) => {
-                  const def = getCardDefinition(id);
-                  if (!def) return null;
-                  return (
-                    <li
-                      key={id}
-                      data-testid={`deck-card-${id}`}
-                      className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1.5"
-                    >
-                      <span className="w-4 text-right text-[11px] font-bold text-stone-400">
-                        {index + 1}
-                      </span>
-                      <span className="rounded bg-stone-900 px-1.5 py-0.5 text-[11px] font-bold text-white">
-                        {def.energy}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">
-                        {def.name}
-                      </span>
-                      <span className="text-[11px] font-semibold text-stone-500">
-                        {def.power}/{def.hp}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm px-1.5"
-                        onClick={() => removeCardFromDeck(id)}
-                        aria-label={`Remove ${def.name} from deck`}
-                        data-testid={`deck-remove-${id}`}
-                      >
-                        ✕
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </section>
-
-          <section aria-labelledby="pool-heading" className="space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-              <h2 id="pool-heading" className="text-lg font-bold text-stone-900">
-                Echo pool — all 36 characters
-              </h2>
-              <span className="text-xs text-stone-500">
-                Select Details to inspect; Add / Remove to edit your deck.
-              </span>
+            <div className="te-filters">
+              <label className="te-filter-search"><span className="sr-only">Search</span><span className="te-search"><Search aria-hidden="true" />
+                <input type="search" value={search} placeholder="Search Echoes" onChange={(event) => setSearch(event.target.value)} />
+              </span></label>
+              <button type="button" className="te-action te-action--quiet te-filter-toggle" aria-expanded={filtersOpen}
+                aria-controls="secondary-filters" onClick={() => setFiltersOpen(!filtersOpen)}>
+                Filters{filterCount ? ` (${filterCount})` : ""}
+              </button>
+              <div className="te-filter-secondary" id="secondary-filters" data-open={filtersOpen}>
+              <label>Energy<select aria-label="Energy" value={energy} onChange={(event) => setEnergy(event.target.value)}>
+                <option value="">Any cost</option>{[1, 2, 3, 4, 5, 6].map((cost) => <option key={cost}>{cost}</option>)}
+              </select></label>
+              <label>Ability timing<select aria-label="Ability timing" value={ability} onChange={(event) => setAbility(event.target.value)}>
+                <option value="">Any timing</option><option value="ON_DEPLOY">On deploy</option>
+                <option value="COMBAT">Basic combat</option><option value="ON_DAMAGE_SURVIVED">Damage reaction</option>
+                <option value="END_OF_TURN">End of turn</option>
+              </select></label>
+              <label>Sort by<select aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value as Sort)}>
+                <option value="name">Name</option><option value="energy">Energy</option><option value="attack">Attack</option><option value="hp">HP</option>
+              </select></label>
+              </div>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {CHARACTERS.map((def) => {
-                const inDeck = deck.includes(def.id);
-                return (
-                  <article
-                    key={def.id}
-                    data-testid={`pool-card-${def.id}`}
-                    className={`panel flex flex-col gap-2 p-3 ${
-                      inDeck ? "border-emerald-600 ring-1 ring-emerald-600" : ""
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="rounded bg-stone-900 px-1.5 py-0.5 text-xs font-bold text-white"
-                            title="Energy cost"
-                          >
-                            {def.energy}
-                          </span>
-                          <h3 className="truncate text-sm font-extrabold text-stone-900">
-                            {def.name}
-                          </h3>
-                          {inDeck ? (
-                            <span className="badge bg-emerald-100 text-emerald-900">In deck</span>
-                          ) : null}
-                        </div>
-                        <p className="mt-0.5 truncate text-[11px] text-stone-500" title={def.inspiration}>
-                          {def.id} · {def.inspiration}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right text-[11px] font-bold leading-4 text-stone-700">
-                        <div title="Power">⚔ {def.power}</div>
-                        <div title="HP">♥ {def.hp}</div>
-                      </div>
-                    </div>
-                    <p className="text-xs leading-snug text-stone-700">
-                      <span className="font-semibold text-stone-900">{def.ability.name}:</span>{" "}
-                      {describeEffects(def.ability.effects)}
-                    </p>
-                    <div className="mt-auto flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm flex-1"
-                        onClick={() => inspect({ kind: "card", definitionId: def.id })}
-                        aria-label={`Details for ${def.name}`}
-                        data-testid={`details-${def.id}`}
-                      >
-                        Details
-                      </button>
-                      {inDeck ? (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm flex-1"
-                          onClick={() => removeCardFromDeck(def.id)}
-                          data-testid={`remove-${def.id}`}
-                        >
-                          Remove
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm flex-1"
-                          onClick={() => addCardToDeck(def.id)}
-                          disabled={deckFull}
-                          data-testid={`add-${def.id}`}
-                        >
-                          {deckFull ? "Deck full" : "Add"}
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-
-        <aside className="hidden xl:block" aria-label="Card inspector">
-          <div className="panel sticky top-4 p-4">
-            <h2 className="section-title mb-3">Inspector</h2>
-            {inspector ? (
-              <Inspector target={inspector} view={null} />
-            ) : (
-              <p className="text-sm text-stone-500">
-                Select <strong>Details</strong> on any Echo to inspect its stats and ability here.
-              </p>
-            )}
+            <p className="te-filter-result" aria-live="polite">
+              {shown.length} of {rules ? 35 : CHARACTERS.length} Echoes{cards.length >= 12 && " · Deck full. Remove an Echo to add another."}
+            </p>
           </div>
+          <div className="te-card-grid">
+            {shown.map(({ def, id, name: cardName }, index) => {
+              const added = cards.includes(id);
+              return (
+                <article key={id} data-testid={`pool-card-${id}`} className="te-pool-card" data-added={added}>
+                  <CollectionPortrait definition={def} faction={preview} lazy={index >= 4} onInspect={setInspected} />
+                  <button className="te-action te-action--quiet te-pool-card__add" type="button" disabled={!added && cards.length >= 12}
+                    aria-label={`${added ? "Remove" : "Add"} ${cardName}`} data-testid={`${added ? "remove" : "add"}-${id}`}
+                    onClick={() => toggleCard(id)}>
+                    {added ? <><Minus aria-hidden="true" /> Remove <span className="te-in-deck"><Check aria-hidden="true" /> In deck</span></>
+                      : cards.length >= 12 ? "Deck full" : <><Plus aria-hidden="true" /> Add</>}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+          {shown.length === 0 && <div className="te-filter-empty">
+            <p>No Echoes match these filters.</p>
+            <button type="button" className="te-action" onClick={clearFilters}>Clear filters</button>
+          </div>}
+        </section>
+        <aside className="te-panel te-deck-editor" aria-label="Selected deck" data-open={editorOpen}>
+          <div className="te-deck-editor__heading">
+            <CardBack faction={side} flipAnimation={false} />
+            <div><h2>{saved?.name ?? "Your Deck"}</h2><p data-testid="deck-count">{deckStatus}</p></div>
+            {compact && <button type="button" className="te-action te-deck-editor__toggle"
+              aria-haspopup="dialog" aria-expanded={editorOpen}
+              onClick={() => setEditorOpen(true)}>Manage Deck</button>}
+          </div>
+          {!compact && controls}
         </aside>
       </div>
-
-      {!isDesktop && inspector ? (
-        <Modal titleId="deck-inspector-title" title="Echo details" onClose={() => inspect(null)} testId="inspector-modal">
-          <Inspector target={inspector} view={null} />
+      {compact && editorOpen && !confirmDelete && !pendingOpen && (
+        <Modal titleId="deck-edit-heading" title="Manage Deck" className="te-deck-sheet" closeLabel="Close Deck"
+          onClose={() => setEditorOpen(false)}>
+          <p className="te-deck-sheet__status">{deckStatus}</p>
+          {controls}
         </Modal>
-      ) : null}
-    </div>
+      )}
+      {leaving && <Modal titleId="deck-leave-heading" title="Discard unsaved changes?" onClose={() => setLeaving(false)}>
+        <div className="te-actions">
+          <button type="button" className="te-action" onClick={() => setLeaving(false)}>Keep Editing</button>
+          <button type="button" className="te-action te-action--danger" onClick={onReturnToSetup}>Discard Changes</button>
+        </div>
+      </Modal>}
+
+      <CardDetailModal card={detail} onClose={() => setInspected(null)} />
+      {confirmDelete && (
+        <Modal titleId="delete-deck-title" title={`Delete ${confirmDelete.name}?`} onClose={() => setConfirmDelete(null)}>
+          <p>The saved deck will be removed from this browser.</p>
+          <div className="te-actions"><button className="te-action" type="button" onClick={() => setConfirmDelete(null)}>Keep Deck</button>
+            <button className="te-action te-action--danger" type="button" onClick={() => {
+              remove(confirmDelete.id); setConfirmDelete(null); openDeck(starter);
+            }}>Delete Deck</button></div>
+        </Modal>
+      )}
+      {pendingOpen && (
+        <Modal titleId="discard-draft-title" title="Discard unsaved changes?" onClose={() => setPendingOpen(null)}>
+          <div className="te-actions"><button className="te-action" type="button" onClick={() => setPendingOpen(null)}>Keep Editing</button>
+            <button className="te-action te-action--danger" type="button" onClick={() => {
+              openDeck(pendingOpen); setPendingOpen(null);
+            }}>Discard Changes</button></div>
+        </Modal>
+      )}
+    </section>
   );
 }

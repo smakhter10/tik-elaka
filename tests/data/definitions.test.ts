@@ -48,7 +48,7 @@ describe("content definitions", () => {
   it("uses integer stats for every character", () => {
     for (const c of CHARACTERS) {
       expect(Number.isInteger(c.energy)).toBe(true);
-      expect(Number.isInteger(c.power)).toBe(true);
+      expect(Number.isInteger(c.attack)).toBe(true);
       expect(Number.isInteger(c.hp)).toBe(true);
     }
   });

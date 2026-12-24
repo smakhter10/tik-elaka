@@ -1,4 +1,6 @@
-import { Zap } from "lucide-react";
+import { useContext } from "react";
+import { CombatPresentation } from "./combatPresentation";
+import { gameplayArt } from "../../data/gameplayArt";
 import type { Side } from "../../engine/types";
 
 interface EnergyIndicatorProps {
@@ -17,6 +19,8 @@ interface EnergyIndicatorProps {
  * Shows available planning Energy vs. the turn budget (e.g. 4 / 4).
  */
 export function EnergyIndicator({ remaining, budget, spent, side }: EnergyIndicatorProps) {
+  const { frame } = useContext(CombatPresentation);
+  const bonus = frame?.events.find((e) => e.type === "ENERGY_CHANGED" && e.actor === side)?.data?.bonus;
   return (
     <div className="bf-energy" data-side={side} data-testid="energy-medallion">
       <div
@@ -24,7 +28,7 @@ export function EnergyIndicator({ remaining, budget, spent, side }: EnergyIndica
         role="img"
         aria-label={`Energy: ${remaining} of ${budget} remaining`}
       >
-        <Zap className="bf-energy__bolt" aria-hidden="true" focusable="false" />
+        <img className="bf-energy__bolt" src={gameplayArt("icons/energy-icon.webp")} alt="" />
         <span className="bf-energy__readout" aria-hidden="true" data-testid="energy-indicator">
           <span key={remaining} className="bf-energy__remaining" data-low={remaining === 0 ? "true" : "false"}>
             {remaining}
@@ -35,6 +39,7 @@ export function EnergyIndicator({ remaining, budget, spent, side }: EnergyIndica
           Energy
         </span>
       </div>
+      {typeof bonus === "number" && bonus > 0 && <span className="bf-energy-bonus">+{bonus} bonus</span>}
       {spent > 0 ? (
         <span className="bf-energy__spent" aria-hidden="true">
           {spent} planned

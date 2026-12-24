@@ -1,162 +1,110 @@
-import type { CardDefinition, PlayerView, PublicUnit } from "../engine/types";
-import { getCardDefinition, getLocationDefinition } from "../data/index";
+import { AbilityIcons } from "./cards/AbilityIcons";
+import { InspectionStats } from "./cards/InspectionStats";
+import type { CardDefinition, PlayerView, PublicUnit, Side, V3CardDefinition } from "../engine/types";
+import { getLocationDefinition } from "../data/index";
+import { locationArtworkUrl } from "../data/artwork";
+import { getCharacterIdentity, getFactionCardDefinition } from "../data/combatV3";
 import type { InspectorTarget } from "../store/useAppStore";
-import { SIDE_LABEL, TRIGGER_LABEL, describeEffects } from "../utils/describe";
+import { SIDE_LABEL } from "../utils/describe";
+import { cardDataForUnit, characterCardData, locationSchedule } from "./battlefield/battlefieldData";
+import "./panels.css";
 
-interface InspectorProps {
-  target: InspectorTarget;
-  view: PlayerView | null;
+function findPublicUnit(view: PlayerView, instanceId: string) {
+  return view.lanes.flatMap(({ units }) => [...units.GUARDIAN, ...units.SHADOW])
+    .find((unit) => unit?.instanceId === instanceId);
 }
 
-function findPublicUnit(view: PlayerView | null, instanceId: string): PublicUnit | null {
-  if (!view) return null;
-  for (const lane of view.lanes) {
-    for (const side of ["GUARDIAN", "SHADOW"] as const) {
-      for (const unit of lane.units[side]) {
-        if (unit && unit.instanceId === instanceId) return unit;
-      }
-    }
-  }
-  return null;
+function revealedLocation(view: PlayerView, lane: 0 | 1 | 2) {
+  const location = view.lanes[lane].location;
+  return location.revealed && location.definitionId ? getLocationDefinition(location.definitionId) : undefined;
 }
 
-function StatBox({ label, value }: { label: string; value: string | number }) {
+export function inspectionTitle(target: InspectorTarget, view: PlayerView): string {
+  if (target.kind === "card") return getCharacterIdentity(target.definitionId)?.name ?? "Echo";
+  if (target.kind === "location") return revealedLocation(view, target.lane)?.name ?? "Concealed location";
+  const unit = findPublicUnit(view, target.instanceId);
+  return unit ? cardDataForUnit(unit).name : "Echo";
+}
+
+function CardBody({ def, side, unit }: { def: CardDefinition | V3CardDefinition; side: Side; unit?: PublicUnit }) {
+  const data = characterCardData(def, side, unit);
+  const ability = data.rules === "V3" && "faction" in def ? def.ability : undefined;
+  const uses = ability && unit?.combat?.abilityUses[ability.id];
   return (
-    <div className="rounded-lg bg-stone-100 px-2 py-1.5 text-center">
-      <div className="text-[10px] font-bold uppercase tracking-wide text-stone-500">{label}</div>
-      <div className="text-sm font-extrabold text-stone-900">{value}</div>
-    </div>
-  );
-}
-
-function CardBody({ def, unit }: { def: CardDefinition; unit?: PublicUnit }) {
-  const modified =
-    unit !== undefined &&
-    (unit.power !== def.power || unit.hp !== def.hp || unit.maxHp !== def.hp);
-  return (
-    <div className="space-y-2.5">
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-lg font-extrabold leading-tight text-stone-900">{def.name}</h3>
-          <span className="badge shrink-0 bg-stone-900 text-white">{def.id}</span>
+    <div className="te-inspector" data-faction={unit?.owner}>
+      <div className="te-inspector__identity">
+        {unit && <img className="te-inspector__portrait" src={data.artworkUrl} alt="" />}
+        <div>
+          {unit && <p><strong>{SIDE_LABEL[unit.owner]}</strong> · Lane {unit.lane + 1}</p>}
+          <InspectionStats energy={def.energy} attack={unit?.attack ?? def.attack} hp={unit?.hp ?? def.hp}
+            maxHp={unit?.maxHp ?? def.hp} current={!!unit} />
         </div>
-        <p className="text-xs text-stone-500">{def.inspiration}</p>
       </div>
-
-      <div className="grid grid-cols-3 gap-1.5">
-        <StatBox label="Energy" value={def.energy} />
-        <StatBox label="Printed Power" value={def.power} />
-        <StatBox label="Printed HP" value={def.hp} />
+      <div className="te-inspector__effect">
+        <h4>{!data.rules && <AbilityIcons definitionId={data.id} />}{data.abilityName}</h4>
+        {data.timings && <p className="te-inspector__meta">{data.timings} · {data.role}</p>}
+        <p>{data.abilityDescription}</p>
+        {!!uses && ability?.usageLimit && <p className="te-inspector__meta">{uses}/{ability.usageLimit.maxPerMatch} uses spent.</p>}
+        {unit?.combat?.fullShield && <p className="te-inspector__meta">Full Shield prevents all HP damage this turn.</p>}
+        {unit?.combat?.ward && <p className="te-inspector__meta">Ward {unit.combat.ward.amount} absorbs damage from the next eligible hit.</p>}
+        {unit?.combat?.reactivatedThisTurn && <p className="te-inspector__meta">Reactivated for this turn’s basic combat.</p>}
+        {unit?.flags.reactionUsed === true && <p className="te-inspector__meta">Second Act spent this match.</p>}
+        {typeof unit?.flags.jewelChorusBonus === "number" &&
+          <p className="te-inspector__meta">Jewel Chorus bonus +{unit.flags.jewelChorusBonus} / +3.</p>}
       </div>
-
-      {unit ? (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-950">
-          <p className="font-bold">
-            On the board ({SIDE_LABEL[unit.owner]}, lane {unit.lane + 1})
-          </p>
-          <p>
-            Current: <strong>{unit.power} Power</strong>, <strong>{unit.hp}/{unit.maxHp} HP</strong>
-            {modified ? " (modified from printed stats)" : " (printed stats)"}
-          </p>
-          {unit.flags.reactionUsed === true ? (
-            <p>Second Act has already been used this match.</p>
-          ) : null}
-          {typeof unit.flags.jewelChorusBonus === "number" ? (
-            <p>Jewel Chorus bonus so far: +{unit.flags.jewelChorusBonus} (maximum +3).</p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2">
-        <p className="text-sm font-bold text-stone-900">
-          {def.ability.name}{" "}
-          <span className="badge ml-1 bg-stone-200 align-middle text-stone-700">
-            {TRIGGER_LABEL[def.ability.trigger]}
-          </span>
-        </p>
-        <p className="mt-1 text-sm leading-snug text-stone-700">
-          {describeEffects(def.ability.effects)}
-        </p>
-      </div>
+      {unit && (unit.attack !== def.attack || unit.hp !== def.hp || unit.maxHp !== def.hp) &&
+        <p className="te-inspector__meta">Printed stats · {def.attack} Attack · {def.hp} HP</p>}
+      <p className="te-inspector__meta">{"inspiration" in def ? def.inspiration : data.lore} · {data.id}</p>
     </div>
   );
 }
 
-function TokenBody({ unit }: { unit: PublicUnit }) {
-  return (
-    <div className="space-y-2.5">
-      <div>
-        <h3 className="text-lg font-extrabold leading-tight text-stone-900">Blank Echo</h3>
-        <p className="text-xs text-stone-500">Summoned Echo token</p>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <StatBox label="Current Power" value={unit.power} />
-        <StatBox label="Current HP" value={`${unit.hp}/${unit.maxHp}`} />
-      </div>
-      <p className="text-sm leading-snug text-stone-700">
-        A blank Echo token. It has no printed Energy cost and no entry ability, occupies one slot,
-        and counts as an ally for abilities and lane scores.
-      </p>
-    </div>
-  );
-}
-
-export function Inspector({ target, view }: InspectorProps) {
+export function Inspector({ target, view }: { target: InspectorTarget; view: PlayerView }) {
   if (target.kind === "card") {
-    const def = getCardDefinition(target.definitionId);
-    if (!def) return <p className="text-sm text-stone-500">Unknown card.</p>;
-    return <CardBody def={def} />;
+    const def = getFactionCardDefinition(target.definitionId, view.side, view.rules);
+    return def ? <CardBody def={def} side={view.side} /> : <p>Unknown card.</p>;
   }
-
   if (target.kind === "unit") {
     const unit = findPublicUnit(view, target.instanceId);
-    if (!unit) {
-      return <p className="text-sm text-stone-500">That Echo is no longer on the board.</p>;
-    }
-    if (unit.definitionId === null) return <TokenBody unit={unit} />;
-    const def = getCardDefinition(unit.definitionId);
-    if (!def) return <p className="text-sm text-stone-500">Unknown card.</p>;
-    return <CardBody def={def} unit={unit} />;
-  }
-
-  const loc = view?.lanes[target.lane].location;
-  if (!loc || !loc.revealed || !loc.definitionId) {
-    return (
-      <div className="space-y-1.5">
-        <h3 className="text-lg font-extrabold text-stone-900">Concealed location</h3>
-        <p className="text-sm leading-snug text-stone-600">
-          This location's name, ability and background remain hidden until it is revealed. One
-          location is revealed at the start of each of turns 1, 2 and 3. Until then the lane is
-          playable with no location effects.
-        </p>
+    if (!unit) return <p>That Echo is no longer on the board.</p>;
+    if (!unit.definitionId) return (
+      <div className="te-inspector">
+        <p>{SIDE_LABEL[unit.owner]} · Summoned token · Lane {unit.lane + 1}</p>
+        <InspectionStats attack={unit.attack} hp={unit.hp} maxHp={unit.maxHp} current />
+        <p>A summoned Echo occupies one slot and counts as an ally for abilities and lane scores.</p>
       </div>
     );
+    const def = getFactionCardDefinition(unit.definitionId, unit.owner, view.rules);
+    return def ? <CardBody def={def} side={unit.owner} unit={unit} /> : <p>Unknown card.</p>;
   }
-  const def = getLocationDefinition(loc.definitionId);
-  if (!def) return <p className="text-sm text-stone-500">Unknown location.</p>;
-  const usedByEither = loc.counters.GUARDIAN > 0 || loc.counters.SHADOW > 0;
+
+  const loc = view.lanes[target.lane].location;
+  const def = revealedLocation(view, target.lane);
+  if (!def) return <p>Playable before reveal. Concealed locations have no active location effect.</p>;
+  const artwork = locationArtworkUrl(def.id);
+  const schedule = locationSchedule(loc);
+  const nextEffect = schedule.find((turn) => turn >= view.turn);
   return (
-    <div className="space-y-2.5">
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-lg font-extrabold leading-tight text-stone-900">{def.name}</h3>
-          <span className="badge shrink-0 bg-stone-900 text-white">{def.id}</span>
+    <div className="te-inspector">
+      <div className="te-inspector__identity">
+        {artwork && <img className="te-inspector__art" src={artwork} alt="" />}
+        <div>
+          <p>Lane {target.lane + 1} · Revealed on turn {loc.revealTurn}</p>
+          <p className="te-inspector__meta">{def.inspiration}</p>
         </div>
-        <p className="text-xs text-stone-500">
-          {def.inspiration} · Lane {target.lane + 1} · Revealed on turn {loc.revealTurn}
-        </p>
       </div>
-      <p className="text-sm italic leading-snug text-stone-600">{def.lore}</p>
-      <div className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-2">
-        <p className="text-sm font-bold text-stone-900">{def.abilityName}</p>
-        <p className="mt-1 text-sm leading-snug text-stone-700">{def.description}</p>
+      <div className="te-inspector__effect">
+        <h4>{def.abilityName}</h4>
+        <p>{def.description}</p>
+        {def.handler === "TE-L08" && <p className="te-inspector__meta">
+          Guardian {loc.counters.GUARDIAN > 0 ? "spent" : "ready"} · Shadow {loc.counters.SHADOW > 0 ? "spent" : "ready"}
+        </p>}
+        {def.handler === "TE-L09" && <p className="te-inspector__meta">HP damage immunity active.</p>}
+        {schedule.length > 0 && view.phase === "PLAN" && <p className="te-inspector__meta">
+          {nextEffect === undefined ? "Scheduled effect complete." : `Next effect at the end of turn ${nextEffect}.`}
+        </p>}
       </div>
-      {usedByEither ? (
-        <p className="text-xs text-stone-600">
-          Once-per-side counter — Guardian: {loc.counters.GUARDIAN > 0 ? "used" : "unused"} ·
-          Shadow: {loc.counters.SHADOW > 0 ? "used" : "unused"}
-        </p>
-      ) : null}
+      <p className="te-inspector__lore">{def.lore} <small>{def.id}</small></p>
     </div>
   );
 }

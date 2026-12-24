@@ -13,10 +13,11 @@ export interface CharacterCardProps extends CharacterCardData {
   disabled?: boolean;
   /** Called on click, tap, Enter or Space. Parent decides what activation does. */
   onSelect?: () => void;
+  actionLabel?: string;
   /**
    * "default" keeps the approved showcase / hand sizing. "battlefield" is the
    * compact on-board variant: same design and structure, with smaller CSS
-   * floors so Power/HP stay legible on tiny mobile deployment tiles.
+   * floors so Attack/HP stay legible on tiny mobile deployment tiles.
    */
   variant?: CharacterCardVariant;
   /**
@@ -28,6 +29,8 @@ export interface CharacterCardProps extends CharacterCardData {
   fitOptions?: FitSingleLineOptions;
   className?: string;
   testId?: string;
+  lazyArtwork?: boolean;
+  deferNameFit?: boolean;
 }
 
 interface StatFeedback {
@@ -47,7 +50,7 @@ export function CharacterCard({
   faction,
   artworkUrl,
   energy,
-  power,
+  attack,
   hp,
   maxHp,
   abilityName,
@@ -55,10 +58,13 @@ export function CharacterCard({
   selected = false,
   disabled = false,
   onSelect,
+  actionLabel,
   variant = "default",
   fitOptions,
   className,
   testId,
+  lazyArtwork,
+  deferNameFit,
 }: CharacterCardProps) {
   const displayName = name.toUpperCase();
   const isBattlefield = variant === "battlefield";
@@ -69,22 +75,24 @@ export function CharacterCard({
   // shrink further because deployed tiles can be much narrower than 120px.
   const nameRef = useFitSingleLine<HTMLSpanElement>(
     displayName,
-    fitOptions ??
-      (isBattlefield
+    {
+      ...(fitOptions ?? (isBattlefield
         ? { minFontSize: 6, minScale: 0.3, safetyScale: 0.08, step: 0.975 }
-        : { minFontSize: 13, minScale: 0.5, safetyScale: 0.1, step: 0.975 }),
+        : { minFontSize: 13, minScale: 0.5, safetyScale: 0.1, step: 0.975 })),
+      defer: deferNameFit,
+    },
   );
 
   // Fallback artwork state is tied to the URL so a new URL is always retried.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const artFailed = failedUrl === artworkUrl;
 
-  // One-shot feedback animations when Power / HP change after mount.
+  // One-shot feedback animations when Attack / HP change after mount.
   const prevHp = useRef(hp);
-  const prevPower = useRef(power);
+  const prevAttack = useRef(attack);
   const fxSeq = useRef(0);
   const [hpFx, setHpFx] = useState<StatFeedback | null>(null);
-  const [powerFx, setPowerFx] = useState<StatFeedback | null>(null);
+  const [attackFx, setAttackFx] = useState<StatFeedback | null>(null);
 
   useEffect(() => {
     if (hp === prevHp.current) return;
@@ -94,16 +102,17 @@ export function CharacterCard({
   }, [hp]);
 
   useEffect(() => {
-    if (power === prevPower.current) return;
-    const kind = power > prevPower.current ? "power-up" : "power-down";
-    prevPower.current = power;
-    setPowerFx({ kind, seq: ++fxSeq.current });
-  }, [power]);
+    if (attack === prevAttack.current) return;
+    const kind = attack > prevAttack.current ? "power-up" : "power-down";
+    prevAttack.current = attack;
+    setAttackFx({ kind, seq: ++fxSeq.current });
+  }, [attack]);
 
   const ariaLabel = [
+    actionLabel,
     `${displayName}, ${FACTION_LABEL[faction]} Echo, ${id}`,
     `Energy ${energy}`,
-    `Power ${power}`,
+    `Attack ${attack}`,
     `Health ${hp} of ${maxHp}`,
     `Ability: ${abilityName}. ${abilityDescription}`,
     selected ? "Selected" : null,
@@ -143,6 +152,7 @@ export function CharacterCard({
             className="te-char-card__art"
             draggable={false}
             decoding="async"
+            loading={lazyArtwork ? "lazy" : undefined}
             onError={() => setFailedUrl(artworkUrl)}
           />
         )}
@@ -173,10 +183,10 @@ export function CharacterCard({
 
         <span className="te-char-card__vitals">
           <StatBadge
-            key={`power-${powerFx ? powerFx.seq : "init"}`}
+            key={`attack-${attackFx ? attackFx.seq : "init"}`}
             kind="power"
-            value={power}
-            effect={powerFx?.kind ?? null}
+            value={attack}
+            effect={attackFx?.kind ?? null}
           />
           <StatBadge
             key={`hp-${hpFx ? hpFx.seq : "init"}`}

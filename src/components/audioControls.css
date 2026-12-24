@@ -1,0 +1,31 @@
+.te-audio-controls {
+  width: 100%;
+  display: grid;
+  gap: .6rem;
+  color: inherit;
+}
+.te-audio-controls > h2 { margin-bottom: .15rem; }
+.te-audio-controls__mute, .te-audio-controls__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(58px, 39%) 3ch;
+  align-items: center;
+  column-gap: .65rem;
+  min-height: 38px;
+  font-size: .9rem;
+}
+.te-audio-controls__mute { grid-template-columns: 1fr auto; }
+.te-audio-controls input { accent-color: #e6c178; }
+.te-audio-controls input[type="checkbox"] { width: 20px; height: 20px; margin-inline-end: .35rem; }
+.te-shell .te-audio-controls input[type="range"], .te-audio-controls input[type="range"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  min-height: 32px;
+}
+.te-audio-controls--compact { margin-top: .5rem; padding-top: .65rem; border-top: 1px solid #a78d585e; }
+.te-audio-controls--compact h2 { color: #ffeba6; font-weight: 700; }
+.te-audio-controls--compact .te-audio-controls__range { font-size: .78rem; }
+.bf-settings__panel:has(.te-audio-controls) { max-height: min(66dvh, 465px); overflow: auto; }

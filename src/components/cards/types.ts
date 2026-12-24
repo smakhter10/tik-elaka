@@ -7,12 +7,16 @@ export interface CharacterCardData {
   faction: Faction;
   artworkUrl: string;
   energy: number;
-  /** Current Power (may differ from printed Power on the board). */
-  power: number;
+  /** Current Attack (Combat V2; v1 field name was "power"). */
+  attack: number;
   /** Current HP. */
   hp: number;
   /** Maximum HP. */
   maxHp: number;
+  lore?: string;
+  role?: string;
+  timings?: string;
+  rules?: "V3";
   abilityName: string;
   abilityDescription: string;
 }

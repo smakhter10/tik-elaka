@@ -1,6 +1,6 @@
 import type { MatchState, PlannedPlay, Side, ValidationResult } from "./types";
 import { occupantsCount, reservationsFor } from "./helpers";
-import { getCardDefinition } from "../data/index";
+import { printedDefinition } from "./v3Rules";
 
 /** Validate a full ordered plan for one side during the PLAN phase. */
 export function validatePlan(
@@ -39,7 +39,7 @@ export function validatePlan(
       errors.push(`Card not in hand: ${play.cardInstanceId}`);
       continue;
     }
-    const def = getCardDefinition(handCard.definitionId);
+    const def = printedDefinition(state, handCard.definitionId, side);
     if (!def) {
       errors.push(`Unknown card definition: ${handCard.definitionId}`);
       continue;

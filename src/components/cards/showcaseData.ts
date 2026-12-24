@@ -16,7 +16,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     faction: "GUARDIAN",
     artworkUrl: artworkUrl("characters/guardian/TE-001_bonbibi.webp"),
     energy: 5,
-    power: 4,
+    attack: 4,
     hp: 8,
     maxHp: 8,
     abilityName: "Forest's Blessing",
@@ -29,12 +29,12 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     faction: "SHADOW",
     artworkUrl: artworkUrl("characters/shadow/TE-002_chhayaraj.webp"),
     energy: 6,
-    power: 6,
+    attack: 6,
     hp: 7,
     maxHp: 7,
     abilityName: "Reflection Curse",
     abilityDescription:
-      "On entry, set your Power to the strongest enemy's current Power here if it exceeds your own, up to a maximum of 12.",
+      "On entry, set your Attack to the strongest enemy's current Attack here if it exceeds your own, up to a maximum of 12.",
   },
   {
     uid: "tahsaan-guardian",
@@ -43,11 +43,11 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     faction: "GUARDIAN",
     artworkUrl: artworkUrl("characters/guardian/TE-017_tahsaan.webp"),
     energy: 3,
-    power: 3,
+    attack: 3,
     hp: 5,
     maxHp: 5,
     abilityName: "Celestial Chorus",
-    abilityDescription: "On entry, give all other allies here +1 Power.",
+    abilityDescription: "On entry, give all other allies here +1 Attack.",
     variantLabel: "Guardian",
   },
   {
@@ -57,11 +57,11 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     faction: "SHADOW",
     artworkUrl: artworkUrl("characters/shadow/TE-017_tahsaan_shadow.webp"),
     energy: 3,
-    power: 3,
+    attack: 3,
     hp: 5,
     maxHp: 5,
     abilityName: "Celestial Chorus",
-    abilityDescription: "On entry, give all other allies here +1 Power.",
+    abilityDescription: "On entry, give all other allies here +1 Attack.",
     variantLabel: "Shadow",
   },
   {
@@ -71,12 +71,12 @@ export const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
     faction: "GUARDIAN",
     artworkUrl: artworkUrl("characters/guardian/TE-033_raba-jhakanaka.webp"),
     energy: 2,
-    power: 3,
+    attack: 3,
     hp: 3,
     maxHp: 3,
     abilityName: "Punchline",
     abilityDescription:
-      "On entry, give the weakest other ally here +2 Power if an enemy is present.",
+      "On entry, give the weakest other ally here +2 Attack if an enemy is present.",
   },
 ];
 
@@ -96,7 +96,7 @@ export const SHOWCASE_LOCATIONS: LocationCardData[] = [
     artworkUrl: artworkUrl("locations/TE-L02_shonar-teer.webp"),
     abilityName: "Open Horizon",
     abilityDescription:
-      "At final scoring, each side with at least one Echo here gains +1 location score per empty friendly slot here.",
+      "At final scoring, each side with at least one Echo here gives its oldest Echo +1 maximum and current HP per empty friendly slot here (maximum +3).",
   },
 ];
 

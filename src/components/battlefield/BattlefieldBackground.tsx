@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BATTLEFIELD_ARTWORK } from "../../data/artwork";
 import "./battlefield.css";
 
@@ -7,7 +8,7 @@ import "./battlefield.css";
  * landscape viewports and the 9:16 mobile artwork on portrait viewports.
  * `object-fit: cover` preserves the artwork's aspect ratio (no stretching).
  */
-export function BattlefieldBackground() {
+export function BattlefieldBackground({ children }: { children?: ReactNode }) {
   return (
     <div className="bf-bg" aria-hidden="true">
       <img
@@ -29,6 +30,7 @@ export function BattlefieldBackground() {
       <div className="bf-bg__vignette" />
       <div className="bf-bg__scrim bf-bg__scrim--top" />
       <div className="bf-bg__scrim bf-bg__scrim--bottom" />
+      {children}
     </div>
   );
 }

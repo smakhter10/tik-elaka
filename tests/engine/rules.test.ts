@@ -39,12 +39,12 @@ describe("resolution order and timing", () => {
     const trainRider = addUnit(s, "GUARDIAN", 0, "TE-048");
     const after = forceEndTurn(s).state;
     expect(u(after, trainRider).lane).toBe(1);
-    expect(u(after, tisha).power).toBe(3); // no growth: she was alone during the character phase
+    expect(u(after, tisha).maxHp).toBe(4); // no growth: she was alone during the character phase
     expect(u(after, tisha).flags["jewelChorusBonus"]).toBeUndefined();
 
     // On the following turn she does see the ally and grows.
     const next = forceEndTurn(after).state;
-    expect(u(next, tisha).power).toBe(4);
+    expect(u(next, tisha).maxHp).toBe(5);
   });
 
   it("places Echoes in the first free physical slot", () => {
@@ -85,16 +85,28 @@ describe("resolution order and timing", () => {
     next = applyCommand(next, { type: "PASS", side: "SHADOW" }).state;
     expect(next.phase).toBe("RESOLVE");
 
-    // Resolve Jamal first: its movement cannot take lane 1's reserved slot.
+    // Combat V2 §4.3: both committed cards are placed first (reservations
+    // released only at placement), then entries resolve in deployment order.
     let res = resolveNext(next);
     next = res.state;
+    // Jamal placed; Ridy's lane-1 slot still reserved.
     expect(unitAt(next, "GUARDIAN", 0).map((x) => x.instanceId)).toContain(ally.instanceId);
     expect(unitAt(next, "GUARDIAN", 1)).toHaveLength(3);
 
-    // Ridy then resolves into lane 1 and moves on to lane 2 (lower friendly score).
     res = resolveNext(next);
     next = res.state;
-    expect(findUnitByDef(next, "GUARDIAN", 2, "TE-054")?.power).toBe(4);
+    // Ridy placed into lane 1's last reserved slot.
+    expect(findUnitByDef(next, "GUARDIAN", 1, "TE-054")).toBeDefined();
+
+    // Jamal's entry resolves first: movement cannot take a slot now that it is full.
+    res = resolveNext(next);
+    next = res.state;
+    expect(unitAt(next, "GUARDIAN", 0).map((x) => x.instanceId)).toContain(ally.instanceId);
+
+    // Ridy's entry then moves on to lane 2 (lower friendly HP sum).
+    res = resolveNext(next);
+    next = res.state;
+    expect(findUnitByDef(next, "GUARDIAN", 2, "TE-054")?.attack).toBe(2); // 1 printed + 2 move bonus
     expect(unitAt(next, "GUARDIAN", 1)).toHaveLength(3);
     expect(next.removed).toHaveLength(0);
   });
@@ -277,7 +289,7 @@ describe("seeded simulation invariants", () => {
         expect(units.filter((x) => x !== null).length).toBeLessThanOrEqual(4);
         for (const unit of units) {
           if (!unit) continue;
-          expect(unit.power).toBeGreaterThanOrEqual(0);
+          expect(unit.attack).toBeGreaterThanOrEqual(0);
           expect(unit.hp).toBeGreaterThanOrEqual(1);
           expect(unit.hp).toBeLessThanOrEqual(unit.maxHp);
           expect(unit.owner).toBe(side);
@@ -350,13 +362,13 @@ describe("seeded simulation invariants", () => {
     const tokens = unitAt(first, "GUARDIAN", 0).filter((x) => x.definitionId === null);
     expect(tokens).toHaveLength(2);
     for (const t of tokens) {
-      expect(t.power).toBe(1);
+      expect(t.attack).toBe(0); // Combat V2 §3: blank Echoes have 0 Attack
       expect(t.hp).toBe(1);
       expect(t.maxHp).toBe(1);
     }
-    // Tokens survive final scoring as 1 Power each.
-    const shadow = addUnit(first, "SHADOW", 0, "TE-044"); // 8 Power
-    expect(shadow.power).toBe(8);
+    // Tokens survive final scoring as 1 HP each (0 Attack).
+    const shadow = addUnit(first, "SHADOW", 0, "TE-044"); // 6 Attack
+    expect(shadow.attack).toBe(6);
     // Add a 3rd Polash in lane 1 to confirm tokens are per-lane.
     const next = playCards(first, "GUARDIAN", [{ cardId: "TE-048", lane: 1 }]).state;
     expect(unitAt(next, "GUARDIAN", 1)).toHaveLength(2);

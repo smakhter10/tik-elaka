@@ -1,6 +1,6 @@
 import type { PlayerView } from "../../engine/types";
 import type { InspectorTarget } from "../../store/useAppStore";
-import { Inspector } from "../Inspector";
+import { Inspector, inspectionTitle } from "../Inspector";
 import { Modal } from "../Modal";
 
 interface InspectorModalProps {
@@ -18,7 +18,7 @@ export function InspectorModal({ target, view, onClose }: InspectorModalProps) {
   return (
     <Modal
       titleId="battle-inspector-title"
-      title="Inspector"
+      title={inspectionTitle(target, view)}
       onClose={onClose}
       testId="inspector-modal"
     >

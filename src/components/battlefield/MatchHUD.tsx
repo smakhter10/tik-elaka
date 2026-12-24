@@ -4,6 +4,8 @@ import type { PlayerView, Side } from "../../engine/types";
 import { FactionEmblem } from "./FactionEmblem";
 import { PHASE_LABEL } from "./battlefieldData";
 import { SettingsMenu, type BattlefieldSettings } from "./SettingsMenu";
+import { useContext } from "react";
+import { CombatPresentation } from "./combatPresentation";
 
 interface MatchHUDProps {
   view: PlayerView;
@@ -31,6 +33,8 @@ export function MatchHUD({
   settingsOpen,
   onSettingsOpenChange,
 }: MatchHUDProps) {
+  const { frame } = useContext(CombatPresentation);
+  const draw = frame?.events.find((event) => event.type === "CARD_DRAWN" && event.actor === botSide);
   const opponentHand = view.handCount[botSide];
   const miniBacks = Math.min(opponentHand, MAX_MINI_BACKS);
 
@@ -100,7 +104,9 @@ export function MatchHUD({
 
       <div className="bf-hud__side bf-hud__side--opponent" data-side={botSide}>
         <span
+          key={draw?.id ?? "opponent-hand"}
           className="bf-hud__hand"
+          data-drawn={!!draw}
           role="img"
           aria-label={`Opponent hand: ${opponentHand} concealed card${opponentHand === 1 ? "" : "s"}`}
           data-testid="opponent-hand"

@@ -1,0 +1,154 @@
+.te-ambient {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: paint;
+  pointer-events: none;
+  --ambient-strength: 1;
+}
+
+.te-ambient[data-ambient-level="low"] { --ambient-strength: .54; }
+.te-ambient__zone { position: absolute; inset: 0; overflow: hidden; }
+.te-ambient__zone[data-ambient-zone="gold"] { --ambient-rgb: 245 194 93; }
+.te-ambient__zone[data-ambient-zone="emerald"] { --ambient-rgb: 122 211 148; }
+.te-ambient__zone[data-ambient-zone="violet"] { --ambient-rgb: 168 101 232; }
+.te-ambient__zone[data-ambient-zone="neutral"] { --ambient-rgb: 145 199 188; }
+
+.te-ambient__particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.te-ambient__zone[data-mist]::before,
+.te-ambient__zone[data-mist]::after {
+  content: "";
+  position: absolute;
+  width: 72%;
+  height: 32%;
+  background: radial-gradient(ellipse, rgb(var(--ambient-rgb) / .17), transparent 70%);
+  animation: te-ambient-mist 29s ease-in-out infinite alternate;
+}
+
+.te-ambient__zone[data-mist]::before { left: -23%; bottom: -9%; }
+.te-ambient__zone[data-mist]::after {
+  right: -24%;
+  top: 12%;
+  animation-duration: 37s;
+  animation-delay: -11s;
+  animation-direction: alternate-reverse;
+}
+
+.te-ambient__zone[data-mist="dark"]::before,
+.te-ambient__zone[data-mist="dark"]::after {
+  background: radial-gradient(ellipse, rgb(25 9 46 / .38), rgb(93 58 148 / .11) 43%, transparent 70%);
+}
+
+.te-ambient__zone[data-mist="edge"]::before,
+.te-ambient__zone[data-mist="edge"]::after {
+  width: 27%;
+  height: 74%;
+  background: radial-gradient(ellipse, rgb(129 204 180 / .085), transparent 68%);
+}
+.te-ambient__zone[data-mist="edge"]::before { left: -16%; bottom: 6%; }
+.te-ambient__zone[data-mist="edge"]::after { right: -16%; top: 4%; }
+
+.te-ambient__light {
+  position: absolute;
+  inset: -4% 0 auto;
+  height: 71%;
+  background: radial-gradient(ellipse at 50% 0%, rgb(var(--ambient-rgb) / .18), transparent 70%);
+  animation: te-ambient-light 13s ease-in-out infinite alternate;
+}
+
+[data-lighting="rays"] > .te-ambient__light {
+  height: 90%;
+  background:
+    radial-gradient(ellipse at 58% 0%, rgb(var(--ambient-rgb) / .23), transparent 66%),
+    conic-gradient(from 127deg at 58% -5%, transparent, #fbd38408 13deg, transparent 23deg,
+      #fbd38412 29deg, transparent 35deg, #fbd38414 48deg, transparent 56deg,
+      #fbd3840d 69deg, transparent 80deg);
+  mask-image: linear-gradient(black, transparent 87%);
+}
+
+.te-ambient[data-ambient-paused="true"] :is(.te-ambient__zone, .te-ambient__light),
+.te-ambient[data-ambient-paused="true"] .te-ambient__zone::before,
+.te-ambient[data-ambient-paused="true"] .te-ambient__zone::after { animation-play-state: paused; }
+
+/* All layers live inside their own artwork container. */
+.te-faction-grid { position: relative; }
+.te-ambient--factions {
+  display: grid;
+  grid-template-columns: inherit;
+  gap: inherit;
+}
+.te-ambient--factions .te-ambient__zone {
+  position: relative;
+  inset: auto;
+  margin: 1px;
+  aspect-ratio: 1 / 1.02;
+  align-self: start;
+  border-radius: 9px 9px 0 0;
+}
+.te-ambient--factions .te-ambient__light { background-position: center; }
+.te-collection { position: relative; isolation: isolate; }
+.te-ambient--deck { bottom: auto; height: min(80svh, 100%); z-index: -1; }
+
+/* The logo and emblem art stays fixed while a separate halo breathes. */
+:is(.te-menu__mark, .te-loading__mark, .te-faction-card__emblem) {
+  position: relative;
+  isolation: isolate;
+}
+.te-faction-card__emblem { flex: none; }
+.te-loading__mark { display: flow-root; width: fit-content; margin: 0 auto; }
+.bf-environment-setting small { display: block; font-size: .75rem; }
+.bf-settings__panel:has(.bf-environment-setting) {
+  max-height: calc(100dvh - 65px - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.te-menu:has(> .te-ambient) .te-menu__mark::before,
+.te-loading:has(> .te-ambient) .te-loading__mark::before,
+.te-faction-grid:has(> .te-ambient) .te-faction-card__emblem::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, var(--breathing-color, #f6c5704a), transparent 70%);
+  animation: te-ambient-halo 7s ease-in-out infinite alternate;
+}
+.te-faction-card[data-faction="GUARDIAN"] { --breathing-color: #86e1aa73; }
+.te-faction-card[data-faction="SHADOW"] { --breathing-color: #c292ff77; }
+.te-faction-card[data-faction="SHADOW"] .te-faction-card__emblem::before { animation-delay: -3s; }
+
+.te-menu:has(> [data-ambient-level="low"]) .te-menu__mark,
+.te-loading:has(> [data-ambient-level="low"]) .te-loading__mark,
+.te-faction-grid:has(> [data-ambient-level="low"]) .te-faction-card__emblem { --halo-strength: .52; }
+
+.te-menu:has(> [data-ambient-paused="true"]) .te-menu__mark::before,
+.te-loading:has(> [data-ambient-paused="true"]) .te-loading__mark::before,
+.te-faction-grid:has(> [data-ambient-paused="true"]) .te-faction-card__emblem::before { animation-play-state: paused; }
+
+@keyframes te-ambient-mist {
+  from { transform: translateX(-7%); opacity: calc(.35 * var(--ambient-strength)); }
+  to { transform: translateX(12%); opacity: calc(.81 * var(--ambient-strength)); }
+}
+
+@keyframes te-ambient-light {
+  from { transform: translateX(-2%); opacity: calc(.38 * var(--ambient-strength)); }
+  to { transform: translateX(2%); opacity: calc(.90 * var(--ambient-strength)); }
+}
+
+@keyframes te-ambient-halo {
+  from { transform: scale(.94); opacity: calc(.23 * var(--halo-strength, 1)); }
+  to { transform: scale(1.09); opacity: calc(.84 * var(--halo-strength, 1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .te-ambient,
+  :is(.te-menu__mark, .te-loading__mark, .te-faction-card__emblem)::before { display: none; }
+}

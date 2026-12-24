@@ -102,7 +102,7 @@ function VfxTestCard({
           faction={character.faction}
           artworkUrl={character.artworkUrl}
           energy={character.energy}
-          power={character.power}
+          attack={character.attack}
           hp={hp}
           maxHp={character.maxHp}
           abilityName={character.abilityName}

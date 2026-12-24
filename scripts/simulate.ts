@@ -2,11 +2,12 @@
  * Tin Elaka — deterministic batch simulation and telemetry.
  *
  * Usage:
- *   npm run sim                         # 1000 matches per suite, writes docs/simulation-results.json
+ *   npm run sim                         # 1000 matches per suite, writes test-results/simulation-results.json
  *   npm run sim -- --matches=2000       # override matches per suite
  *   npm run sim -- --seed=12345         # override base seed
  *   npm run sim -- --out=path.json      # override JSON report path (use "none" to skip writing)
  *   npm run sim -- --json               # print only JSON to stdout
+ *   npm run sim -- --mirror-only        # starter and varied Normal self-play
  *
  * Suites:
  *   1. normal-mirror-starter   Normal vs Normal, approved starter deck on both sides.
@@ -14,7 +15,7 @@
  *   3. normal-mirror-varied    Normal vs Normal, seeded random legal 12-card decks each match
  *                              (exercises the full 36-Echo and 18-Location pool).
  *
- * Everything is seeded and deterministic: the same arguments produce byte-identical output.
+ * Match outcomes and events are deterministic. Wall-clock telemetry varies between runs.
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -41,18 +42,22 @@ interface CliOptions {
   out: string | null;
   jsonOnly: boolean;
   replayChecks: number;
+  mirrorOnly: boolean;
 }
 
 function parseArgs(argv: string[]): CliOptions {
   const opts: CliOptions = {
     matches: 1000,
     seed: 20260101,
-    out: "docs/simulation-results.json",
+    out: "test-results/simulation-results.json",
     jsonOnly: false,
     replayChecks: 25,
+    mirrorOnly: false,
   };
   for (const arg of argv) {
-    if (arg === "--json") {
+    if (arg === "--mirror-only") {
+      opts.mirrorOnly = true;
+    } else if (arg === "--json") {
       opts.jsonOnly = true;
     } else if (arg.startsWith("--matches=")) {
       const n = Number(arg.slice("--matches=".length));
@@ -127,6 +132,10 @@ interface CardUsage {
   deployments: number;
   matchesDeployedIn: number;
   deploymentsPerMatch: number;
+  winsWithDeploymentBySide?: number;
+  sideMatchesWithDeployment?: number;
+  associatedWinPct?: number;
+  deploymentsByTurn?: number[];
 }
 
 interface LocationUsage {
@@ -137,6 +146,10 @@ interface LocationUsage {
   triggerRate: number;
   /** DAMAGE_PREVENTED events attributed to this Location (TE-L08, TE-L09). */
   preventions: number;
+  claimed?: number;
+  neutral?: number;
+  turnSixReversals?: number;
+  finalHpMarginMean?: number;
 }
 
 interface SuiteReport {
@@ -148,6 +161,16 @@ interface SuiteReport {
   matches: number;
   seedBase: number;
   errors: number;
+  playtest?: {
+    completed: number;
+    damage: number;
+    healing: number;
+    discardedPoolDamage: number;
+    destroyed: number;
+    turnSixReversals: number;
+    processingMs: { total: number; median: number; p95: number; max: number };
+    failures: { seed: number; kind: string; detail: string }[];
+  };
   outcomes: {
     guardianWins: number;
     shadowWins: number;
@@ -241,6 +264,16 @@ function runSuite(
 
   const cardDeployments = new Map<string, number>();
   const cardMatches = new Map<string, number>();
+  const cardSideMatches = new Map<string, number>();
+  const cardSideWins = new Map<string, number>();
+  const cardTurns = new Map<string, number[]>();
+  const locationOutcomes = new Map<string, { claimed: number; neutral: number; reversals: number; margin: number }>();
+  const durations: number[] = [];
+  const failures: NonNullable<SuiteReport["playtest"]>["failures"] = [];
+  let damage = 0;
+  let healing = 0;
+  let discardedPoolDamage = 0;
+  let reversals = 0;
   const locationAppearances = new Map<string, number>();
   const locationTriggers = new Map<string, number>();
   const locationPreventions = new Map<string, number>();
@@ -309,7 +342,17 @@ function runSuite(
     }
     matchOpts.set(seed, simOpts);
 
-    const res = simulateMatch(seed, simOpts);
+    const started = performance.now();
+    let res: ReturnType<typeof simulateMatch>;
+    try {
+      res = simulateMatch(seed, simOpts);
+    } catch (error) {
+      failures.push({ seed, kind: "exception", detail: String(error) });
+      errors++;
+      continue;
+    } finally {
+      durations.push(performance.now() - started);
+    }
     if (i < replayChecks) {
       hashes.set(seed, {
         state: JSON.stringify(res.finalState),
@@ -318,6 +361,7 @@ function runSuite(
     }
     const result = res.finalState.result;
     if (res.error || !result || res.finalState.phase !== "FINISHED") {
+      failures.push({ seed, kind: /plan:|lock:/.test(res.error ?? "") ? "invalid move" : "stalled", detail: res.error ?? "No finished result" });
       errors++;
       continue;
     }
@@ -359,14 +403,28 @@ function runSuite(
       }
     }
 
+    const turnFive = res.events.find((e) => e.type === "SCORE_UPDATED" && e.turn === 5)?.data?.scores as Record<Side, number[]> | undefined;
+
     /* Location appearances */
     for (const lane of res.finalState.lanes) {
       const id = lane.location.definitionId;
       locationAppearances.set(id, (locationAppearances.get(id) ?? 0) + 1);
+      const final = result.lanes[lane.lane]!;
+      const stats = locationOutcomes.get(id) ?? { claimed: 0, neutral: 0, reversals: 0, margin: 0 };
+      if (final.claimedBy === "NEUTRAL") stats.neutral++;
+      else stats.claimed++;
+      const margin = final.guardianHp - final.shadowHp;
+      stats.margin += Math.abs(margin);
+      if (turnFive && margin * (turnFive.GUARDIAN[lane.lane]! - turnFive.SHADOW[lane.lane]!) < 0) {
+        stats.reversals++;
+        reversals++;
+      }
+      locationOutcomes.set(id, stats);
     }
 
     /* Event telemetry */
     const deployedHere = new Set<string>();
+    const deployedBySide: Record<Side, Set<string>> = { GUARDIAN: new Set(), SHADOW: new Set() };
     totalEvents += res.events.length;
     for (const event of res.events) {
       switch (event.type) {
@@ -375,6 +433,10 @@ function runSuite(
           if (defId) {
             cardDeployments.set(defId, (cardDeployments.get(defId) ?? 0) + 1);
             deployedHere.add(defId);
+            if (event.actor) deployedBySide[event.actor].add(defId);
+            const turns = cardTurns.get(defId) ?? [0, 0, 0, 0, 0, 0];
+            turns[event.turn - 1] = (turns[event.turn - 1] ?? 0) + 1;
+            cardTurns.set(defId, turns);
             totalPlays++;
             if (event.actor === "GUARDIAN") totalPlaysG++;
             else if (event.actor === "SHADOW") totalPlaysS++;
@@ -400,10 +462,18 @@ function runSuite(
         case "HP_CHANGED": {
           const before = event.before ?? 0;
           const after = event.after ?? 0;
-          if (after < before) totalDamageEvents++;
-          else if (after > before) totalHealEvents++;
+          if (after < before) {
+            totalDamageEvents++;
+            damage += before - after;
+          } else if (after > before && event.data?.reason === "heal") {
+            totalHealEvents++;
+            healing += after - before;
+          }
           break;
         }
+        case "ATTACK_POOL":
+          discardedPoolDamage += Number(event.data?.discarded ?? 0);
+          break;
         case "CARD_DRAWN":
           totalDrawn++;
           break;
@@ -423,6 +493,12 @@ function runSuite(
         }
         default:
           break;
+      }
+    }
+    for (const side of ["GUARDIAN", "SHADOW"] as const) {
+      for (const defId of deployedBySide[side]) {
+        cardSideMatches.set(defId, (cardSideMatches.get(defId) ?? 0) + 1);
+        if (result.winner === side) cardSideWins.set(defId, (cardSideWins.get(defId) ?? 0) + 1);
       }
     }
     for (const defId of deployedHere) {
@@ -456,6 +532,10 @@ function runSuite(
       deployments,
       matchesDeployedIn: cardMatches.get(id) ?? 0,
       deploymentsPerMatch: round(deployments / safeValid, 3),
+      deploymentsByTurn: cardTurns.get(id) ?? [0, 0, 0, 0, 0, 0],
+      winsWithDeploymentBySide: cardSideWins.get(id) ?? 0,
+      sideMatchesWithDeployment: cardSideMatches.get(id) ?? 0,
+      associatedWinPct: pct(cardSideWins.get(id) ?? 0, cardSideMatches.get(id) ?? 0),
     };
   }).sort((a, b) => b.deployments - a.deployments || a.id.localeCompare(b.id));
 
@@ -463,6 +543,7 @@ function runSuite(
     .map((def) => {
       const appearances = locationAppearances.get(def.id) ?? 0;
       const triggers = locationTriggers.get(def.id) ?? 0;
+      const stats = locationOutcomes.get(def.id);
       return {
         id: def.id,
         name: def.name,
@@ -470,6 +551,10 @@ function runSuite(
         triggers,
         triggerRate: appearances === 0 ? 0 : round(triggers / appearances, 3),
         preventions: locationPreventions.get(def.id) ?? 0,
+        claimed: stats?.claimed ?? 0,
+        neutral: stats?.neutral ?? 0,
+        turnSixReversals: stats?.reversals ?? 0,
+        finalHpMarginMean: round((stats?.margin ?? 0) / Math.max(1, appearances)),
       };
     })
     .sort((a, b) => b.appearances - a.appearances || a.id.localeCompare(b.id));
@@ -477,6 +562,8 @@ function runSuite(
   const totalAppearances = locationUsage.reduce((sum, l) => sum + l.appearances, 0);
   const decided = starterWins + starterLosses;
 
+  durations.sort((a, b) => a - b);
+  const percentile = (p: number) => round(durations[Math.max(0, Math.ceil(durations.length * p) - 1)] ?? 0);
   const report: SuiteReport = {
     name,
     description,
@@ -486,6 +573,11 @@ function runSuite(
     matches,
     seedBase,
     errors,
+    playtest: {
+      completed: validMatches, damage, healing, discardedPoolDamage,
+      destroyed: totalRemovals, turnSixReversals: reversals, failures,
+      processingMs: { total: round(durations.reduce((a, b) => a + b, 0)), median: percentile(0.5), p95: percentile(0.95), max: percentile(1) },
+    },
     outcomes: {
       guardianWins,
       shadowWins,
@@ -668,6 +760,7 @@ function main(): void {
 
   const suites: SuiteReport[] = [];
   for (const cfg of suiteConfigs) {
+    if (cli.mirrorOnly && cfg.alternateNormalSide) continue;
     if (cfg.alternateNormalSide) {
       // Run half the matches with Normal as Guardian and half as Shadow.
       const half = Math.floor(cli.matches / 2);
@@ -707,7 +800,7 @@ function main(): void {
 
   const report = {
     generatedBy: "scripts/simulate.ts",
-    deterministic: true,
+    deterministicOutcomes: true,
     engine: { contentVersion: CONTENT_VERSION, ruleVersion: RULE_VERSION },
     config: {
       matchesPerSuite: cli.matches,
@@ -715,7 +808,7 @@ function main(): void {
       seedFormula: "seedBase + matchIndex * 7919 (mod 2^32)",
       replayChecks: cli.replayChecks,
     },
-    totalMatches: cli.matches * suiteConfigs.length,
+    totalMatches: suites.reduce((sum, suite) => sum + suite.matches, 0),
     suites,
   };
 

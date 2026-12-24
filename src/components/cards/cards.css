@@ -2147,3 +2147,64 @@ body.te-showcase-body {
   text-transform: uppercase;
   color: rgba(245, 240, 230, 0.45);
 }
+
+.te-ability-icon {
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-inline-end: 0.3em;
+}
+
+
+/* Inspection keeps the decision-making content visible before biography. */
+.te-inspection-stats { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-block: .55rem .3rem; }
+.te-inspection-stats .te-detail__stat-label { white-space: normal; }
+.te-inspector__portrait { width: clamp(54px, 16vw, 95px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; }
+.te-inspector__identity:has(.te-inspector__portrait) { align-items: flex-start; }
+.te-inspector .te-inspection-stats .te-stat-badge { font-size: 1rem; min-height: 30px; }
+.te-detail__name { margin-bottom: .4rem; }
+.te-detail__ability + .te-detail__lore { margin-top: .8rem; color: #d1c6a9; }
+@media (max-width: 767px) {
+  .te-detail__dialog {
+    grid-template-columns: 78px minmax(0, 1fr);
+    grid-template-areas: "art identity" "stats stats" "ability ability" "lore lore";
+    align-items: center;
+    gap: .7rem .8rem;
+    padding: 1rem;
+  }
+  .te-detail__info { display: contents; }
+  .te-detail__art-col { grid-area: art; padding: 0; }
+  .te-detail__art-frame { width: 100%; border-radius: 8px; }
+  .te-detail__art-line { border-radius: 5px; }
+  .te-detail__art-frame .te-detail__flourish { display: none; }
+  .te-detail__identity { grid-area: identity; padding-inline-end: 42px; }
+  .te-detail__identity .te-detail__name { font-size: clamp(1.65rem, 7.5vw, 2.25rem); overflow-wrap: anywhere; }
+  .te-detail__close { width: 44px; height: 44px; }
+  .te-detail__dialog .te-inspection-stats { grid-area: stats; margin: 0; }
+  .te-detail__dialog .te-detail__ability { grid-area: ability; }
+  .te-detail__dialog .te-detail__lore { grid-area: lore; margin: 0; }
+}
+
+/* Battlefield location rules sit over a dedicated ink footer. */
+.te-loc-card.te-loc-card--with-summary { aspect-ratio: auto; height: var(--bf-location-height); }
+.te-loc-card.te-loc-card--with-summary .te-loc-card__body { height: 100%; }
+.te-loc-card.te-loc-card--with-summary .te-loc-card__art-wrap { bottom: 28%; }
+.te-loc-card.te-loc-card--with-summary .te-loc-card__art-shade { height: 45%; }
+.te-loc-card.te-loc-card--with-summary .te-loc-card__nameplate {
+  inset: 3px 2px auto; padding: 3px 2px; border: 0; border-radius: 0;
+  background: linear-gradient(#071715f5, #07171592); box-shadow: none;
+}
+.te-loc-card.te-loc-card--with-summary .te-loc-card__title { font-size: clamp(14px, 10cqw, 24px); }
+@media (min-width: 1000px) and (min-height: 551px) {
+  .te-loc-card.te-loc-card--with-summary .te-loc-card__title { font-size: clamp(24px, 9cqw, 28px); }
+  .te-loc-card.te-loc-card--with-summary .te-loc-card__summary { font-size: clamp(16px, 5.7cqw, 18px); }
+}
+.te-loc-card--with-summary .te-loc-card__nameplate .te-loc-card__flourish { display: none; }
+.te-loc-card__summary {
+  position: absolute; z-index: 3; inset: auto 2px 2px; display: grid; gap: 1px;
+  padding: 8px .35rem .25rem; background: linear-gradient(transparent, #081b1b 11px);
+  color: #fff0ca; text-align: left; font: 500 clamp(11px, 7.2cqw, 15px)/1.16 "Space Grotesk", sans-serif;
+  overflow-wrap: break-word;
+}
+.te-loc-card__summary strong { color: #e8cc88; font-size: .93em; font-weight: 700; }

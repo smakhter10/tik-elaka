@@ -1,4 +1,7 @@
-import { getCardDefinition, getLocationDefinition } from "../../data/index";
+import { getLocationDefinition } from "../../data/index";
+import { getCharacterIdentity, getFactionCardDefinition } from "../../data/combatV3";
+import { gameplayArt } from "../../data/gameplayArt";
+import { deferredTurn } from "../../engine/locations";
 import { characterArtworkUrl, locationArtworkUrl } from "../../data/artwork";
 import type {
   CardDefinition,
@@ -7,8 +10,9 @@ import type {
   PublicLocation,
   PublicUnit,
   Side,
+  V3CardDefinition,
 } from "../../engine/types";
-import { describeEffects } from "../../utils/describe";
+import { describeAbility } from "../../utils/describe";
 import type { CharacterCardData, LocationCardData } from "../cards/types";
 
 /** Labels match the existing end-to-end contracts (exact text). */
@@ -44,52 +48,60 @@ export function blankEchoArtworkUrl(faction: Side): string {
 
 /** Build CharacterCard props from a definition, playing faction and optional board unit. */
 export function characterCardData(
-  def: CardDefinition,
+  def: CardDefinition | V3CardDefinition,
   faction: Side,
-  unit?: Pick<PublicUnit, "power" | "hp" | "maxHp">,
+  unit?: Pick<PublicUnit, "attack" | "hp" | "maxHp">,
 ): CharacterCardData {
-  const art = characterArtworkUrl(def.id, faction);
+  const variant = "faction" in def ? def : undefined;
+  const id = variant?.identityId ?? def.id;
+  const identity = getCharacterIdentity(id);
+  const art = variant?.artworkUrl ?? characterArtworkUrl(id, faction);
   return {
-    id: def.id,
-    name: def.name,
+    id,
+    name: identity?.name ?? id,
     faction,
     artworkUrl: art ?? blankEchoArtworkUrl(faction),
     energy: def.energy,
-    power: unit ? unit.power : def.power,
+    attack: unit ? unit.attack : def.attack,
     hp: unit ? unit.hp : def.hp,
     maxHp: unit ? unit.maxHp : def.hp,
     abilityName: def.ability.name,
-    abilityDescription: describeEffects(def.ability.effects),
+    abilityDescription: "description" in def.ability ? def.ability.description : describeAbility(def.ability),
+    lore: identity?.inspiration.split(";")[0],
+    ...(variant && { rules: "V3" as const, role: variant.role, timings: variant.ability.timings.map((timing) => ({
+      ON_DEPLOY: "On deploy", COMBAT_START: "Combat start", ON_DAMAGE_SURVIVED: "Damage reaction", END_OF_TURN: "End of turn",
+    })[timing]).join(" · ") }),
   };
 }
 
-/** CharacterCard data for a deployed public unit (dynamic Power/HP; tokens supported). */
+/** CharacterCard data for a deployed public unit (dynamic Attack/HP; tokens supported). */
 export function cardDataForUnit(unit: PublicUnit): CharacterCardData {
   const faction = unit.owner;
   if (unit.definitionId === null) {
+    const name = unit.combat && faction === "SHADOW" ? "Shadow Echo" : "Blank Echo";
     return {
       id: "BLANK-ECHO",
-      name: "Blank Echo",
+      name,
       faction,
-      artworkUrl: blankEchoArtworkUrl(faction),
+      artworkUrl: gameplayArt(faction === "GUARDIAN" ? "tokens/blank-echo-guardian.webp" : "tokens/blank-echo-shadow.webp") ?? blankEchoArtworkUrl(faction),
       energy: 0,
-      power: unit.power,
+      attack: unit.attack,
       hp: unit.hp,
       maxHp: unit.maxHp,
-      abilityName: "Blank Echo",
+      abilityName: name,
       abilityDescription:
         "A summoned Echo token with no printed Energy cost and no entry ability. It occupies one slot and counts as an ally for abilities and lane scores.",
     };
   }
-  const def = getCardDefinition(unit.definitionId);
+  const def = getFactionCardDefinition(unit.definitionId, faction, unit.variantId ? "V3" : undefined);
   if (!def) {
     return {
       id: unit.definitionId,
       name: "Unknown Echo",
       faction,
-      artworkUrl: blankEchoArtworkUrl(faction),
+      artworkUrl: gameplayArt(faction === "GUARDIAN" ? "tokens/blank-echo-guardian.webp" : "tokens/blank-echo-shadow.webp") ?? blankEchoArtworkUrl(faction),
       energy: 0,
-      power: unit.power,
+      attack: unit.attack,
       hp: unit.hp,
       maxHp: unit.maxHp,
       abilityName: "Unknown",
@@ -100,8 +112,8 @@ export function cardDataForUnit(unit: PublicUnit): CharacterCardData {
 }
 
 /** CharacterCard data for a card still in hand or queued (printed stats). */
-export function cardDataForDefinitionId(definitionId: string, faction: Side): CharacterCardData | null {
-  const def = getCardDefinition(definitionId);
+export function cardDataForDefinitionId(definitionId: string, faction: Side, rules?: "V3"): CharacterCardData | null {
+  const def = getFactionCardDefinition(definitionId, faction, rules);
   if (!def) return null;
   return characterCardData(def, faction);
 }
@@ -110,6 +122,22 @@ export function cardDataForDefinitionId(definitionId: string, faction: Side): Ch
 export function revealedLocationDefinition(loc: PublicLocation): LocationDefinition | undefined {
   if (!loc.revealed || !loc.definitionId) return undefined;
   return getLocationDefinition(loc.definitionId);
+}
+
+export function locationSchedule(loc: PublicLocation): number[] {
+  switch (revealedLocationDefinition(loc)?.handler) {
+    case "TE-L02":
+    case "TE-L07": return [6];
+    case "TE-L04":
+    case "TE-L13": return [deferredTurn(loc)];
+    case "TE-L06":
+    case "TE-L14":
+    case "TE-L17":
+    case "TE-L18": return [4];
+    case "TE-L12": return [3];
+    case "TE-L16": return [deferredTurn(loc), 5];
+    default: return [];
+  }
 }
 
 /** Build LocationCard props for a revealed location definition. */

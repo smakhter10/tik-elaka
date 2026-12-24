@@ -7,7 +7,7 @@ description: Analyze Tin Elaka match balance, card and location usage, first-ini
 
 ## Authority and limits
 
-Read `docs/GAMEPLAY_RULEBOOK.md` and `docs/TECHNICAL_ARCHITECTURE.md` and implementation status if present. Balance is provisional, not permission to alter the rules. This skill analyzes first, proposes second, and modifies gameplay data only after explicit approval. No paid APIs, external telemetry service, account data or inferred popularity claims.
+Read `docs/TIN_ELAKA_COMBAT_V3_1_RULEBOOK.md` and `docs/TIN_ELAKA_V3_1_RELEASE_READINESS.md` and implementation status if present. Balance is provisional, not permission to alter the rules. This skill analyzes first, proposes second, and modifies gameplay data only after explicit approval. No paid APIs, external telemetry service, account data or inferred popularity claims.
 
 ## Workflow
 

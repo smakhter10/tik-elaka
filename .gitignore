@@ -5,9 +5,12 @@ node_modules/
 
 # Build output
 dist/
+dist-qa/
 dist-ssr/
 build/
 *.local
+.vercel/
+*.tsbuildinfo
 
 # Test / coverage output
 coverage/
@@ -23,6 +26,13 @@ blob-report/
 .DS_Store
 Thumbs.db
 *.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*.trace.zip
+/screenshots/
+/tmp/
 
 # Logs
 logs/
@@ -34,10 +44,24 @@ pnpm-debug.log*
 
 # Env
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc.local
+credentials.json
+service-account*.json
 
 # Local caches
 .cache/
 .eslintcache
 .vite/
+
+# Archive masters and scratch downloads live outside the repository
+/artworks/downloads/
+*.zip
+*.7z
+*.rar

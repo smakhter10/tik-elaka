@@ -1,0 +1,61 @@
+.te-menu.te-menu--cinematic { min-height: 100dvh; }
+.te-menu--cinematic .te-menu__content { gap: clamp(10px, 2.2vh, 22px); }
+.te-menu--cinematic .te-menu__mark { margin: 0; width: clamp(270px, 31vw, 540px); animation: title-arrive 440ms ease-out both; }
+.te-title-play {
+  --cut: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  isolation: isolate; position: relative; padding: 8px 2rem; min-width: 174px; min-height: 58px;
+  color: #fff0c1; font: 400 clamp(1.65rem, 3vw, 2.35rem)/1 Bangers, sans-serif;
+  letter-spacing: .08em; text-shadow: 0 2px #2b190d; transition: transform 140ms ease;
+}
+.te-title-play::before, .te-title-play::after { content: ""; position: absolute; clip-path: var(--cut); pointer-events: none; }
+.te-title-play::before { z-index: -2; inset: 0; background: linear-gradient(#f9d794, #916331 50%, #d6ac61); }
+.te-title-play::after {
+  z-index: -1; inset: 2px;
+  background: linear-gradient(115deg, transparent 37%, #f6d08343 50%, transparent 63%) 120% 0 / 250% 100%,
+    linear-gradient(#735036, #33241d 52%, #553322);
+  transition: background-position 400ms ease;
+}
+.te-title-play:hover::after { background-position: 0 0, 0 0; }
+.te-title-play:active { transform: translateY(2px) scale(.98); }
+.te-menu__links {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0px, 1vw, 14px);
+  max-width: 100%;
+  padding: 3px;
+  background: rgb(0 0 0 / 20%);
+  border: 1px solid #e8c68038;
+  border-radius: 12px;
+  backdrop-filter: blur(5px);
+}
+.te-menu__links .te-action--quiet { position: relative; padding-inline: .65rem; text-shadow: 0 2px 2px #050808; }
+.te-menu__links .te-action--quiet::after { content: ""; position: absolute; inset: auto 17% 4px; height: 1px; background: #d7b46e; transform: scaleX(0); transition: transform 150ms ease; }
+.te-menu__links .te-action--quiet:is(:hover,:focus-visible)::after { transform: scaleX(1); }
+.te-menu--cinematic::after { z-index: -2; }
+.te-menu--cinematic .te-scene-art { z-index: -3; }
+.te-menu--cinematic .te-ambient--menu { z-index: -1; }
+.te-menu .te-ambient--menu [data-ambient-zone="gold"] {
+  right: 37%;
+  mask-image: linear-gradient(to right, #000 76%, transparent);
+}
+.te-menu .te-ambient--menu [data-ambient-zone="violet"] {
+  left: 49%;
+  mask-image: linear-gradient(to left, #000 80%, transparent);
+}
+@keyframes title-arrive { from { opacity: .25; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@media (orientation: portrait) {
+  .te-menu--cinematic .te-menu__mark { width: min(65vw, 360px); }
+  .te-menu--cinematic .te-menu__content {
+    margin-top: -13dvh;
+    padding: 1rem max(1rem, env(safe-area-inset-right), env(safe-area-inset-left));
+  }
+  .te-menu__links .te-action { flex: 1 1 0; flex-direction: column; gap: .25rem; font-size: .78rem; padding-inline: .65rem; min-height: 48px; white-space: nowrap; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .te-menu--cinematic .te-menu__content { grid-template-columns: 1fr; gap: 8px; }
+  .te-menu--cinematic .te-menu__mark { width: min(32vw, 44dvh); }
+  .te-title-play { min-height: 44px; font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .te-menu--cinematic .te-menu__mark, .te-title-play, .te-title-play::after, .te-menu__links .te-action--quiet::after { animation: none; transition: none; }
+}

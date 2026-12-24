@@ -1,9 +1,11 @@
-import { Info } from "lucide-react";
+import { useContext, type PointerEvent } from "react";
+import { CombatPresentation } from "./combatPresentation";
 import { CharacterCard } from "../cards";
 import type { FitSingleLineOptions } from "../cards/useFitText";
 import type { PlayerView, Side } from "../../engine/types";
 import { planningEnergy, type PlanEntry } from "../../engine/planning";
 import { cardDataForDefinitionId } from "./battlefieldData";
+import type { CharacterCardData } from "../cards/types";
 
 /**
  * Hand cards can shrink below the 120px showcase minimum on phones and short
@@ -11,7 +13,7 @@ import { cardDataForDefinitionId } from "./battlefieldData";
  * Deployed cards use the card kit's own battlefield defaults.
  */
 const HAND_NAME_FIT: FitSingleLineOptions = {
-  minFontSize: 7,
+  minFontSize: 11,
   minScale: 0.3,
   safetyScale: 0.1,
   step: 0.975,
@@ -24,18 +26,16 @@ interface PlayerHandProps {
   selectedCardId: string | null;
   /** PLAN phase and the human plan is not locked. */
   editable: boolean;
-  /** Locked plays are committed instead of queued. */
-  committed: boolean;
-  onSelectCard: (instanceId: string) => void;
-  onRemoveQueued: (instanceId: string) => void;
-  onInspectCard: (definitionId: string) => void;
+  onInspectCard: (definitionId: string, instanceId: string) => void;
+  onPointerCard: (event: PointerEvent<HTMLElement>, id: string, card: CharacterCardData) => void;
+  suppressInspect: () => boolean;
+  clearClickGuard: () => void;
+  lifted?: string;
 }
 
 /**
- * The player's hand along the bottom of the battlefield. Reuses the approved
- * default CharacterCard; queued cards keep a play-order tag, unaffordable
- * cards are dimmed but remain selectable/inspectable (the engine decides),
- * and every card has an explicit Details action for the full-card modal.
+ * Queued cards occupy their reserved battlefield slots until undone.
+ * Unaffordable cards remain inspectable in the hand.
  */
 export function PlayerHand({
   view,
@@ -43,27 +43,29 @@ export function PlayerHand({
   plan,
   selectedCardId,
   editable,
-  committed,
-  onSelectCard,
-  onRemoveQueued,
   onInspectCard,
+  onPointerCard,
+  suppressInspect,
+  clearClickGuard,
+  lifted,
 }: PlayerHandProps) {
+  const { frame } = useContext(CombatPresentation);
   const energy = planningEnergy(view, plan);
-  const orderByCard = new Map<string, number>();
-  plan.forEach((item, index) => orderByCard.set(item.cardInstanceId, index + 1));
+  const queued = new Set(plan.map((item) => item.cardInstanceId));
+  const hand = view.hand.filter((card) => !queued.has(card.instanceId));
 
   return (
-    <div className="bf-hand" data-testid="hand" role="group" aria-label="Your hand">
-      {view.hand.length === 0 ? (
+    <div className="bf-hand" data-testid="hand" role="group" aria-label="Your hand"
+      onPointerDownCapture={clearClickGuard}
+      onKeyDownCapture={(event) => { if (event.key === "Enter" || event.key === " ") clearClickGuard(); }}>
+      {hand.length === 0 ? (
         <p className="bf-hand__empty">No cards in hand.</p>
       ) : (
-        view.hand.map((card) => {
-          const data = cardDataForDefinitionId(card.definitionId, humanSide);
+        hand.map((card) => {
+          const data = cardDataForDefinitionId(card.definitionId, humanSide, view.rules);
           if (!data) return null;
-          const order = orderByCard.get(card.instanceId) ?? null;
-          const queued = order !== null;
           const selected = selectedCardId === card.instanceId;
-          const unaffordable = editable && !queued && data.energy > energy.remaining;
+          const unaffordable = editable && data.energy > energy.remaining;
           const cardClass = [
             "bf-hand__card",
             unaffordable ? "bf-hand__card--unaffordable" : "",
@@ -75,52 +77,34 @@ export function PlayerHand({
             <div
               key={card.instanceId}
               className="bf-hand__slot"
+              data-drawn={frame?.events.some((event) => event.type === "CARD_DRAWN" && event.data?.instanceId === card.instanceId)}
               data-selected={selected ? "true" : "false"}
-              data-queued={queued ? "true" : "false"}
               data-unaffordable={unaffordable ? "true" : "false"}
+              data-lifted={card.instanceId === lifted}
+              onPointerDown={(event) => {
+                if (editable && !unaffordable && event.target instanceof Element &&
+                    event.target.closest(".bf-hand__card")) onPointerCard(event, card.instanceId, data);
+              }}
             >
               <CharacterCard
                 {...data}
                 variant="default"
                 fitOptions={HAND_NAME_FIT}
                 selected={selected}
-                disabled={!editable}
+                actionLabel="Inspect"
                 className={cardClass}
                 onSelect={() => {
-                  if (queued) onRemoveQueued(card.instanceId);
-                  else onSelectCard(card.instanceId);
+                  if (!suppressInspect()) onInspectCard(data.id, card.instanceId);
                 }}
                 testId={`hand-card-${card.instanceId}`}
               />
 
               <div className="bf-hand__meta">
-                {queued ? (
-                  <span className="bf-hand__tag bf-hand__tag--queued">
-                    <span className="bf-hand__order" aria-hidden="true">
-                      {order}
-                    </span>
-                    <span className="bf-hand__tag-text">
-                      {committed ? "Committed" : "Queued"}
-                    </span>
-                  </span>
-                ) : unaffordable ? (
+                {unaffordable ? (
                   <span className="bf-hand__tag bf-hand__tag--need">
                     Need {data.energy}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  className="bf-hand__inspect"
-                  aria-label={`Inspect ${data.name}`}
-                  data-testid={`inspect-hand-${card.instanceId}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onInspectCard(data.id);
-                  }}
-                >
-                  <Info aria-hidden="true" focusable="false" />
-                  <span>Details</span>
-                </button>
               </div>
             </div>
           );

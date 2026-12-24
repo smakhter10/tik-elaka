@@ -12,7 +12,7 @@ import type {
   PublicUnit,
   Side,
 } from "./types";
-import { SIDES, laneBaseScore, otherSide } from "./helpers";
+import { SIDES, laneHpTotal, otherSide } from "./helpers";
 import { coinFlip, sampleWithoutReplacement, shuffle } from "./rng";
 import {
   ALL_LOCATION_IDS,
@@ -21,12 +21,15 @@ import {
   getLocationDefinition,
 } from "../data/index";
 import { isValidDeck } from "../data/validate";
+import { validateV3Deck } from "../data/combatV3";
+import { usesV3, V3_RULE_VERSION } from "./v3Rules";
 
 export function createMatch(config: MatchConfig, seed: number): MatchState {
-  if (!isValidDeck(config.guardianDeck)) {
+  const v3 = config.rules === "V3";
+  if (!(v3 ? validateV3Deck(config.guardianDeck, "GUARDIAN").ok : isValidDeck(config.guardianDeck))) {
     throw new Error("Invalid guardian deck: must contain 12 distinct valid card IDs");
   }
-  if (!isValidDeck(config.shadowDeck)) {
+  if (!(v3 ? validateV3Deck(config.shadowDeck, "SHADOW").ok : isValidDeck(config.shadowDeck))) {
     throw new Error("Invalid shadow deck: must contain 12 distinct valid card IDs");
   }
 
@@ -128,7 +131,7 @@ export function createMatch(config: MatchConfig, seed: number): MatchState {
     seed: seed >>> 0,
     rngState: rng,
     contentVersion: CONTENT_VERSION,
-    ruleVersion: RULE_VERSION,
+    ruleVersion: v3 ? V3_RULE_VERSION : RULE_VERSION,
     turn: 1,
     phase: "REVEAL",
     initiative,
@@ -144,19 +147,25 @@ export function createMatch(config: MatchConfig, seed: number): MatchState {
     nextInstanceSeq: instanceSeq,
     nextEventId: 1,
     resolveTurn: initiative,
+    pendingEntries: [],
+    combatResolved: false,
     result: null,
   };
 }
 
-function toPublicUnit(unit: CardInstance): PublicUnit {
+export function toPublicUnit(unit: CardInstance): PublicUnit {
   return {
     instanceId: unit.instanceId,
+    ...(unit.variantId && { variantId: unit.variantId }),
+    ...(unit.combat && { combat: structuredClone(unit.combat) }),
     definitionId: unit.definitionId,
     owner: unit.owner,
     lane: unit.lane,
     slot: unit.slot,
     deploymentSequence: unit.deploymentSequence,
-    power: unit.power,
+    deploymentTurn: unit.deploymentTurn,
+    origin: unit.origin,
+    attack: unit.attack,
     hp: unit.hp,
     maxHp: unit.maxHp,
     flags: { ...unit.flags },
@@ -199,12 +208,13 @@ export function getPlayerView(state: MatchState, side: Side): PlayerView {
       SHADOW: lane.units.SHADOW.map((u) => (u ? toPublicUnit(u) : null)),
     },
     scores: {
-      GUARDIAN: laneBaseScore(state, "GUARDIAN", lane.lane),
-      SHADOW: laneBaseScore(state, "SHADOW", lane.lane),
+      GUARDIAN: laneHpTotal(state, "GUARDIAN", lane.lane),
+      SHADOW: laneHpTotal(state, "SHADOW", lane.lane),
     },
   })) as [PublicLane, PublicLane, PublicLane];
 
   return {
+    ...(usesV3(state) && { rules: "V3" as const }),
     side,
     turn: state.turn,
     phase: state.phase,
@@ -217,7 +227,7 @@ export function getPlayerView(state: MatchState, side: Side): PlayerView {
       GUARDIAN: state.players.GUARDIAN.pending.length,
       SHADOW: state.players.SHADOW.pending.length,
     },
-    ownQueue: own.locked
+    ownQueue: own.locked && (!usesV3(state) || state.phase !== "PLAN")
       ? own.pending.map((p) => ({ cardInstanceId: p.cardInstanceId, lane: p.lane }))
       : own.queue.map((q) => ({ ...q })),
     locked: { GUARDIAN: state.players.GUARDIAN.locked, SHADOW: state.players.SHADOW.locked },

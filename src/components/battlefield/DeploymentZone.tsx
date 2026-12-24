@@ -1,3 +1,6 @@
+import { useContext, useRef } from "react";
+import { CombatPresentation } from "./combatPresentation";
+import { UnitFeedback } from "./UnitFeedback";
 import { CharacterCard } from "../cards";
 import type { LaneIndex, PlayerView, Side } from "../../engine/types";
 import type { LaneLegality, ReservedSlot } from "../../engine/planning";
@@ -22,7 +25,7 @@ interface DeploymentZoneProps {
   onDeploy: (lane: LaneIndex) => void;
   onHover: (lane: LaneIndex | null) => void;
   onInspectUnit: (instanceId: string) => void;
-  onOpenQueue: () => void;
+  onUndoQueued: (instanceId: string) => void;
   recentIds: ReadonlySet<string>;
 }
 
@@ -45,9 +48,11 @@ export function DeploymentZone({
   onDeploy,
   onHover,
   onInspectUnit,
-  onOpenQueue,
+  onUndoQueued,
   recentIds,
 }: DeploymentZoneProps) {
+  const { frame } = useContext(CombatPresentation);
+  const undoTouch = useRef<{ id: number; x: number; y: number } | null>(null);
   const units = view.lanes[lane].units[side];
   const isPlayer = role === "player";
   const legal = isPlayer && canTarget && legality !== null && legality.legal;
@@ -81,7 +86,8 @@ export function DeploymentZone({
     >
       <div className="bf-zone__grid">
         {[0, 1, 2, 3].map((slot) => {
-          const unit = units[slot] ?? null;
+          const ghost = frame?.ghosts.find((u) => u.owner === side && u.lane === lane && u.slot === slot);
+          const unit = units[slot] ?? ghost;
           if (unit) {
             const data = cardDataForUnit(unit);
             const recent = recentIds.has(unit.instanceId);
@@ -95,18 +101,21 @@ export function DeploymentZone({
                 <CharacterCard
                   {...data}
                   variant="battlefield"
-                  onSelect={() => onInspectUnit(unit.instanceId)}
+                  onSelect={ghost ? undefined : () => onInspectUnit(unit.instanceId)}
                   testId={`unit-${unit.instanceId}`}
                 />
+                <UnitFeedback unit={unit} view={view} ghost={ghost !== undefined} />
               </div>
             );
           }
 
           const reservation = reservedBySlot.get(slot);
           if (reservation) {
+            const canUndo = view.phase === "PLAN" && !committed;
             const data = cardDataForDefinitionId(
               reservation.item.definitionId,
               side,
+              view.rules,
             );
             if (data) {
               return (
@@ -117,12 +126,36 @@ export function DeploymentZone({
                   data-slot={slot}
                   data-committed={committed ? "true" : "false"}
                   data-testid={`reserved-${reservation.item.cardInstanceId}`}
+                  onTouchStart={canUndo ? (event) => {
+                    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+                    undoTouch.current = touch ? { id: touch.identifier, x: touch.clientX, y: touch.clientY } : null;
+                  } : undefined}
+                  onTouchMove={(event) => {
+                    const start = undoTouch.current;
+                    const touch = event.touches[0];
+                    if (start && touch && Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 12) {
+                      undoTouch.current = null;
+                    }
+                  }}
+                  onTouchCancel={() => { undoTouch.current = null; }}
+                  onTouchEnd={canUndo ? (event) => {
+                    const start = undoTouch.current;
+                    const touch = event.changedTouches[0];
+                    undoTouch.current = null;
+                    if (!start || !touch || event.touches.length || touch.identifier !== start.id ||
+                        Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 12) return;
+                    // A drag can suppress Chromium's next synthesized click.
+                    event.preventDefault();
+                    onUndoQueued(reservation.item.cardInstanceId);
+                  } : undefined}
                 >
                   <CharacterCard
                     {...data}
                     variant="battlefield"
                     className="bf-reserved-card"
-                    onSelect={onOpenQueue}
+                    actionLabel={canUndo ? "Return to hand" : "Locked play"}
+                    disabled={!canUndo}
+                    onSelect={canUndo ? () => onUndoQueued(reservation.item.cardInstanceId) : undefined}
                     testId={`reserved-card-${reservation.item.cardInstanceId}`}
                   />
                   <span

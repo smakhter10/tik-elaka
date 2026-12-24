@@ -1,14 +1,15 @@
-import { Heart, Sword, Zap, type LucideIcon } from "lucide-react";
+import { gameplayArt } from "../../data/gameplayArt";
 import "./cards.css";
 
 export type StatBadgeKind = "energy" | "power" | "hp";
 
 export type StatBadgeEffect = "damage" | "heal" | "power-up" | "power-down" | null;
 
-const KIND_META: Record<StatBadgeKind, { icon: LucideIcon; label: string }> = {
-  energy: { icon: Zap, label: "Energy" },
-  power: { icon: Sword, label: "Power" },
-  hp: { icon: Heart, label: "Health" },
+const KIND_META: Record<StatBadgeKind, { label: string }> = {
+  energy: { label: "Energy" },
+  // Kind key "power" is kept for CSS/test-id compatibility; the visible label is Attack.
+  power: { label: "Attack" },
+  hp: { label: "Health" },
 };
 
 export interface StatBadgeProps {
@@ -19,7 +20,7 @@ export interface StatBadgeProps {
   size?: "sm" | "md" | "lg";
   /** One-shot feedback animation (plays when the badge mounts / re-keys). */
   effect?: StatBadgeEffect;
-  /** Accessible label prefix override ("Energy", "Power", "Health"). */
+  /** Accessible label prefix override ("Energy", "Attack", "Health"). */
   label?: string;
   className?: string;
   title?: string;
@@ -41,7 +42,6 @@ export function StatBadge({
   title,
 }: StatBadgeProps) {
   const meta = KIND_META[kind];
-  const Icon = meta.icon;
   const name = label ?? meta.label;
   const accessibleText = max != null ? `${name} ${value} of ${max}` : `${name} ${value}`;
   const digitCount = String(Math.abs(Math.trunc(value))).length;
@@ -66,12 +66,7 @@ export function StatBadge({
       data-digits={digitCount}
       data-effect={effect ?? undefined}
     >
-      <Icon
-        className="te-stat-badge__icon"
-        aria-hidden="true"
-        focusable="false"
-        strokeWidth={2.2}
-      />
+      <img className="te-stat-badge__icon" src={gameplayArt(`icons/${kind}-icon.webp`)} alt="" draggable={false} />
       <span className="te-stat-badge__value" aria-hidden="true">
         {value}
         {max != null ? <span className="te-stat-badge__max">/{max}</span> : null}

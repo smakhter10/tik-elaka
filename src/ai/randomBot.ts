@@ -1,5 +1,5 @@
 import type { LaneIndex, PlannedPlay, PlayerView } from "../engine/types";
-import { getCardDefinition } from "../data/index";
+import { getFactionCardDefinition } from "../data/combatV3";
 import { nextRandom, shuffle } from "../engine/rng";
 import { otherSide } from "../engine/helpers";
 
@@ -18,6 +18,7 @@ function laneCapacity(view: PlayerView, lane: LaneIndex): number {
  * random lanes with capacity. Deterministic given (view, rngState).
  */
 export function chooseRandomPlan(view: PlayerView, rngState: number): BotPlan {
+  if (view.phase !== "PLAN" || view.locked[view.side]) return { plays: [], rngState };
   let rng = rngState;
   const shuffled = shuffle(view.hand, rng);
   rng = shuffled.state;
@@ -28,10 +29,12 @@ export function chooseRandomPlan(view: PlayerView, rngState: number): BotPlan {
   ];
   let energy = view.energy[view.side];
   const plays: PlannedPlay[] = [];
+  const identities = new Set<string>();
 
   for (const handCard of shuffled.items) {
-    const def = getCardDefinition(handCard.definitionId);
+    const def = getFactionCardDefinition(handCard.definitionId, view.side, view.rules);
     if (!def) continue;
+    if (view.rules && identities.has(handCard.definitionId)) continue;
     if (def.energy > energy) continue;
     const open: LaneIndex[] = [];
     for (const lane of [0, 1, 2] as LaneIndex[]) {
@@ -42,6 +45,7 @@ export function chooseRandomPlan(view: PlayerView, rngState: number): BotPlan {
     rng = r.state;
     const lane = open[Math.floor(r.value * open.length)] as LaneIndex;
     plays.push({ cardInstanceId: handCard.instanceId, lane });
+    identities.add(handCard.definitionId);
     capacity[lane] -= 1;
     energy -= def.energy;
   }

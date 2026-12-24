@@ -57,7 +57,7 @@ export interface PreviewMockState {
 }
 
 interface UnitStats {
-  power?: number;
+  attack?: number;
   hp?: number;
   maxHp?: number;
 }
@@ -91,7 +91,7 @@ function buildUnit(
   if (definitionId !== null && !def) {
     throw new Error(`Preview mock references unknown card ${definitionId}`);
   }
-  const basePower = def?.power ?? 2;
+  const baseAttack = def?.attack ?? 2;
   const baseHp = def?.hp ?? 2;
   return {
     instanceId: unitInstanceId(side, lane, slot, isToken),
@@ -100,7 +100,9 @@ function buildUnit(
     lane,
     slot,
     deploymentSequence: lane * 10 + slot + (side === "GUARDIAN" ? 1 : 2),
-    power: stats?.power ?? basePower,
+    deploymentTurn: 0,
+    origin: isToken ? "SUMMON" : "HAND",
+    attack: stats?.attack ?? baseAttack,
     hp: stats?.hp ?? baseHp,
     maxHp: stats?.maxHp ?? stats?.hp ?? baseHp,
     flags: {},
@@ -138,8 +140,9 @@ function hiddenLocation(lane: LaneIndex): PublicLocation {
   };
 }
 
-function lanePower(units: (PublicUnit | null)[]): number {
-  return units.reduce((sum, unit) => sum + (unit ? unit.power : 0), 0);
+/** Combat V2 §9: preview lane scores mirror the real rule — surviving-HP sums. */
+function laneHp(units: (PublicUnit | null)[]): number {
+  return units.reduce((sum, unit) => sum + (unit ? unit.hp : 0), 0);
 }
 
 interface LaneInput {
@@ -156,7 +159,7 @@ function buildLane({ lane, location, guardian, shadow }: LaneInput): PublicLane 
     lane,
     location,
     units: { GUARDIAN: guardianUnits, SHADOW: shadowUnits },
-    scores: { GUARDIAN: lanePower(guardianUnits), SHADOW: lanePower(shadowUnits) },
+    scores: { GUARDIAN: laneHp(guardianUnits), SHADOW: laneHp(shadowUnits) },
   };
 }
 
@@ -514,8 +517,8 @@ export function buildPreviewState(
         [[0, "TE-028"], [1, "TE-024"], [2, "TE-039"], [3, "TE-046"]],
       );
       const lane2 = forSide(
-        [[0, "TE-033"], [1, "TE-049"], [2, "TE-042"], [3, "TE-001", { power: 7, hp: 9, maxHp: 10 }]],
-        [[0, "TE-052"], [1, "TE-053"], [2, "TE-044"], [3, null, { power: 4, hp: 4, maxHp: 4 }]],
+        [[0, "TE-033"], [1, "TE-049"], [2, "TE-042"], [3, "TE-001", { attack: 7, hp: 9, maxHp: 10 }]],
+        [[0, "TE-052"], [1, "TE-053"], [2, "TE-044"], [3, null, { attack: 4, hp: 4, maxHp: 4 }]],
       );
       return buildView({
         humanSide,
@@ -550,21 +553,21 @@ export function buildPreviewState(
       const hand = makeHand("h8", ["TE-033", "TE-037", "TE-044", "TE-002", "TE-001"]);
       const lane0 = forSide(
         [
-          [0, "TE-033", { power: 12, hp: 12, maxHp: 12 }],
-          [1, "TE-037", { power: 9, hp: 11, maxHp: 11 }],
+          [0, "TE-033", { attack: 12, hp: 12, maxHp: 12 }],
+          [1, "TE-037", { attack: 9, hp: 11, maxHp: 11 }],
         ],
         [
-          [0, "TE-044", { power: 10, hp: 14, maxHp: 14 }],
-          [1, "TE-002", { power: 11, hp: 10, maxHp: 10 }],
+          [0, "TE-044", { attack: 10, hp: 14, maxHp: 14 }],
+          [1, "TE-002", { attack: 11, hp: 10, maxHp: 10 }],
         ],
       );
       const lane1 = forSide(
-        [[0, "TE-040", { power: 8, hp: 12, maxHp: 12 }]],
-        [[0, "TE-006", { power: 12, hp: 8, maxHp: 8 }]],
+        [[0, "TE-040", { attack: 8, hp: 12, maxHp: 12 }]],
+        [[0, "TE-006", { attack: 12, hp: 8, maxHp: 8 }]],
       );
       const lane2 = forSide(
-        [[0, "TE-005", { power: 6, hp: 9, maxHp: 9 }]],
-        [[0, "TE-051", { power: 10, hp: 10, maxHp: 10 }]],
+        [[0, "TE-005", { attack: 6, hp: 9, maxHp: 9 }]],
+        [[0, "TE-051", { attack: 10, hp: 10, maxHp: 10 }]],
       );
       return buildView({
         humanSide,

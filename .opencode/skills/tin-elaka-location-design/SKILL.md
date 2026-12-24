@@ -7,7 +7,7 @@ description: Implement or review Tin Elaka fantasy battlefield locations, all TE
 
 ## Authority
 
-Read `docs/GAMEPLAY_RULEBOOK.md` (location timing, victory, Appendix B) and `docs/TECHNICAL_ARCHITECTURE.md`; read status when present. The Markdown rulebook overrides older all-at-once reveal drafts. Do not invent new location rules, adjust values or change reveal policy without approval.
+Read `docs/TIN_ELAKA_COMBAT_V3_1_RULEBOOK.md` (turn sequence, locations, score and victory) and `docs/TIN_ELAKA_V3_1_RELEASE_READINESS.md`. Read `PROGRESS.md` for release status. The Markdown rulebook overrides older all-at-once reveal drafts. Do not invent new location rules, adjust values or change reveal policy without approval.
 
 ## Workflow
 

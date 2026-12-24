@@ -4,8 +4,8 @@
     "name": "Bonbibi",
     "inspiration": "Sundarbans folklore guardian; Core mythology; Protection",
     "energy": 5,
-    "power": 4,
-    "hp": 8,
+    "attack": 3,
+    "hp": 7,
     "ability": {
       "name": "Forest's Blessing",
       "trigger": "ON_DEPLOY",
@@ -18,12 +18,12 @@
     "name": "Chhayaraj",
     "inspiration": "Original shadow entity; Core mythology; Copy / control",
     "energy": 6,
-    "power": 6,
+    "attack": 5,
     "hp": 7,
     "ability": {
       "name": "Reflection Curse",
       "trigger": "ON_DEPLOY",
-      "effects": [{ "type": "COPY_STRONGEST_ENEMY_POWER", "max": 12 }]
+      "effects": [{ "type": "COPY_STRONGEST_ENEMY_POWER", "max": 8 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -32,7 +32,7 @@
     "name": "Rokeya Noor",
     "inspiration": "Begum Rokeya — writer and reformer; Historical legend; Support / resource",
     "energy": 2,
-    "power": 2,
+    "attack": 1,
     "hp": 4,
     "ability": {
       "name": "Dream Archive",
@@ -46,18 +46,13 @@
     "name": "Nazrul Agni",
     "inspiration": "Kazi Nazrul Islam — poet and musician; Historical legend; Comeback",
     "energy": 4,
-    "power": 5,
+    "attack": 4,
     "hp": 5,
     "ability": {
       "name": "Rebel Verse",
       "trigger": "ON_DEPLOY",
-      "effects": [
-        {
-          "type": "CONDITIONAL",
-          "condition": { "type": "LOCATION_SCORE_LOWER" },
-          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 3 }]
-        }
-      ]
+      "effects": [],
+      "combatBonuses": [{ "condition": { "type": "LOCATION_SCORE_LOWER" }, "value": 3 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -66,12 +61,12 @@
     "name": "Pritila",
     "inspiration": "Pritilata Waddedar — revolutionary; Historical legend; Damage",
     "energy": 3,
-    "power": 4,
+    "attack": 3,
     "hp": 3,
     "ability": {
       "name": "Break the Siege",
       "trigger": "ON_DEPLOY",
-      "effects": [{ "type": "DAMAGE", "target": "HIGHEST_HP_ENEMY_HERE", "value": 3 }]
+      "effects": [{ "type": "DAMAGE", "target": "HIGHEST_HP_ENEMY_HERE", "value": 2 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -80,8 +75,8 @@
     "name": "Lalon Fakir",
     "inspiration": "Lalon Shah — mystic and musician; Historical legend; Healing",
     "energy": 2,
-    "power": 2,
-    "hp": 4,
+    "attack": 1,
+    "hp": 3,
     "ability": {
       "name": "Song of Return",
       "trigger": "ON_DEPLOY",
@@ -96,14 +91,13 @@
     "name": "Hamza Dhrubo",
     "inspiration": "Hamza Choudhury — football midfielder; Football; Flagship / commander",
     "energy": 6,
-    "power": 7,
+    "attack": 4,
     "hp": 8,
     "ability": {
       "name": "Midfield Dominion",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "ADD_POWER", "target": "OTHER_ALLIES_HERE", "value": 2 },
-        { "type": "ADD_MAX_AND_CURRENT_HP", "target": "OTHER_ALLIES_HERE", "value": 1 }
+        { "type": "ADD_MAX_AND_CURRENT_HP", "target": "OTHER_ALLIES_HERE", "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -113,7 +107,7 @@
     "name": "Jamal Joddha",
     "inspiration": "Jamal Bhuyan — football; Football; Playmaker",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 5,
     "ability": {
       "name": "Through Pass",
@@ -133,7 +127,7 @@
     "name": "Sabina Shikha",
     "inspiration": "Sabina Khatun — football; Football; Mobility",
     "energy": 3,
-    "power": 4,
+    "attack": 3,
     "hp": 4,
     "ability": {
       "name": "Swift Passage",
@@ -149,17 +143,14 @@
     "name": "Rakib Bijoy",
     "inspiration": "Rakib Hossain — footballer; Football; Speed / offense",
     "energy": 2,
-    "power": 3,
-    "hp": 3,
+    "attack": 2,
+    "hp": 2,
     "ability": {
       "name": "Breakaway",
       "trigger": "ON_DEPLOY",
-      "effects": [
-        {
-          "type": "CONDITIONAL",
-          "condition": { "type": "FEWER_ALLIES_HERE_THAN_ENEMIES" },
-          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
-        }
+      "effects": [],
+      "combatBonuses": [
+        { "condition": { "type": "ENEMIES_OUTNUMBER_ALL_ALLIES_HERE" }, "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -169,13 +160,13 @@
     "name": "Shakiraan",
     "inspiration": "Shakib Al Hasan — cricket; Cricket; Versatile",
     "energy": 4,
-    "power": 5,
+    "attack": 3,
     "hp": 5,
     "ability": {
       "name": "All-Round Strike",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "DAMAGE", "target": "HIGHEST_POWER_ENEMY_HERE", "value": 2 },
+        { "type": "DAMAGE", "target": "HIGHEST_HP_ENEMY_HERE", "value": 2 },
         { "type": "HEAL", "target": "MOST_INJURED_OTHER_ALLY_HERE", "value": 2 }
       ]
     },
@@ -186,18 +177,13 @@
     "name": "Tamiraan",
     "inspiration": "Tamim Iqbal — cricket; Cricket; Burst",
     "energy": 3,
-    "power": 5,
+    "attack": 3,
     "hp": 4,
     "ability": {
       "name": "Opening Drive",
       "trigger": "ON_DEPLOY",
-      "effects": [
-        {
-          "type": "CONDITIONAL",
-          "condition": { "type": "NO_OTHER_ALLY_HERE" },
-          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
-        }
-      ]
+      "effects": [],
+      "combatBonuses": [{ "condition": { "type": "NO_OTHER_ALLY_HERE" }, "value": 2 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -206,13 +192,14 @@
     "name": "Taskin Tufaan",
     "inspiration": "Taskin Ahmed — cricketer; Cricket; Damage",
     "energy": 4,
-    "power": 5,
+    "attack": 4,
     "hp": 5,
     "ability": {
       "name": "Thunder Delivery",
       "trigger": "ON_DEPLOY",
-      "effects": [
-        { "type": "DAMAGE", "target": "LOWEST_HP_ENEMY_HERE", "value": 4 }
+      "effects": [],
+      "combatBonuses": [
+        { "condition": { "type": "AT_LEAST_TWO_ENEMIES_HERE" }, "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -222,15 +209,15 @@
     "name": "Fizaan",
     "inspiration": "Mustafizur Rahman — cricketer; Cricket; Control",
     "energy": 3,
-    "power": 3,
-    "hp": 5,
+    "attack": 2,
+    "hp": 4,
     "ability": {
       "name": "River Cutter",
       "trigger": "ON_DEPLOY",
       "effects": [
         {
           "type": "REDUCE_POWER_AND_DAMAGE",
-          "target": "HIGHEST_POWER_ENEMY_HERE",
+          "target": "HIGHEST_POWER_NEWLY_DEPLOYED_ENEMY_HERE",
           "power": 2,
           "damage": 1
         }
@@ -243,7 +230,7 @@
     "name": "Chanchal Rupa",
     "inspiration": "Chanchal Chowdhury — actor; Film, television & streaming; Adaptation",
     "energy": 4,
-    "power": 3,
+    "attack": 3,
     "hp": 5,
     "ability": {
       "name": "Many Faces",
@@ -257,13 +244,13 @@
     "name": "Moshar Rosh",
     "inspiration": "Mosharraf Karim — actor; Film, television & streaming; Trickery",
     "energy": 2,
-    "power": 2,
-    "hp": 4,
+    "attack": 1,
+    "hp": 3,
     "ability": {
       "name": "Perfect Timing",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "REDUCE_POWER", "target": "HIGHEST_POWER_ENEMY_HERE", "value": 2 }
+        { "type": "REDUCE_POWER", "target": "HIGHEST_POWER_NEWLY_DEPLOYED_ENEMY_HERE", "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -273,12 +260,12 @@
     "name": "Nishor",
     "inspiration": "Afran Nisho — actor; Film, television & streaming; Resilience",
     "energy": 4,
-    "power": 5,
+    "attack": 3,
     "hp": 6,
     "ability": {
       "name": "Second Act",
       "trigger": "ON_DAMAGE_SURVIVED",
-      "effects": [{ "type": "ADD_POWER", "target": "SELF", "value": 3 }]
+      "effects": [{ "type": "OVERFLOW_DAMAGE", "value": 2 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -287,14 +274,13 @@
     "name": "Apurvayan",
     "inspiration": "Ziaul Faruq Apurba — actor; Film, television & streaming; Support",
     "energy": 3,
-    "power": 3,
-    "hp": 5,
+    "attack": 2,
+    "hp": 4,
     "ability": {
       "name": "Thread of Trust",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "ADD_POWER", "target": "OLDEST_ALLY_AT_EACH_ADJACENT", "value": 1 },
-        { "type": "HEAL", "target": "OLDEST_ALLY_AT_EACH_ADJACENT", "value": 1 }
+        { "type": "HEAL", "target": "MOST_INJURED_ALLY_AT_EACH_ADJACENT", "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -304,19 +290,15 @@
     "name": "Shakib Sheraan",
     "inspiration": "Shakib Khan — film actor; Film, television & streaming; Heavy hitter",
     "energy": 6,
-    "power": 8,
+    "attack": 6,
     "hp": 7,
     "ability": {
       "name": "Grand Entrance",
       "trigger": "ON_DEPLOY",
       "effects": [
-        {
-          "type": "CONDITIONAL",
-          "condition": { "type": "ENEMY_PRESENT_HERE" },
-          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 2 }]
-        },
-        { "type": "ADD_POWER", "target": "OLDEST_OTHER_ALLY_HERE", "value": 2 }
-      ]
+        { "type": "ADD_MAX_AND_CURRENT_HP", "target": "OLDEST_OTHER_ALLY_HERE", "value": 1 }
+      ],
+      "combatBonuses": [{ "condition": { "type": "ENEMY_PRESENT_HERE" }, "value": 2 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -325,8 +307,8 @@
     "name": "Mehza Noor",
     "inspiration": "Mehazabien Chowdhury — actress; Film, television & streaming; Illusion / protection",
     "energy": 3,
-    "power": 3,
-    "hp": 5,
+    "attack": 2,
+    "hp": 4,
     "ability": {
       "name": "Moon Veil",
       "trigger": "ON_DEPLOY",
@@ -345,7 +327,7 @@
     "name": "Farin Tara",
     "inspiration": "Tasnia Farin — actress; Film, television & streaming; Resource / mobility",
     "energy": 2,
-    "power": 2,
+    "attack": 1,
     "hp": 4,
     "ability": {
       "name": "Star Passage",
@@ -365,7 +347,7 @@
     "name": "Tisha Jhinuk",
     "inspiration": "Tanjin Tisha — actress; Film, television & streaming; Growth",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 4,
     "ability": {
       "name": "Jewel Chorus",
@@ -377,7 +359,7 @@
           "condition": { "type": "OTHER_ALLY_HERE" },
           "then": [
             {
-              "type": "ADD_POWER_CAPPED",
+              "type": "ADD_MAX_AND_CURRENT_HP_CAPPED",
               "target": "SELF",
               "value": 1,
               "cap": 3,
@@ -394,12 +376,12 @@
     "name": "Polash Rong",
     "inspiration": "Ziaul Hoque Polash — television actor; Film, television & streaming; Comedy / decoy",
     "energy": 1,
-    "power": 1,
-    "hp": 2,
+    "attack": 1,
+    "hp": 1,
     "ability": {
       "name": "Para Performance",
       "trigger": "ON_DEPLOY",
-      "effects": [{ "type": "SUMMON_TOKEN", "count": 1, "power": 1, "hp": 1 }]
+      "effects": [{ "type": "SUMMON_TOKEN", "count": 1, "power": 0, "hp": 1 }]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -408,16 +390,17 @@
     "name": "Yunus Shunno",
     "inspiration": "Muhammad Yunus — economist and public figure; Public life & politics; Resource / support",
     "energy": 4,
-    "power": 3,
+    "attack": 2,
     "hp": 6,
     "ability": {
       "name": "Seed of Renewal",
       "trigger": "ON_DEPLOY",
       "effects": [
         {
-          "type": "ADD_POWER",
-          "target": "LOWEST_POWER_ALLY_AT_EACH_OTHER_LOCATION",
-          "value": 2
+          "type": "ADD_MAX_HP_AND_HEAL",
+          "target": "LOWEST_HP_ALLY_AT_EACH_OTHER_LOCATION",
+          "maxHp": 1,
+          "heal": 1
         }
       ]
     },
@@ -428,12 +411,19 @@
     "name": "Nahid Shikha",
     "inspiration": "Nahid Islam — political figure; Public life & politics; Rally",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 4,
     "ability": {
       "name": "Gathering Call",
       "trigger": "ON_DEPLOY",
-      "effects": [{ "type": "NAHID_RALLY" }]
+      "effects": [
+        { "type": "ADD_POWER", "target": "NEWLY_DEPLOYED_OTHER_ALLIES_HERE", "value": 1 },
+        {
+          "type": "CONDITIONAL",
+          "condition": { "type": "AT_LEAST_TWO_OTHER_ALLIES_HERE" },
+          "then": [{ "type": "ADD_POWER", "target": "SELF", "value": 1 }]
+        }
+      ]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -442,17 +432,17 @@
     "name": "Partho Bakya",
     "inspiration": "Andaleeve Rahman Partho — political figure; Public life & politics; Tactical support",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 5,
     "ability": {
       "name": "Council Accord",
       "trigger": "ON_DEPLOY",
       "effects": [
         {
-          "type": "HEAL_AND_BUFF",
-          "target": "LOWEST_POWER_OTHER_ALLY_HERE",
-          "heal": 1,
-          "power": 2
+          "type": "ADD_MAX_HP_AND_HEAL",
+          "target": "LOWEST_HP_OTHER_ALLY_HERE",
+          "maxHp": 1,
+          "heal": 1
         }
       ]
     },
@@ -463,13 +453,13 @@
     "name": "Tahsaan",
     "inspiration": "Tahsan Khan — singer and actor; Music & dance; Support",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 5,
     "ability": {
       "name": "Celestial Chorus",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "ADD_POWER", "target": "OTHER_ALLIES_HERE", "value": 1 }
+        { "type": "HEAL", "target": "OTHER_ALLIES_HERE", "value": 1 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -479,12 +469,15 @@
     "name": "Pritom Shoor",
     "inspiration": "Pritom Hasan — musician and actor; Music & dance; Tempo",
     "energy": 3,
-    "power": 4,
+    "attack": 2,
     "hp": 4,
     "ability": {
       "name": "Beat Surge",
       "trigger": "ON_DEPLOY",
-      "effects": [{ "type": "GAIN_POWER_PER_OTHER_ALLY", "max": 3 }]
+      "effects": [],
+      "combatBonuses": [
+        { "condition": { "type": "AT_LEAST_TWO_OTHER_ALLIES_HERE" }, "value": 4 }
+      ]
     },
     "assets": { "guardian": null, "shadow": null }
   },
@@ -493,13 +486,13 @@
     "name": "Xefera",
     "inspiration": "Xefer Rahman — singer; Music & dance; Disruption",
     "energy": 4,
-    "power": 4,
+    "attack": 3,
     "hp": 5,
     "ability": {
       "name": "Prism Frequency",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "REDUCE_POWER", "target": "ENEMIES_HERE", "value": 1 }
+        { "type": "REDUCE_POWER", "target": "NEWLY_DEPLOYED_ENEMIES_HERE", "value": 1 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -509,8 +502,8 @@
     "name": "Ridy Nritya",
     "inspiration": "Ridy Sheikh — dancer and choreographer; Music & dance; Mobility",
     "energy": 2,
-    "power": 2,
-    "hp": 4,
+    "attack": 1,
+    "hp": 3,
     "ability": {
       "name": "Step of Light",
       "trigger": "ON_DEPLOY",
@@ -519,7 +512,7 @@
           "type": "MOVE",
           "target": "SELF",
           "mode": "LOWER_ADJACENT_SCORE",
-          "gainPowerIfMoved": 2
+          "gainPowerIfMoved": 1
         }
       ]
     },
@@ -530,17 +523,17 @@
     "name": "Rafsaan Bhoj",
     "inspiration": "Rafsan the Chotobhai — food creator; Digital creators & influencers; Support",
     "energy": 2,
-    "power": 2,
-    "hp": 4,
+    "attack": 1,
+    "hp": 3,
     "ability": {
       "name": "Bhoj Break",
       "trigger": "ON_DEPLOY",
       "effects": [
         {
-          "type": "HEAL_AND_BUFF",
+          "type": "ADD_MAX_HP_AND_HEAL",
           "target": "MOST_INJURED_OTHER_ALLY_HERE",
-          "heal": 2,
-          "power": 1
+          "maxHp": 1,
+          "heal": 2
         }
       ]
     },
@@ -551,8 +544,8 @@
     "name": "Nadir Pathik",
     "inspiration": "Nadir Nibras — travel filmmaker; Digital creators & influencers; Mobility",
     "energy": 3,
-    "power": 3,
-    "hp": 5,
+    "attack": 3,
+    "hp": 4,
     "ability": {
       "name": "Hidden Route",
       "trigger": "ON_DEPLOY",
@@ -571,8 +564,8 @@
     "name": "Ayman Shikkha",
     "inspiration": "Ayman Sadiq — educator and creator; Digital creators & influencers; Resource",
     "energy": 1,
-    "power": 1,
-    "hp": 3,
+    "attack": 1,
+    "hp": 2,
     "ability": {
       "name": "Quick Lesson",
       "trigger": "ON_DEPLOY",
@@ -585,13 +578,13 @@
     "name": "Muneira",
     "inspiration": "Munzereen Shahid — educator and creator; Digital creators & influencers; Support",
     "energy": 2,
-    "power": 2,
+    "attack": 1,
     "hp": 4,
     "ability": {
       "name": "Clear Command",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "ADD_POWER", "target": "OLDEST_OTHER_ALLY_HERE", "value": 2 }
+        { "type": "ADD_POWER", "target": "OLDEST_OTHER_NEWLY_DEPLOYED_ALLY_HERE", "value": 2 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -601,13 +594,13 @@
     "name": "Prottoy Natok",
     "inspiration": "Prottoy Heron — comedy creator; Digital creators & influencers; Disruption",
     "energy": 3,
-    "power": 3,
+    "attack": 2,
     "hp": 4,
     "ability": {
       "name": "Plot Twist",
       "trigger": "ON_DEPLOY",
       "effects": [
-        { "type": "REDUCE_POWER", "target": "NEWEST_ENEMY_HERE", "value": 3 }
+        { "type": "REDUCE_POWER", "target": "NEWEST_NEWLY_DEPLOYED_ENEMY_HERE", "value": 3 }
       ]
     },
     "assets": { "guardian": null, "shadow": null }
@@ -617,7 +610,7 @@
     "name": "Raba Jhakanaka",
     "inspiration": "Raba Khan — comedy creator; Digital creators & influencers; Counter / support",
     "energy": 2,
-    "power": 3,
+    "attack": 2,
     "hp": 3,
     "ability": {
       "name": "Punchline",
@@ -629,7 +622,7 @@
           "then": [
             {
               "type": "ADD_POWER",
-              "target": "LOWEST_POWER_OTHER_ALLY_HERE",
+              "target": "LOWEST_HP_OTHER_ALLY_HERE",
               "value": 2
             }
           ]

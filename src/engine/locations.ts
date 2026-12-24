@@ -7,19 +7,22 @@ import type {
 } from "./types";
 import {
   SIDES,
+  addAttack,
   addMaxAndCurrentHp,
-  addPower,
   drawCards,
   healUnit,
-  laneBaseScore,
+  laneHpTotal,
   pushEvent,
   sortByOldest,
   unitLabel,
   unitsInLane,
-  getCardDef,
 } from "./helpers";
+import { dealDamage } from "./combat";
+import { triggerDamageReactions } from "./effects";
 import { moveUnitToLane } from "./movement";
 import { getLocationDefinition } from "../data/index";
+import { printedDefinition, usesV3 } from "./v3Rules";
+import { V3Resolution } from "./v3Combat";
 
 function handlerOf(state: MatchState, lane: LaneIndex): string | null {
   const loc = state.lanes[lane].location;
@@ -28,7 +31,7 @@ function handlerOf(state: MatchState, lane: LaneIndex): string | null {
 }
 
 /** Scheduled "turn 2" event: end of turn 2 if revealed by then, else end of turn 3. */
-function deferredTurn(loc: { revealTurn: number }): number {
+export function deferredTurn(loc: { revealTurn: number }): number {
   return loc.revealTurn <= 2 ? 2 : 3;
 }
 
@@ -69,13 +72,13 @@ function lowestHp(units: CardInstance[]): CardInstance | null {
   return best;
 }
 
-function highestPower(units: CardInstance[]): CardInstance | null {
+function highestHp(units: CardInstance[]): CardInstance | null {
   let best: CardInstance | null = null;
   for (const u of units) {
     if (
       !best ||
-      u.power > best.power ||
-      (u.power === best.power && u.deploymentSequence < best.deploymentSequence)
+      u.hp > best.hp ||
+      (u.hp === best.hp && u.deploymentSequence < best.deploymentSequence)
     ) {
       best = u;
     }
@@ -122,10 +125,10 @@ export function applyPlacementModifiers(
         type: "LOCATION_TRIGGERED",
         actor: side,
         targetIds: [unit.instanceId],
-        message: `Meghshikhor's Above the Clouds grants +2 Power`,
+        message: `Meghshikhor's Above the Clouds grants +2 Attack`,
         data: { location: "TE-L15" },
       });
-      addPower(state, events, unit, 2, "Above the Clouds");
+      addAttack(state, events, unit, 2, "Above the Clouds");
     }
   }
 }
@@ -137,7 +140,7 @@ export function applyPlacementModifiers(
 export function applyPostEntryPlayHook(
   state: MatchState,
   events: GameEvent[],
-  unit: CardInstance,
+  sourceId: string,
   originLane: LaneIndex,
   side: Side,
   printedEnergy: number,
@@ -146,12 +149,13 @@ export function applyPostEntryPlayHook(
   if (handler !== "TE-L05") return;
   const loc = state.lanes[originLane].location;
   // Jadubazar: first printed Energy 2 Echo per side played here draws 1.
+  // A successful original placement still counts even if the unit moved or died.
   if (printedEnergy === 2 && loc.counters[side] === 0) {
     loc.counters[side] = 1;
     pushEvent(state, events, {
       type: "LOCATION_TRIGGERED",
       actor: side,
-      targetIds: [unit.instanceId],
+      targetIds: [sourceId],
       message: `Jadubazar's One More Plate draws a card after entry resolves`,
       data: { location: "TE-L05" },
     });
@@ -163,7 +167,9 @@ export function applyPostEntryPlayHook(
 /* End-of-turn location effects (physical left-to-right)               */
 /* ------------------------------------------------------------------ */
 
-export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): void {
+export function runLocationEndOfTurn(
+  state: MatchState, events: GameEvent[], v3 = usesV3(state) ? new V3Resolution(state, events) : undefined,
+): void {
   for (const laneIndex of [0, 1, 2] as LaneIndex[]) {
     const lane = state.lanes[laneIndex];
     if (!lane.location.revealed) continue;
@@ -216,7 +222,7 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
         const g = unitsInLane(lane, "GUARDIAN");
         const s = unitsInLane(lane, "SHADOW");
         if (g.length === 0 || s.length === 0) break;
-        if (laneBaseScore(state, "GUARDIAN", laneIndex) !== laneBaseScore(state, "SHADOW", laneIndex)) {
+        if (laneHpTotal(state, "GUARDIAN", laneIndex) !== laneHpTotal(state, "SHADOW", laneIndex)) {
           break;
         }
         const gTarget = oldest(g);
@@ -226,8 +232,8 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
           message: `Bijoy Arena's Crowd Roar empowers the oldest Echo on each side`,
           data: { location: "TE-L06" },
         });
-        if (gTarget) addPower(state, events, gTarget, 2, "Crowd Roar");
-        if (sTarget) addPower(state, events, sTarget, 2, "Crowd Roar");
+        if (gTarget) addMaxAndCurrentHp(state, events, gTarget, 2);
+        if (sTarget) addMaxAndCurrentHp(state, events, sTarget, 2);
         break;
       }
 
@@ -268,23 +274,23 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
           data: { location: "TE-L13" },
         });
         for (const t of targets) {
-          addPower(state, events, t, 1, "First Harvest");
           addMaxAndCurrentHp(state, events, t, 2);
         }
         break;
       }
 
       case "TE-L14": {
-        // Jolbon: end of turn 4, highest-Power Echo loses 1 per other friendly Echo here (max 3).
+        // Jolbon: end of turn 4, each side's highest-current-HP Echo here takes
+        // 1 direct damage per other friendly Echo here, capped at 3. Both
+        // targets and amounts are selected from the same pre-effect snapshot.
         if (state.turn !== 4) break;
-        const plan: Array<{ unit: CardInstance; reduction: number }> = [];
+        const plan: Array<{ unit: CardInstance; damage: number }> = [];
         for (const side of SIDES) {
           const units = unitsInLane(lane, side);
-          const top = highestPower(units);
+          const top = highestHp(units);
           if (!top) continue;
-          const others = units.length - 1;
-          const reduction = Math.min(others, 3);
-          if (reduction > 0) plan.push({ unit: top, reduction });
+          const damage = Math.min(units.length - 1, 3);
+          if (damage > 0) plan.push({ unit: top, damage });
         }
         if (plan.length === 0) break;
         pushEvent(state, events, {
@@ -292,7 +298,16 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
           message: `Jolbon's Sinking Roots drains crowded lanes`,
           data: { location: "TE-L14" },
         });
-        for (const p of plan) addPower(state, events, p.unit, -p.reduction, "Sinking Roots");
+        if (v3) {
+          v3.directGroup(plan.map(({ unit, damage }) => ({ targetId: unit.instanceId, amount: damage })), "location");
+          break;
+        }
+        const damaged: CardInstance[] = [];
+        for (const p of plan) {
+          const res = dealDamage(state, events, p.unit, p.damage, undefined);
+          if (res.dealt > 0) damaged.push(p.unit);
+        }
+        triggerDamageReactions(state, events, damaged);
         break;
       }
 
@@ -310,12 +325,14 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
           message: `Dui Surjo's Twin Sun pulses`,
           data: { location: "TE-L16" },
         });
-        for (const t of targets) addPower(state, events, t, 1, "Twin Sun");
+        for (const t of targets) addMaxAndCurrentHp(state, events, t, 1);
         break;
       }
 
       case "TE-L17": {
-        // Shila Bihar: end of turn 4, every Echo here at full HP gains +1 Power.
+        // Shila Bihar: end of turn 4, every surviving Echo here at full current
+        // HP gains +1 max/current HP. Eligibility from a common pre-effect
+        // snapshot (the targets list is collected before any mutation).
         if (state.turn !== 4) break;
         const targets: CardInstance[] = [];
         for (const side of SIDES) {
@@ -326,10 +343,61 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
         if (targets.length === 0) break;
         pushEvent(state, events, {
           type: "LOCATION_TRIGGERED",
-          message: `Shila Bihar's Ancient Harmony empowers healthy Echoes`,
+          message: `Shila Bihar's Ancient Harmony strengthens healthy Echoes`,
           data: { location: "TE-L17" },
         });
-        for (const t of targets) addPower(state, events, t, 1, "Ancient Harmony");
+        for (const t of targets) addMaxAndCurrentHp(state, events, t, 1);
+        break;
+      }
+
+      case "TE-L02": {
+        // Shonar Teer: end of turn 6, each side with at least one living Echo
+        // here gives its oldest character +1 max/current HP per empty friendly
+        // slot (maximum +3). Resolves before final scoring.
+        if (state.turn !== 6) break;
+        for (const side of SIDES) {
+          const units = unitsInLane(lane, side);
+          if (units.length === 0) continue;
+          const target = oldest(units);
+          if (!target) continue;
+          const gain = Math.min(4 - units.length, 3);
+          if (gain <= 0) continue;
+          pushEvent(state, events, {
+            type: "LOCATION_TRIGGERED",
+            actor: side,
+            targetIds: [target.instanceId],
+            message: `Shonar Teer's Open Horizon grants +${gain} max/current HP`,
+            data: { location: "TE-L02", gain },
+          });
+          addMaxAndCurrentHp(state, events, target, gain);
+        }
+        break;
+      }
+
+      case "TE-L07": {
+        // Golap Durbar: end of turn 6, each side whose surviving Echoes here
+        // have 3+ distinct printed Energy costs gives its oldest character
+        // +3 max/current HP. Tokens have no printed Energy and never count.
+        if (state.turn !== 6) break;
+        for (const side of SIDES) {
+          const units = unitsInLane(lane, side);
+          const costs = new Set<number>();
+          for (const u of units) {
+            const def = u.definitionId ? printedDefinition(state, u.definitionId, u.owner) : undefined;
+            if (def) costs.add(def.energy);
+          }
+          if (costs.size < 3) continue;
+          const target = oldest(units);
+          if (!target) continue;
+          pushEvent(state, events, {
+            type: "LOCATION_TRIGGERED",
+            actor: side,
+            targetIds: [target.instanceId],
+            message: `Golap Durbar's Royal Assembly grants +3 max/current HP`,
+            data: { location: "TE-L07" },
+          });
+          addMaxAndCurrentHp(state, events, target, 3);
+        }
         break;
       }
 
@@ -360,7 +428,7 @@ export function runLocationEndOfTurn(state: MatchState, events: GameEvent[]): vo
 }
 
 /* ------------------------------------------------------------------ */
-/* Final scoring location bonuses (never mutate card Power)            */
+/* Final-turn location effects — real HP changes (Combat V2 §9)        */
 /* ------------------------------------------------------------------ */
 
 export interface LaneBonus {
@@ -368,34 +436,17 @@ export interface LaneBonus {
   SHADOW: number;
 }
 
+/**
+ * Combat V2 §9/§11: Shonar Teer and Golap Durbar alter real HP via end-of-turn
+ * effects (runLocationEndOfTurn), so lane score = surviving current HP with no
+ * hidden score modifiers. Kept as a zero-valued hook for scoring/UI shape.
+ */
 export function computeFinalLocationBonuses(
-  state: MatchState,
+  _state: MatchState,
 ): [LaneBonus, LaneBonus, LaneBonus] {
   const out: LaneBonus[] = [];
-  for (const lane of state.lanes) {
+  for (const _lane of _state.lanes) {
     const bonus: LaneBonus = { GUARDIAN: 0, SHADOW: 0 };
-    const loc = lane.location;
-    const handler = loc.revealed
-      ? getLocationDefinition(loc.definitionId)?.handler ?? null
-      : null;
-
-    if (handler === "TE-L02") {
-      // Shonar Teer: +1 per empty friendly slot if at least one Echo here.
-      for (const side of SIDES) {
-        const occ = unitsInLane(lane, side).length;
-        if (occ >= 1) bonus[side] += 4 - occ;
-      }
-    } else if (handler === "TE-L07") {
-      // Golap Durbar: +3 if 3+ distinct printed Energy costs among surviving Echoes.
-      for (const side of SIDES) {
-        const costs = new Set<number>();
-        for (const u of unitsInLane(lane, side)) {
-          const def = getCardDef(u);
-          if (def) costs.add(def.energy);
-        }
-        if (costs.size >= 3) bonus[side] += 3;
-      }
-    }
     out.push(bonus);
   }
   return out as [LaneBonus, LaneBonus, LaneBonus];

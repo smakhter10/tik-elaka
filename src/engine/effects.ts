@@ -1,4 +1,5 @@
 import type {
+  AbilityDefinition,
   CardInstance,
   Condition,
   Effect,
@@ -8,25 +9,23 @@ import type {
   Side,
 } from "./types";
 import {
+  addAttack,
   addMaxAndCurrentHp,
-  addPower,
-  availableSlots,
   drawCards,
   findUnit,
-  firstFreeSlot,
   getCardDef,
   healUnit,
-  laneBaseScore,
-  nextInstanceId,
   otherSide,
-  printedPower,
+  printedAttack,
   pushEvent,
   resolveTargets,
-  setPower,
+  setAttack,
+  summonEcho,
   unitLabel,
   unitsInLane,
+  withPresentationOrigin,
 } from "./helpers";
-import { dealDamage } from "./combat";
+import { applyOverflowAttack, dealDamage } from "./combat";
 import { chooseMoveDestination, moveUnitToLane } from "./movement";
 
 export interface AbilityContext {
@@ -47,19 +46,23 @@ export function evaluateCondition(
     (u) => u.instanceId !== ctx.source.instanceId,
   );
   switch (condition.type) {
-    case "FEWER_ALLIES_HERE_THAN_ENEMIES":
-      return otherAllies.length < enemies.length;
+    case "ENEMIES_OUTNUMBER_ALL_ALLIES_HERE":
+      return enemies.length > unitsInLane(lane, ctx.side).length;
     case "NO_OTHER_ALLY_HERE":
       return otherAllies.length === 0;
     case "OTHER_ALLY_HERE":
       return otherAllies.length > 0;
     case "LOCATION_SCORE_LOWER":
       return (
-        laneBaseScore(state, ctx.side, ctx.lane) <
-        laneBaseScore(state, otherSide(ctx.side), ctx.lane)
+        unitsInLane(lane, ctx.side).reduce((sum, u) => sum + u.hp, 0) <
+        enemies.reduce((sum, u) => sum + u.hp, 0)
       );
     case "ENEMY_PRESENT_HERE":
       return enemies.length > 0;
+    case "AT_LEAST_TWO_ENEMIES_HERE":
+      return enemies.length >= 2;
+    case "AT_LEAST_TWO_OTHER_ALLIES_HERE":
+      return otherAllies.length >= 2;
     case "ALLY_AT_ADJACENT": {
       for (const adj of [ctx.lane - 1, ctx.lane + 1]) {
         if (adj < 0 || adj > 2) continue;
@@ -86,19 +89,41 @@ function triggerDamageReaction(
   const found = findUnit(state, unit.instanceId);
   if (!found) return;
   unit.flags["reactionUsed"] = true;
-  pushEvent(state, events, {
+  activateAbility(state, events, { side: unit.owner, source: unit, lane: found.lane.lane }, def.ability);
+}
+
+export function activateAbility(state: MatchState, events: GameEvent[], ctx: AbilityContext, ability: AbilityDefinition) {
+  const activation = pushEvent(state, events, {
     type: "ABILITY_TRIGGERED",
-    actor: unit.owner,
-    sourceId: unit.instanceId,
-    message: `${def.name}'s ${def.ability.name} triggered`,
-    data: { ability: def.ability.name, trigger: def.ability.trigger },
+    actor: ctx.side,
+    sourceId: ctx.source.instanceId,
+    message: abilityTriggerMessage(ctx.source),
+    data: { ability: ability.name, trigger: ability.trigger },
   });
-  applyEffectList(
-    state,
-    events,
-    { side: unit.owner, source: unit, lane: found.lane.lane },
-    def.ability.effects,
-  );
+  withPresentationOrigin(events, { activation: activation.id, copiedFrom: undefined }, () =>
+    applyEffectList(state, events, ctx, ability.effects));
+}
+
+/** Run surviving, unused reactions in deployment order. */
+export function triggerDamageReactions(
+  state: MatchState,
+  events: GameEvent[],
+  units: CardInstance[],
+): void {
+  const seen = new Set<string>();
+  const ordered = units
+    .filter((u) => {
+      if (seen.has(u.instanceId)) return false;
+      seen.add(u.instanceId);
+      return true;
+    })
+    .slice()
+    .sort((a, b) => a.deploymentSequence - b.deploymentSequence);
+  for (const candidate of ordered) {
+    const found = findUnit(state, candidate.instanceId);
+    if (!found) continue;
+    triggerDamageReaction(state, events, found.unit);
+  }
 }
 
 export function applyEffectList(
@@ -121,24 +146,13 @@ export function applyEffect(
   switch (effect.type) {
     case "ADD_POWER": {
       for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
-        addPower(state, events, t, effect.value, "ability");
-      }
-      return;
-    }
-    case "ADD_POWER_CAPPED": {
-      for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
-        const current = Number(t.flags[effect.flagKey] ?? 0);
-        const allowed = Math.min(effect.value, effect.cap - current);
-        if (allowed > 0) {
-          const gained = addPower(state, events, t, allowed, "ability");
-          t.flags[effect.flagKey] = current + gained;
-        }
+        addAttack(state, events, t, effect.value, "ability");
       }
       return;
     }
     case "REDUCE_POWER": {
       for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
-        addPower(state, events, t, -effect.value, "ability");
+        addAttack(state, events, t, -effect.value, "ability");
       }
       return;
     }
@@ -146,7 +160,7 @@ export function applyEffect(
       for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
         const res = dealDamage(state, events, t, effect.value, ctx.side);
         if (res.survived && res.dealt > 0) {
-          triggerDamageReaction(state, events, t);
+          triggerDamageReactions(state, events, [t]);
         }
       }
       return;
@@ -163,37 +177,33 @@ export function applyEffect(
       }
       return;
     }
+    case "ADD_MAX_AND_CURRENT_HP_CAPPED": {
+      for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
+        const current = Number(t.flags[effect.flagKey] ?? 0);
+        const allowed = Math.min(effect.value, effect.cap - current);
+        if (allowed > 0) {
+          addMaxAndCurrentHp(state, events, t, allowed);
+          t.flags[effect.flagKey] = current + allowed;
+        }
+      }
+      return;
+    }
+    case "ADD_MAX_HP_AND_HEAL": {
+      // §7: max-HP gain is not ordinary healing and works on full-health units;
+      // the linked heal restores actual missing HP afterwards.
+      for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
+        addMaxAndCurrentHp(state, events, t, effect.maxHp);
+        healUnit(state, events, t, effect.heal);
+      }
+      return;
+    }
     case "DRAW": {
       drawCards(state, events, ctx.side, effect.value);
       return;
     }
     case "SUMMON_TOKEN": {
       for (let i = 0; i < effect.count; i++) {
-        if (availableSlots(state, ctx.side, ctx.lane) <= 0) break;
-        const laneState = state.lanes[ctx.lane];
-        const slot = firstFreeSlot(laneState, ctx.side);
-        if (slot < 0) break;
-        const token: CardInstance = {
-          instanceId: nextInstanceId(state),
-          definitionId: null,
-          owner: ctx.side,
-          lane: ctx.lane,
-          slot,
-          deploymentSequence: state.nextDeploymentSequence++,
-          power: effect.power,
-          hp: effect.hp,
-          maxHp: effect.hp,
-          flags: {},
-        };
-        laneState.units[ctx.side][slot] = token;
-        pushEvent(state, events, {
-          type: "TOKEN_SUMMONED",
-          actor: ctx.side,
-          sourceId: ctx.source.instanceId,
-          targetIds: [token.instanceId],
-          message: `A blank Echo token (${effect.power}/${effect.hp}) was summoned`,
-          data: { lane: ctx.lane },
-        });
+        if (!summonEcho(state, events, ctx.side, ctx.lane, ctx.source.instanceId, { attack: effect.power, hp: effect.hp })) break;
       }
       return;
     }
@@ -220,16 +230,17 @@ export function applyEffect(
       let strongest = enemies[0] as CardInstance;
       for (const e of enemies) {
         if (
-          e.power > strongest.power ||
-          (e.power === strongest.power &&
+          e.attack > strongest.attack ||
+          (e.attack === strongest.attack &&
             e.deploymentSequence < strongest.deploymentSequence)
         ) {
           strongest = e;
         }
       }
-      const targetPower = Math.min(strongest.power, effect.max);
-      if (targetPower > ctx.source.power) {
-        setPower(state, events, ctx.source, targetPower, "Reflection Curse");
+      const targetAttack = Math.min(strongest.attack, effect.max);
+      if (targetAttack > ctx.source.attack) {
+        withPresentationOrigin(events, { copiedFrom: strongest.instanceId }, () =>
+          setAttack(state, events, ctx.source, targetAttack, "Reflection Curse"));
       }
       return;
     }
@@ -241,54 +252,34 @@ export function applyEffect(
       let strongest = others[0] as CardInstance;
       for (const e of others) {
         if (
-          e.power > strongest.power ||
-          (e.power === strongest.power &&
+          printedAttack(e) > printedAttack(strongest) ||
+          (printedAttack(e) === printedAttack(strongest) &&
             e.deploymentSequence < strongest.deploymentSequence)
         ) {
           strongest = e;
         }
       }
-      const base = printedPower(strongest);
-      if (base > ctx.source.power) {
-        setPower(state, events, ctx.source, base, "Many Faces");
+      const base = printedAttack(strongest);
+      if (base > ctx.source.attack) {
+        withPresentationOrigin(events, { copiedFrom: strongest.instanceId }, () =>
+          setAttack(state, events, ctx.source, base, "Many Faces"));
       }
-      return;
-    }
-    case "GAIN_POWER_PER_OTHER_ALLY": {
-      const others = unitsInLane(state.lanes[ctx.lane], ctx.side).filter(
-        (u) => u.instanceId !== ctx.source.instanceId,
-      );
-      const gain = Math.min(others.length, effect.max);
-      if (gain > 0) addPower(state, events, ctx.source, gain, "Beat Surge");
       return;
     }
     case "REDUCE_POWER_AND_DAMAGE": {
       for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
-        addPower(state, events, t, -effect.power, "River Cutter");
+        addAttack(state, events, t, -effect.power, "River Cutter");
         const res = dealDamage(state, events, t, effect.damage, ctx.side);
         if (res.survived && res.dealt > 0) {
-          triggerDamageReaction(state, events, t);
+          triggerDamageReactions(state, events, [t]);
         }
       }
       return;
     }
-    case "HEAL_AND_BUFF": {
-      for (const t of resolveTargets(state, ctx.side, ctx.source, ctx.lane, effect.target)) {
-        healUnit(state, events, t, effect.heal);
-        addPower(state, events, t, effect.power, "ability");
-      }
-      return;
-    }
-    case "NAHID_RALLY": {
-      const others = unitsInLane(state.lanes[ctx.lane], ctx.side).filter(
-        (u) => u.instanceId !== ctx.source.instanceId,
-      );
-      for (const t of others) {
-        addPower(state, events, t, 1, "Gathering Call");
-      }
-      if (others.length >= 2) {
-        addPower(state, events, ctx.source, 1, "Gathering Call");
-      }
+    case "OVERFLOW_DAMAGE": {
+      // Combat V2 §7 (Nishor's Second Act): a fixed overflow event at the
+      // reacting unit's current lane, independent of its printed Attack.
+      applyOverflowAttack(state, events, ctx.side, ctx.lane, effect.value);
       return;
     }
     default: {

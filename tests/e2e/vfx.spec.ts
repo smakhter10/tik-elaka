@@ -104,19 +104,18 @@ async function framePositions(
           return;
         }
         // Wait for playback to actually start (the preload gate can delay the
-        // first frame by a few tens of ms on a cold cache), then sample twice.
+        // first frame by a few tens of ms on a cold cache), then wait for an
+        // actual frame change. Two refresh ticks can be shorter than 25 ms.
         const startedAt = performance.now();
+        let first: string | undefined;
         const poll = () => {
           const pos = getComputedStyle(el).backgroundPosition;
-          if (pos !== "0% 0%") {
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
-                resolve({ first: pos, second: getComputedStyle(el).backgroundPosition });
-              }),
-            );
+          if (first && pos !== first && el.isConnected) {
+            resolve({ first, second: pos });
             return;
           }
-          if (performance.now() - startedAt > 3000) {
+          if (!first && pos !== "0% 0%") first = pos;
+          if (!el.isConnected || performance.now() - startedAt > 3000) {
             resolve(null);
             return;
           }
@@ -556,7 +555,7 @@ test.describe("VFX dev preview (no-preference motion)", () => {
 
 test.describe("VFX production isolation", () => {
   test("the production app exposes no VFX lab elements", async ({ page }) => {
-    await page.goto("/?seed=7");
+    await page.goto("/?rules=v2&seed=7");
     await expect(page.locator('[data-testid="vfx-dev-page"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="sprite-effect-"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="vfx-overlay"]')).toHaveCount(0);

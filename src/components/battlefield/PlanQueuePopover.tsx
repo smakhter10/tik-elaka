@@ -1,8 +1,11 @@
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { getCardDefinition } from "../../data/index";
+import { getCharacterIdentity, getFactionCardDefinition } from "../../data/combatV3";
+import type { PlayerView, Side } from "../../engine/types";
 import type { PlanEntry } from "../../engine/planning";
 
 interface PlanQueuePopoverProps {
+  side: Side;
+  rules?: PlayerView["rules"];
   plan: PlanEntry[];
   /** Locked/committed plays cannot be edited. */
   editable: boolean;
@@ -20,6 +23,8 @@ interface PlanQueuePopoverProps {
  * passing. The engine validates every reorder/removal command.
  */
 export function PlanQueuePopover({
+  side,
+  rules,
   plan,
   editable,
   committed,
@@ -60,13 +65,13 @@ export function PlanQueuePopover({
           <p className="bf-queue__empty">
             {committed
               ? "No plays were committed this turn."
-              : "No plays queued. Lock Turn with an empty queue to pass."}
+              : "No plays queued. Use Pass Turn to continue."}
           </p>
         ) : (
           <ol className="bf-queue__list">
             {plan.map((item, index) => {
-              const def = getCardDefinition(item.definitionId);
-              const name = def?.name ?? "Echo";
+              const def = getFactionCardDefinition(item.definitionId, side, rules);
+              const name = getCharacterIdentity(item.definitionId)?.name ?? "Echo";
               return (
                 <li
                   key={item.cardInstanceId}

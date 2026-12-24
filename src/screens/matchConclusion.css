@@ -1,0 +1,75 @@
+.bf-conclusion {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  pointer-events: none;
+  --te-outcome-ink: #ffe3a2;
+  --te-outcome-glow: #c892365e;
+}
+.bf-conclusion[data-outcome="Defeat"] { --te-outcome-ink: #e2d3f6; --te-outcome-glow: #805cb466; }
+.bf-conclusion[data-outcome="Draw"] { --te-outcome-ink: #f5ead4; --te-outcome-glow: #c9bda54d; }
+.bf-conclusion__veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, var(--te-outcome-glow), #03090bd4 63%);
+  animation: te-conclusion-in var(--te-outcome-in) ease-out both;
+}
+.bf-conclusion__copy {
+  position: relative;
+  z-index: 1;
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--te-outcome-ink);
+}
+.bf-conclusion__copy h1 {
+  font: 400 clamp(3.8rem, min(13vw, 18dvh), 10rem)/.98 Bangers, sans-serif;
+  text-shadow: 0 4px 10px #040708, 0 0 .55em var(--te-outcome-glow);
+  animation: te-conclusion-title var(--te-outcome-in) cubic-bezier(.18, .78, .24, 1) both;
+}
+.bf-conclusion__copy p {
+  margin-top: .65rem;
+  color: #fff3db;
+  font: 600 clamp(.9rem, 2vw, 1.35rem)/1.35 "Space Grotesk", sans-serif;
+  text-shadow: 0 2px 7px #000;
+}
+.bf-conclusion__black, .te-result-reveal {
+  position: fixed;
+  inset: 0;
+  background: black;
+  pointer-events: none;
+}
+.bf-conclusion__black { opacity: 0; }
+.bf-conclusion[data-stage="fade"] .bf-conclusion__black {
+  animation: te-conclusion-in var(--te-outcome-fade) ease-in both;
+}
+.bf-conclusion__skip {
+  position: absolute;
+  z-index: 2;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  min-height: 38px;
+  padding-inline: .75rem;
+  pointer-events: auto;
+}
+.bf-conclusion[data-stage="fade"] .bf-conclusion__skip {
+  animation: te-result-reveal var(--te-outcome-fade) ease-in both;
+}
+.bf-conclusion[data-static="true"] .bf-conclusion__copy h1 { animation: none; }
+html .bf-conclusion .bf-conclusion__veil { animation-duration: var(--te-outcome-in) !important; }
+html .bf-conclusion[data-stage="fade"] :is(.bf-conclusion__black, .bf-conclusion__skip) {
+  animation-duration: var(--te-outcome-fade) !important;
+}
+html .te-result-reveal {
+  z-index: 100;
+  animation: te-result-reveal var(--te-result-reveal-ms, 500ms) ease-out both;
+  animation-duration: var(--te-result-reveal-ms, 500ms) !important;
+}
+@keyframes te-conclusion-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes te-conclusion-title { from { opacity: 0; transform: scale(.91); } to { opacity: 1; transform: none; } }
+@keyframes te-result-reveal { from { opacity: 1; } to { opacity: 0; } }

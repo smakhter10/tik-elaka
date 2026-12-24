@@ -1,2 +1,0 @@
-TIN ELAKA — Main Menu and Faction Selection Artworks
-Four original full-bleed illustrations, no UI or text. Desktop and mobile main-menu backgrounds use separate responsive compositions. The faction selection portraits are matching 2:3 aspect ratio and feature shaded lower areas for React overlay controls. PNG masters are unchanged; WebP copies preserve resolution. Use faction emblems and title artwork as independent UI overlays.

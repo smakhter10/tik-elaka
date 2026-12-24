@@ -8,7 +8,7 @@
  * through applyCommand and its validator.
  */
 import type { LaneIndex, PlayerView } from "./types";
-import { getCardDefinition } from "../data/index";
+import { getFactionCardDefinition } from "../data/combatV3";
 
 export interface PlanEntry {
   cardInstanceId: string;
@@ -40,10 +40,12 @@ export const SLOTS_PER_SIDE_PER_LANE = 4;
 export const LANE_COUNT = 3;
 
 /** Total printed Energy cost of a plan. */
-export function planCost(plan: readonly Pick<PlanEntry, "definitionId">[]): number {
+export function planCost(
+  plan: readonly Pick<PlanEntry, "definitionId">[], side: PlayerView["side"] = "GUARDIAN", rules?: PlayerView["rules"],
+): number {
   let total = 0;
   for (const item of plan) {
-    total += getCardDefinition(item.definitionId)?.energy ?? 0;
+    total += getFactionCardDefinition(item.definitionId, side, rules)?.energy ?? 0;
   }
   return total;
 }
@@ -60,7 +62,7 @@ export function planningEnergy(
   const budget = view.energy[view.side];
   const editable = view.phase === "PLAN" && !view.locked[view.side];
   if (!editable) return { budget, spent: 0, remaining: budget };
-  const spent = planCost(plan);
+  const spent = planCost(plan, view.side, view.rules);
   return { budget, spent, remaining: Math.max(0, budget - spent) };
 }
 
@@ -78,7 +80,7 @@ export function getLaneLegality(
     cardInstanceId === null
       ? undefined
       : view.hand.find((h) => h.instanceId === cardInstanceId);
-  const def = card ? getCardDefinition(card.definitionId) : undefined;
+  const def = card ? getFactionCardDefinition(card.definitionId, view.side, view.rules) : undefined;
   const queued = plan.some((p) => p.cardInstanceId === cardInstanceId);
   const { remaining } = planningEnergy(view, plan);
 

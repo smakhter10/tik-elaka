@@ -1,3 +1,4 @@
+import { gameplayArt } from "../../data/gameplayArt";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
 import { LocationFlourish, LocationSeal } from "./ornaments";
@@ -25,6 +26,7 @@ export interface LocationCardProps extends LocationCardData {
   onSelect?: () => void;
   className?: string;
   testId?: string;
+  summary?: { description: string; timing?: string };
 }
 
 /**
@@ -44,6 +46,7 @@ export function LocationCard({
   onSelect,
   className,
   testId,
+  summary,
 }: LocationCardProps) {
   const displayName = name.toUpperCase();
   const isBattlefield = variant === "battlefield";
@@ -63,7 +66,7 @@ export function LocationCard({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const artFailed = failedUrl === artworkUrl;
 
-  const classes = ["te-loc-card", className].filter(Boolean).join(" ");
+  const classes = ["te-loc-card", revealed && summary && "te-loc-card--with-summary", className].filter(Boolean).join(" ");
   const ariaLabel = revealed
     ? `${displayName}, Location. ${abilityName}: ${abilityDescription}`
     : "Unrevealed location card";
@@ -110,6 +113,10 @@ export function LocationCard({
           </span>
         </span>
 
+        {summary && <span className="te-loc-card__summary" data-testid="location-ability-summary">
+          {summary.timing && <strong>{summary.timing}</strong>}
+          <span>{summary.description}</span>
+        </span>}
         <span className="te-loc-card__frame" aria-hidden="true" />
       </span>
     ) : (
@@ -161,6 +168,7 @@ export function LocationCard({
       key="location-unrevealed"
       className="te-loc-card__body te-loc-card__body--unrevealed te-loc-card__body--mist"
     >
+      <img className="te-loc-card__art" src={gameplayArt("locations/location-unrevealed.webp")} alt="" draggable={false} />
       <span className="te-loc-card__mist" aria-hidden="true" />
       <span className="te-loc-card__back-flourishes" aria-hidden="true">
         {flourishes}
@@ -198,6 +206,7 @@ export function LocationCard({
         data-testid={testId}
         data-card-id={revealed ? id : undefined}
         aria-label={actionLabel ?? ariaLabel}
+        aria-description={revealed && summary ? [summary.timing, summary.description].filter(Boolean).join(". ") : undefined}
         onClick={onSelect}
       >
         {content}

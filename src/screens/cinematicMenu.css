@@ -19,6 +19,7 @@
 .te-title-play:active { transform: translateY(2px) scale(.98); }
 .te-menu__links {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: clamp(0px, 1vw, 14px);
   max-width: 100%;
@@ -28,6 +29,9 @@
   border-radius: 12px;
   backdrop-filter: blur(5px);
 }
+.te-menu__online { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
+.te-menu__online .te-action { min-height: 44px; }
+.te-menu__release { position: absolute; inset: auto auto calc(.4rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left)); color: #ffe9bb; background: #081417bf; padding: .12rem .35rem; border-radius: .3rem; }
 .te-menu__links .te-action--quiet { position: relative; padding-inline: .65rem; text-shadow: 0 2px 2px #050808; }
 .te-menu__links .te-action--quiet::after { content: ""; position: absolute; inset: auto 17% 4px; height: 1px; background: #d7b46e; transform: scaleX(0); transition: transform 150ms ease; }
 .te-menu__links .te-action--quiet:is(:hover,:focus-visible)::after { transform: scaleX(1); }
@@ -49,7 +53,7 @@
     margin-top: -13dvh;
     padding: 1rem max(1rem, env(safe-area-inset-right), env(safe-area-inset-left));
   }
-  .te-menu__links .te-action { flex: 1 1 0; flex-direction: column; gap: .25rem; font-size: .78rem; padding-inline: .65rem; min-height: 48px; white-space: nowrap; }
+  .te-menu__links .te-action { flex: 1 1 5rem; flex-direction: column; gap: .25rem; font-size: .78rem; padding-inline: .35rem; min-height: 48px; text-align: center; }
 }
 @media (max-height: 510px) and (orientation: landscape) {
   .te-menu--cinematic .te-menu__content { grid-template-columns: 1fr; gap: 8px; }

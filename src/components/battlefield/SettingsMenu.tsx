@@ -14,7 +14,7 @@ export interface BattlefieldSettings {
   environmentalEffects?: ReactNode;
   showCombatLog?: boolean;
   onPresentationChange?: (options: { reducedMotion?: boolean; showCombatLog?: boolean; cinematicAbilities?: boolean }) => void;
-  onToggleTimer: () => void;
+  onToggleTimer?: () => void;
   onToggleMirrorDeck?: () => void;
 }
 
@@ -132,9 +132,9 @@ export function SettingsMenu({ settings, open, onOpenChange }: SettingsMenuProps
           {settings.environmentalEffects}
           {settings.showAudio && <AudioControls compact quickMute />}
 
-          <details className="bf-settings__more">
+          {(settings.onToggleTimer || settings.onToggleMirrorDeck) && <details className="bf-settings__more">
           <summary>Match options</summary>
-          <button
+          {settings.onToggleTimer && <button
             type="button"
             role="switch"
             aria-checked={settings.timerEnabled}
@@ -150,7 +150,7 @@ export function SettingsMenu({ settings, open, onOpenChange }: SettingsMenuProps
             <span className="bf-switch" data-on={settings.timerEnabled ? "true" : "false"} aria-hidden="true">
               <span className="bf-switch__knob" />
             </span>
-          </button>
+          </button>}
 
           {settings.onToggleMirrorDeck && <button
             type="button"
@@ -169,7 +169,7 @@ export function SettingsMenu({ settings, open, onOpenChange }: SettingsMenuProps
               <span className="bf-switch__knob" />
             </span>
           </button>}
-          </details>
+          </details>}
         </div>
       ) : null}
     </div>

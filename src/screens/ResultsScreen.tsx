@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { useAppStore } from "../store/useAppStore";
+import { useAppStore, type LogEntry } from "../store/useAppStore";
+import type { PlayerView } from "../engine/types";
 import { SCREEN_ART } from "../data/screenArt";
 import { locationArtworkUrl } from "../data/artwork";
 import { getLocationDefinition } from "../data/index";
@@ -20,6 +21,20 @@ export function ResultsScreen() {
   const revealMs = useAppStore((s) => s.resultRevealMs);
   const rematch = useAppStore((s) => s.rematch);
   const goTo = useAppStore((s) => s.goTo);
+  return <MatchResults view={view} log={log} matchSeed={matchSeed} error={error} revealMs={revealMs} actions={<>
+    <button type="button" className="te-action te-action--primary" data-testid="rematch" onClick={() => rematch(true)}>Rematch</button>
+    <button type="button" className="te-action te-action--quiet" data-testid="results-edit-deck" onClick={() => goTo("deck")}>Edit Deck</button>
+  </>} />;
+}
+
+export function MatchResults({ view, log, matchSeed = null, error, revealMs, actions }: {
+  view: PlayerView | null;
+  log: LogEntry[];
+  matchSeed?: number | null;
+  error?: string | null;
+  revealMs: number;
+  actions: React.ReactNode;
+}) {
   const result = view?.result;
   if (!view || !result) return <section className="te-screen"><h1>No finished match</h1></section>;
   const side = view.side;
@@ -42,8 +57,7 @@ export function ResultsScreen() {
             <span><FactionEmblem side="SHADOW" /> Shadow {result.claimed.SHADOW}</span>
           </div>
           <div className="te-actions te-result-actions">
-            <button type="button" className="te-action te-action--primary" data-testid="rematch" onClick={() => rematch(true)}>Rematch</button>
-            <button type="button" className="te-action te-action--quiet" data-testid="results-edit-deck" onClick={() => goTo("deck")}>Edit Deck</button>
+            {actions}
           </div>
         </div>
       </section>

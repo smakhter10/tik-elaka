@@ -287,10 +287,11 @@ export interface ResultLane {
 
 export interface Result {
   winner: Side | "DRAW";
-  reason: "LANES" | "CONCESSION";
+  reason: "LANES" | "CONCESSION" | "TIMEOUT";
   lanes: ResultLane[];
   claimed: Record<Side, number>;
   concededBy?: Side;
+  timedOutSide?: Side;
 }
 
 export interface MatchConfig {
@@ -389,6 +390,7 @@ export type GameEventType =
   | "LOCATION_TRIGGERED"
   | "SCORE_UPDATED"
   | "TURN_ENDED"
+  | "ONLINE_PLAYBACK"
   | "MATCH_FINISHED"
   | "PLAN_CHANGED"
   | "INVALID_ACTION";

@@ -163,6 +163,7 @@
 
 /* Collection and deck composition. */
 .te-collection__layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(265px, 310px); gap: clamp(.85rem, 2vw, 1.5rem); align-items: start; }
+.te-collection__layout[data-gallery-only="true"] { grid-template-columns: minmax(0,1fr); }
 .te-gallery, .te-deck-editor, .te-deck-editor__body, .te-filter-panel { display: grid; gap: .8rem; }
 .te-filters { display: grid; gap: .5rem; grid-template-columns: 1.45fr .85fr 1.1fr .78fr; }
 .te-filters label, .te-field { display: grid; gap: .3rem; min-width: 0; color: var(--ui-muted); font-size: .81rem; }

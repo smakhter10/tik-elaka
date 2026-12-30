@@ -5,6 +5,9 @@ interface TurnControlsProps {
   editable: boolean;
   /** Human has locked a plan that is waiting to resolve. */
   waiting: boolean;
+  waitingLabel?: string | null;
+  canSkipResolution?: boolean;
+  onSync?: () => void;
   isResolve: boolean;
   queueLength: number;
   onLockPlan: () => void;
@@ -21,6 +24,9 @@ interface TurnControlsProps {
 export function TurnControls({
   editable,
   waiting,
+  waitingLabel,
+  canSkipResolution = true,
+  onSync,
   isResolve,
   queueLength,
   onLockPlan,
@@ -75,7 +81,7 @@ export function TurnControls({
   if (isResolve) {
     return (
       <div className="bf-controls" data-mode="resolve">
-        <button
+        {canSkipResolution ? <button
           type="button"
           className="bf-lock bf-lock--resolve"
           data-testid="skip-resolution"
@@ -83,7 +89,9 @@ export function TurnControls({
         >
           <FastForward className="bf-lock__icon" aria-hidden="true" focusable="false" />
           <span className="bf-lock__main">Skip Resolution</span>
-        </button>
+        </button> : <div className="bf-lock bf-lock--waiting" role="status">
+          <span className="bf-lock__main">Resolving Combat</span>
+        </div>}
         <div className="bf-controls__secondary">
           <button
             type="button"
@@ -105,10 +113,11 @@ export function TurnControls({
       <div className="bf-controls" data-mode="waiting">
         <div className="bf-lock bf-lock--waiting" role="status" aria-live="polite">
           <Lock className="bf-lock__icon" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">Plan Locked</span>
-          <span className="bf-lock__sub">Waiting…</span>
+          <span className="bf-lock__main">{waitingLabel ?? "Plan Locked"}</span>
+          {!waitingLabel && <span className="bf-lock__sub">Waiting…</span>}
         </div>
         <div className="bf-controls__secondary">
+          {onSync && <button type="button" className="bf-mini-btn" onClick={onSync}>Sync Battle</button>}
           <button
             type="button"
             className="bf-mini-btn bf-mini-btn--danger"

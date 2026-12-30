@@ -30,7 +30,9 @@ import { conclusionStages, presentConclusion, type MatchConclusion } from "./mat
 import type { CombatLogContext } from "./combatLogContext";
 import type { AudioPreferences, Decks, PlaybackSpeed, Preferences } from "../services/preferences";
 
-export type Screen = "home" | "setup" | "deck" | "loading" | "battle" | "howto" | "results" | "settings";
+export type Screen =
+  | "home" | "setup" | "deck" | "loading" | "battle" | "howto" | "results" | "settings"
+  | "auth" | "authCallback" | "onboarding" | "account" | "online" | "collection" | "history";
 
 export interface LogEntry extends CombatLogContext {
   id: number;

@@ -1,13 +1,14 @@
 {
   "name": "tin-elaka",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0-alpha",
   "description": "Tin Elaka: Season One — The Awakening. Browser-first deterministic card battle prototype.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:qa": "tsc --noEmit && vite build --mode qa",
+    "build:edge": "node scripts/buildEdgeCore.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -21,6 +22,7 @@
   "dependencies": {
     "@fontsource/bangers": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.94.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

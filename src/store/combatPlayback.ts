@@ -29,6 +29,16 @@ export interface CombatFrame {
   controlChanges?: LaneIndex[];
 }
 
+export function frameDelay(frame: CombatFrame | null | undefined, speed: PlaybackSpeed, reduced: boolean, cinematic: boolean): number {
+  const factor = SPEED_FACTOR[speed];
+  if (!factor) return 0;
+  const compact = { pools: 320, strike: 0, impact: 280, destruction: 160, scores: 260 };
+  const duration = reduced
+    ? (frame?.basic ? compact[frame.basic.stage] : Math.min(frame?.duration ?? 30, 140))
+    : (cinematic ? frame?.cinematicDuration : undefined) ?? frame?.duration ?? 30;
+  return duration / factor;
+}
+
 function presentationKind(event: GameEvent): string {
   switch (event.type) {
     case "CARD_DEPLOYED": return "Deployment";

@@ -25,6 +25,9 @@ export function outcomeTitle(result: Result, side: Side): "Victory" | "Defeat" |
 }
 
 export function outcomeSummary(result: Result, side: Side): string {
+  if (result.reason === "TIMEOUT") {
+    return result.timedOutSide === side ? "You forfeited after missing consecutive turns." : "Your opponent forfeited after missing consecutive turns.";
+  }
   if (result.reason === "CONCESSION") {
     return result.concededBy === side ? "You conceded the match." : "Your opponent conceded the match.";
   }

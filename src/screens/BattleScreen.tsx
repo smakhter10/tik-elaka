@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useAppStore } from "../store/useAppStore";
+import { useAppStore, type AppState } from "../store/useAppStore";
 import { otherSide } from "../engine/helpers";
+import type { PublicPlayerIdentity } from "../multiplayer/protocol";
 import type { Side } from "../engine/types";
 import { getLaneLegality, type PlanEntry } from "../engine/planning";
 import { SIDE_LABEL } from "../utils/describe";
@@ -27,38 +28,43 @@ const NOTICE_EVENT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 
-export function BattleScreen() {
+export type OnlineBattlePresentation = Pick<AppState,
+  "view" | "ownPlan" | "log" | "frame" | "conclusion" | "skipConclusion" | "matchSeed" | "recentIds" | "selectedCardId" | "inspector" | "errorMessage" | "timerDeadline" | "timerRemainingMs" | "confirmConcede" | "selectCard" | "queuePlay" | "removePlay" | "reorderPlan" | "clearPlan" | "lockPlan" | "passTurn" | "concede" | "setConfirmConcede" | "skipResolution" | "inspect" | "dismissError"
+> & { identities: Partial<Record<Side, PublicPlayerIdentity>>; statusMessage: string | null;
+  connectionNote?: string | null; sync: () => void; retry?: () => void };
+
+export function BattleScreen({ online }: { online?: OnlineBattlePresentation } = {}) {
   const prefs = useAppStore((s) => s.prefs);
   const reduced = prefs.reducedMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const view = useAppStore((s) => s.view);
-  const ownPlan = useAppStore((s) => s.ownPlan);
-  const log = useAppStore((s) => s.log);
-  const frame = useAppStore((s) => s.frame);
-  const conclusion = useAppStore((s) => s.conclusion);
-  const skipConclusion = useAppStore((s) => s.skipConclusion);
+  const view = useAppStore((s) => online ? online.view : s.view);
+  const ownPlan = useAppStore((s) => online ? online.ownPlan : s.ownPlan);
+  const log = useAppStore((s) => online ? online.log : s.log);
+  const frame = useAppStore((s) => online ? online.frame : s.frame);
+  const conclusion = useAppStore((s) => online ? online.conclusion : s.conclusion);
+  const skipConclusion = useAppStore((s) => online ? online.skipConclusion : s.skipConclusion);
   const battlefield = useRef<HTMLDivElement>(null);
-  const matchSeed = useAppStore((s) => s.matchSeed);
-  const recentIds = useAppStore((s) => s.recentIds);
-  const selectedCardId = useAppStore((s) => s.selectedCardId);
-  const inspector = useAppStore((s) => s.inspector);
-  const errorMessage = useAppStore((s) => s.errorMessage);
-  const timerDeadline = useAppStore((s) => s.timerDeadline);
-  const timerRemainingMs = useAppStore((s) => s.timerRemainingMs);
-  const confirmConcede = useAppStore((s) => s.confirmConcede);
+  const matchSeed = useAppStore((s) => online ? online.matchSeed : s.matchSeed);
+  const recentIds = useAppStore((s) => online ? online.recentIds : s.recentIds);
+  const selectedCardId = useAppStore((s) => online ? online.selectedCardId : s.selectedCardId);
+  const inspector = useAppStore((s) => online ? online.inspector : s.inspector);
+  const errorMessage = useAppStore((s) => online ? online.errorMessage : s.errorMessage);
+  const timerDeadline = useAppStore((s) => online ? online.timerDeadline : s.timerDeadline);
+  const timerRemainingMs = useAppStore((s) => online ? online.timerRemainingMs : s.timerRemainingMs);
+  const confirmConcede = useAppStore((s) => online ? online.confirmConcede : s.confirmConcede);
 
-  const selectCard = useAppStore((s) => s.selectCard);
-  const queuePlay = useAppStore((s) => s.queuePlay);
-  const removePlay = useAppStore((s) => s.removePlay);
-  const reorderPlan = useAppStore((s) => s.reorderPlan);
-  const clearPlan = useAppStore((s) => s.clearPlan);
-  const lockPlan = useAppStore((s) => s.lockPlan);
-  const passTurn = useAppStore((s) => s.passTurn);
-  const concede = useAppStore((s) => s.concede);
-  const setConfirmConcede = useAppStore((s) => s.setConfirmConcede);
-  const skipResolution = useAppStore((s) => s.skipResolution);
+  const selectCard = useAppStore((s) => online ? online.selectCard : s.selectCard);
+  const queuePlay = useAppStore((s) => online ? online.queuePlay : s.queuePlay);
+  const removePlay = useAppStore((s) => online ? online.removePlay : s.removePlay);
+  const reorderPlan = useAppStore((s) => online ? online.reorderPlan : s.reorderPlan);
+  const clearPlan = useAppStore((s) => online ? online.clearPlan : s.clearPlan);
+  const lockPlan = useAppStore((s) => online ? online.lockPlan : s.lockPlan);
+  const passTurn = useAppStore((s) => online ? online.passTurn : s.passTurn);
+  const concede = useAppStore((s) => online ? online.concede : s.concede);
+  const setConfirmConcede = useAppStore((s) => online ? online.setConfirmConcede : s.setConfirmConcede);
+  const skipResolution = useAppStore((s) => online ? online.skipResolution : s.skipResolution);
   const tickTimer = useAppStore((s) => s.tickTimer);
-  const inspect = useAppStore((s) => s.inspect);
-  const dismissError = useAppStore((s) => s.dismissError);
+  const inspect = useAppStore((s) => online ? online.inspect : s.inspect);
+  const dismissError = useAppStore((s) => online ? online.dismissError : s.dismissError);
   const goTo = useAppStore((s) => s.goTo);
   const setTimerEnabled = useAppStore((s) => s.setTimerEnabled);
   const setMirrorDeck = useAppStore((s) => s.setMirrorDeck);
@@ -80,19 +86,20 @@ export function BattleScreen() {
   }, [conclusion]);
 
   // UI-only planning timer: runs only while the human is planning, never during resolution.
+  const isOnline = !!online;
   useEffect(() => {
-    if (timerDeadline === null) return;
+    if (isOnline || timerDeadline === null) return;
     tickTimer();
     const id = window.setInterval(() => tickTimer(), 250);
     return () => window.clearInterval(id);
-  }, [timerDeadline, tickTimer]);
+  }, [timerDeadline, tickTimer, isOnline]);
 
   useEffect(() => {
     if (reduced || prefs.playbackSpeed === "instant") return;
     for (const effect of Object.values(VFX_EFFECTS)) void preloadImage(effect.sheetUrl);
   }, [prefs.playbackSpeed, reduced]);
 
-  const humanSide: Side = prefs.faction;
+  const humanSide: Side = online?.view?.side ?? prefs.faction;
   const botSide = otherSide(humanSide);
   const recentSet = useMemo(() => new Set(recentIds), [recentIds]);
 
@@ -108,10 +115,10 @@ export function BattleScreen() {
       showAudio: true,
       environmentalEffects: <EnvironmentalEffectsControl compact />,
       onPresentationChange: setPresentation,
-      onToggleTimer: () => setTimerEnabled(!prefs.timerEnabled),
-      onToggleMirrorDeck: view?.rules ? undefined : () => setMirrorDeck(!prefs.mirrorDeck),
+      onToggleTimer: isOnline ? undefined : () => setTimerEnabled(!prefs.timerEnabled),
+      onToggleMirrorDeck: isOnline || view?.rules ? undefined : () => setMirrorDeck(!prefs.mirrorDeck),
     }),
-    [prefs, setTimerEnabled, setMirrorDeck, setPlaybackSpeed, setPresentation, view?.rules],
+    [isOnline, prefs, setTimerEnabled, setMirrorDeck, setPlaybackSpeed, setPresentation, view?.rules],
   );
 
   const plan = useMemo<PlanEntry[]>(
@@ -165,6 +172,10 @@ export function BattleScreen() {
         onOpenLog={prefs.showCombatLog === false ? undefined : () => setLogMatch(matchSeed)}
         view={view}
         humanSide={humanSide}
+        identities={online?.identities}
+        onlineStatus={online?.statusMessage}
+        canSkipResolution={online ? !!frame && prefs.playbackSpeed !== "instant" : undefined}
+        onSync={online?.sync}
         plan={plan}
         selectedCardId={selectedCardId}
         recentIds={recentSet}
@@ -192,6 +203,12 @@ export function BattleScreen() {
 
       </CombatPresentation.Provider>
 
+      {online?.retry && !conclusion && <div className="te-online-notice" role="status">
+        <span>{online.statusMessage ?? "Connection interrupted"}</span>
+        <button type="button" className="te-action" onClick={online.retry}>Retry Connection</button>
+      </div>}
+      {online?.connectionNote && !online.retry && !conclusion &&
+        <div className="te-online-notice te-online-notice--compact" role="status">{online.connectionNote}</div>}
       {conclusion && view.result && <BattleConclusion result={view.result} presentation={conclusion}
         side={humanSide} onSkip={skipConclusion} />}
 
@@ -230,7 +247,7 @@ export function BattleScreen() {
           faction={humanSide}
         >
           <p>
-            Conceding ends the match immediately and awards the win to {SIDE_LABEL[botSide]}. This
+            Conceding ends the match immediately and awards the win to {online?.identities[botSide]?.displayName ?? SIDE_LABEL[botSide]}. This
             cannot be undone.
           </p>
           <div className="te-modal__actions">

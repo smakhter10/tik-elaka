@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ListOrdered, X } from "lucide-react";
 import type { LaneIndex, PlayerView, Side } from "../../engine/types";
+import type { PublicPlayerIdentity } from "../../multiplayer/protocol";
 import { otherSide } from "../../engine/helpers";
 import { cardDataForDefinitionId } from "./battlefieldData";
 import {
@@ -33,6 +34,10 @@ import "./battlefield.css";
 export interface BattlefieldProps {
   view: PlayerView;
   humanSide: Side;
+  identities?: Partial<Record<Side, PublicPlayerIdentity>>;
+  onlineStatus?: string | null;
+  canSkipResolution?: boolean;
+  onSync?: () => void;
   /** The human's own queued/committed plays (never the opponent's). */
   plan: PlanEntry[];
   selectedCardId: string | null;
@@ -72,6 +77,10 @@ const EMPTY_RECENT: ReadonlySet<string> = new Set();
 export function Battlefield({
   view,
   humanSide,
+  identities,
+  onlineStatus,
+  canSkipResolution,
+  onSync,
   plan,
   selectedCardId,
   recentIds = EMPTY_RECENT,
@@ -198,7 +207,7 @@ export function Battlefield({
       );
     }
   } else if (waiting) {
-    prompt = <>Plan locked — waiting for resolution…</>;
+    prompt = <>{onlineStatus ?? "Plan locked — waiting for resolution…"}</>;
   } else if (isResolve) {
     prompt = (
       <>
@@ -230,6 +239,7 @@ export function Battlefield({
         view={view}
         humanSide={humanSide}
         botSide={botSide}
+        identities={identities}
         timerSeconds={timerSeconds}
         settings={settings}
         settingsOpen={settingsOpen}
@@ -349,6 +359,9 @@ export function Battlefield({
 
           <div className="bf-dock__controls">
             <TurnControls
+              waitingLabel={onlineStatus}
+              canSkipResolution={canSkipResolution}
+              onSync={onSync}
               editable={editable}
               waiting={waiting}
               isResolve={isResolve}

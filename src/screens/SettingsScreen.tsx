@@ -1,10 +1,13 @@
+import { Loader2, LogOut, UserRound } from "lucide-react";
 import { AudioControls } from "../components/AudioControls";
 import { EnvironmentalEffectsControl } from "../components/ambient/EnvironmentalEffectsControl";
 import { useAppStore } from "../store/useAppStore";
+import { useAuthStore } from "../store/useAuthStore";
 import { DEFAULT_AUDIO, type PlaybackSpeed } from "../services/preferences";
 import { practiceRules } from "../services/practiceRules";
 
 export function SettingsScreen() {
+  const goTo = useAppStore((s) => s.goTo);
   const prefs = useAppStore((s) => s.prefs);
   const timer = useAppStore((s) => s.setTimerEnabled);
   const mirror = useAppStore((s) => s.setMirrorDeck);
@@ -12,11 +15,50 @@ export function SettingsScreen() {
   const presentation = useAppStore((s) => s.setPresentation);
   const setAudio = useAppStore((s) => s.setAudio);
   const setEnvironment = useAppStore((s) => s.setEnvironmentalEffects);
+  const initialized = useAuthStore((s) => s.initialized);
+  const configured = useAuthStore((s) => s.configured);
+  const user = useAuthStore((s) => s.user);
+  const profile = useAuthStore((s) => s.profile);
+  const signingOut = useAuthStore((s) => s.signingOut);
+  const signOut = useAuthStore((s) => s.signOut);
   const v3 = practiceRules() === "V3";
+  const showAccount = initialized && configured;
 
   return (
     <section className="te-screen te-settings-screen">
       <div className="te-page-heading"><h1 tabIndex={-1}>Settings</h1></div>
+      {showAccount && (
+        <section className="te-settings-list" aria-labelledby="settings-account">
+          <h2 id="settings-account">Account</h2>
+          <div className="te-settings-row">
+            <span>
+              <strong>{user ? (profile?.displayName ?? "Player Account") : "Guest"}</strong>
+              <small>
+                {user
+                  ? (profile ? `@${profile.username} · Signed in with Google` : "Signed in with Google")
+                  : "Playing as a guest on this device. Sign in to sync cloud decks and keep your online record."}
+              </small>
+            </span>
+            <span className="te-settings-row__actions">
+              {user ? (
+                <>
+                  <button type="button" className="te-action te-action--quiet" onClick={() => goTo(profile && !profile.onboardingCompleted ? "onboarding" : "account")}>
+                    <UserRound aria-hidden="true" /> Manage Account
+                  </button>
+                  <button type="button" className="te-action te-action--quiet" disabled={signingOut} onClick={() => {
+                    void signOut().then(() => goTo("home"));
+                  }}>
+                    {signingOut ? <Loader2 className="te-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
+                    {signingOut ? "Signing out…" : "Sign out"}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="te-action" onClick={() => goTo("auth")}>Sign in</button>
+              )}
+            </span>
+          </div>
+        </section>
+      )}
       <section className="te-settings-list" aria-labelledby="settings-match">
         <h2 id="settings-match">Match</h2>
         <label className="te-settings-row"><span><strong>Combat playback</strong><small>Speed of turn resolution animations</small></span>

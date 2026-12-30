@@ -8,6 +8,7 @@ dist/
 dist-qa/
 dist-ssr/
 build/
+/supabase/functions/_shared/serverCore.js
 *.local
 .vercel/
 *.tsbuildinfo
@@ -54,6 +55,10 @@ pnpm-debug.log*
 .npmrc.local
 credentials.json
 service-account*.json
+
+# Supabase local CLI state
+supabase/.temp/
+supabase/.branches/
 
 # Local caches
 .cache/

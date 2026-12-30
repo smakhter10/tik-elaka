@@ -1,6 +1,8 @@
 import { CardBack } from "../cards";
 import { FACTION_TITLE, SIDE_LABEL } from "../../utils/describe";
 import type { PlayerView, Side } from "../../engine/types";
+import type { PublicPlayerIdentity } from "../../multiplayer/protocol";
+import { avatarArtworkUrl } from "../../services/account";
 import { FactionEmblem } from "./FactionEmblem";
 import { PHASE_LABEL } from "./battlefieldData";
 import { SettingsMenu, type BattlefieldSettings } from "./SettingsMenu";
@@ -11,6 +13,7 @@ interface MatchHUDProps {
   view: PlayerView;
   humanSide: Side;
   botSide: Side;
+  identities?: Partial<Record<Side, PublicPlayerIdentity>>;
   timerSeconds: number | null;
   settings: BattlefieldSettings | null;
   settingsOpen: boolean;
@@ -28,6 +31,7 @@ export function MatchHUD({
   view,
   humanSide,
   botSide,
+  identities,
   timerSeconds,
   settings,
   settingsOpen,
@@ -37,6 +41,10 @@ export function MatchHUD({
   const draw = frame?.events.find((event) => event.type === "CARD_DRAWN" && event.actor === botSide);
   const opponentHand = view.handCount[botSide];
   const miniBacks = Math.min(opponentHand, MAX_MINI_BACKS);
+  const human = identities?.[humanSide];
+  const opponent = identities?.[botSide];
+  const humanAvatar = avatarArtworkUrl(human?.avatarAssetId, humanSide);
+  const opponentAvatar = avatarArtworkUrl(opponent?.avatarAssetId, botSide);
 
   const botPlanLabel =
     view.pendingCount[botSide] > 0
@@ -48,9 +56,10 @@ export function MatchHUD({
   return (
     <header className="bf-hud" aria-label="Match status">
       <div className="bf-hud__side bf-hud__side--player" data-side={humanSide}>
+        {humanAvatar && <img className="bf-hud__avatar" src={humanAvatar} alt="" />}
         <FactionEmblem side={humanSide} className="bf-hud__emblem" />
         <span className="bf-hud__identity">
-          <span className="bf-hud__name">{SIDE_LABEL[humanSide]}</span>
+          <span className="bf-hud__name" title={human && `@${human.username}`}>{human ? `@${human.username}` : SIDE_LABEL[humanSide]}</span>
           <span className="bf-hud__tag">
             You · {FACTION_TITLE[humanSide]}
           </span>
@@ -93,7 +102,7 @@ export function MatchHUD({
           <span
             className="bf-hud__timer"
             data-testid="timer"
-            data-low={timerSeconds <= 5 ? "true" : "false"}
+            data-low={timerSeconds <= (identities ? 10 : 5) ? "true" : "false"}
             role="timer"
             aria-label={`Planning time remaining: ${timerSeconds} seconds`}
           >
@@ -126,12 +135,13 @@ export function MatchHUD({
           </span>
         </span>
         <span className="bf-hud__identity">
-          <span className="bf-hud__name">{SIDE_LABEL[botSide]}</span>
+          <span className="bf-hud__name" title={opponent && `@${opponent.username}`}>{opponent ? `@${opponent.username}` : SIDE_LABEL[botSide]}</span>
           <span className="bf-hud__tag" data-testid="opponent-status">
             <span className="bf-hud__tag-prefix">Opponent · </span>Plan: {botPlanLabel}
           </span>
         </span>
         <FactionEmblem side={botSide} className="bf-hud__emblem" />
+        {opponentAvatar && <img className="bf-hud__avatar" src={opponentAvatar} alt="" />}
       </div>
 
       {settings ? (

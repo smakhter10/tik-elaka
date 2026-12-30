@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
 import { FactionEmblem } from "../components/battlefield/FactionEmblem";
@@ -21,11 +21,16 @@ export function SetupScreen({ showDeckChoice = false, onManageDecks }: {
   const setFaction = useAppStore((s) => s.setFaction);
   const startMatch = useAppStore((s) => s.startMatch);
   const error = useAppStore((s) => s.errorMessage);
-  const { decks, selected, select } = useDeckLibrary();
+  const { decks, cloudDecks, selected, select } = useDeckLibrary();
   const rules = practiceRules();
-  const starter = starterDeck(side, rules);
-  const deck = decks.find((item) => item.id === selected[side]) ?? starter;
-  const otherDecks = [starter, ...decks].filter((item) => item.id !== deck.id);
+  const starter = useMemo(() => starterDeck(side, rules), [side, rules]);
+  // Cloud decks belong to one faction, so only offer those matching the chosen side.
+  const candidates = useMemo(
+    () => [starter, ...decks, ...cloudDecks.filter((deck) => !deck.faction || deck.faction === side)],
+    [starter, decks, cloudDecks, side],
+  );
+  const deck = candidates.find((item) => item.id === selected[side]) ?? starter;
+  const otherDecks = candidates.filter((item) => item.id !== deck.id);
   const problem = deckProblem(deck.cards, side, rules);
 
   return (
@@ -56,7 +61,7 @@ export function SetupScreen({ showDeckChoice = false, onManageDecks }: {
             <legend>Switch deck</legend>
             {otherDecks.map((item) => (
               <button type="button" key={item.id} className="te-action"
-                onClick={() => select(side, item.id)}>{item.name}</button>
+                onClick={() => select(side, item.id)}>{item.name}{item.cloud ? " · Cloud" : ""}</button>
             ))}
           </fieldset>}
         </div>

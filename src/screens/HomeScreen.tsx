@@ -1,12 +1,36 @@
-import { BookOpen, Layers, Settings2 } from "lucide-react";
+import { BookOpen, History, Layers, Settings2, Swords, DoorOpen, LibraryBig } from "lucide-react";
+import { useEffect, useState } from "react";
+import { version } from "../../package.json";
 import "./cinematicMenu.css";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
+import { AccountEntry } from "../components/AccountEntry";
 import { SCREEN_ART } from "../data/screenArt";
 import { useAppStore } from "../store/useAppStore";
+import { getSupabaseClient, isOnlineTransportReady } from "../services/supabase";
+import { useAuthStore } from "../store/useAuthStore";
+import { setOnlineRoute } from "../multiplayer/onlineRoute";
 
 export function HomeScreen() {
   const goTo = useAppStore((s) => s.goTo);
   const hasActiveMatch = useAppStore((s) => s.hasActiveMatch);
+  const playerId = useAuthStore((s) => s.profile?.onboardingCompleted && s.user?.id ? s.user.id : null);
+  const [activePlayer, setActivePlayer] = useState<string | null>(null);
+  const online = isOnlineTransportReady();
+  const resumeOnline = !!playerId && activePlayer === playerId;
+  useEffect(() => {
+    if (!online || !playerId) return;
+    let mounted = true;
+    void getSupabaseClient().then(async (client) => {
+      if (!client) return;
+      const { data, error } = await client.rpc("get_my_online_activity");
+      if (mounted && !error) setActivePlayer(data === true ? playerId : null);
+    }).catch(() => { /* Online entry can still reconcile from the lobby. */ });
+    return () => { mounted = false; };
+  }, [online, playerId]);
+  function openOnline(mode: "quick" | "room") {
+    setOnlineRoute(true, "", mode);
+    goTo("online");
+  }
   return (
     <main className="te-menu te-menu--cinematic">
       <picture className="te-scene-art" aria-hidden="true">
@@ -14,18 +38,32 @@ export function HomeScreen() {
         <img src={SCREEN_ART.desktop} alt="" fetchPriority="high" />
       </picture>
       <AmbientEffects preset="menu" />
+      <div className="te-menu__account">
+        <AccountEntry variant="menu" />
+      </div>
       <div className="te-menu__content">
         <h1 className="te-menu__mark" aria-label="Tin Elaka">
           <img src={SCREEN_ART.season} alt="Tin Elaka — Season One: The Awakening" fetchPriority="high" />
         </h1>
-        <button type="button" className="te-title-play" data-testid="play"
+        {resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("room")}>Resume Match</button>}
+        <button type="button" className={resumeOnline ? "te-action te-action--quiet" : "te-title-play"} data-testid="play"
           onClick={() => goTo(hasActiveMatch ? "battle" : "setup")}>
-          {hasActiveMatch ? "Resume Match" : "Play"}
+          {hasActiveMatch ? (resumeOnline ? "Resume AI Match" : "Resume Match") : online ? "Play vs AI" : "Play"}
         </button>
+        {online && <nav className="te-menu__online" aria-label="Multiplayer">
+          <button type="button" className="te-action" onClick={() => openOnline("quick")}><Swords aria-hidden="true" /> Quick Match</button>
+          <button type="button" className="te-action" onClick={() => openOnline("room")}><DoorOpen aria-hidden="true" /> Private Battle</button>
+        </nav>}
         <nav className="te-menu__links" aria-label="Main menu">
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("deck")} data-testid="open-deck-builder">
             <Layers aria-hidden="true" /> Deck Builder
           </button>
+          <button type="button" className="te-action te-action--quiet" onClick={() => goTo("collection")}>
+            <LibraryBig aria-hidden="true" /> Card Collection
+          </button>
+          {playerId && <button type="button" className="te-action te-action--quiet" onClick={() => goTo("history")}>
+            <History aria-hidden="true" /> Match History
+          </button>}
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("howto")}>
             <BookOpen aria-hidden="true" /> How to Play
           </button>
@@ -34,6 +72,7 @@ export function HomeScreen() {
           </button>
         </nav>
       </div>
+      <small className="te-menu__release">v{version}</small>
     </main>
   );
 }

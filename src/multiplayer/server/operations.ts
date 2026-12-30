@@ -9,6 +9,7 @@
 import type { MatchState, PlannedPlay, Side } from "../../engine/types";
 import { makeConcessionResult } from "../../engine/scoring";
 import type { CombatFrame } from "../../store/combatPlayback";
+import { fallbackSeat, lockFallbackPlan } from "./quickMatchOpponent";
 import {
   SUPPORTED_ONLINE_CONTENT_VERSION,
   SUPPORTED_ONLINE_RULES_VERSION,
@@ -167,7 +168,7 @@ function projectState(
   serverTimeIso: string,
 ): PlayerVisibleMatchState {
   const seats = snapshot.seats.map(stripDeckSnapshot);
-  return buildPlayerVisibleMatchState({
+  const projected = buildPlayerVisibleMatchState({
     match: snapshot.match,
     viewerId,
     seats,
@@ -181,6 +182,10 @@ function projectState(
         : null,
     planningSubmissions: currentPlanningSubmissions(snapshot),
   });
+  if (projected.opponent && fallbackSeat(snapshot)?.playerId === projected.opponent.userId) {
+    delete projected.opponent.lastSeenAt;
+  }
+  return projected;
 }
 
 function versionCompatible(snapshot: ServerMatchSnapshot): boolean {
@@ -763,7 +768,8 @@ async function handleSubmitTurn(
       !resolved &&
       snapshot.match.status === "PLANNING" &&
       snapshot.match.currentTurn === decision.submission.turnNumber &&
-      bothTurnSubmissionsLocked(snapshot.submissions, decision.submission.turnNumber)
+      (bothTurnSubmissionsLocked(snapshot.submissions, decision.submission.turnNumber)
+        || await lockFallbackPlan(store, snapshot, nowIso))
     ) {
       const attempt = await attemptResolution(
         store,
@@ -826,7 +832,7 @@ async function handleSubmitTurn(
 
   let resolved = false;
   let stateRevision = locked.stateRevision;
-  if (locked.bothLocked) {
+  if (locked.bothLocked || await lockFallbackPlan(store, snapshot, nowIso)) {
     const attempt = await attemptResolution(
       store,
       matchId,
@@ -974,6 +980,12 @@ async function handlePresentationAck(
     return failure("VERSION_MISMATCH", "Match rules/content version is not supported by this server");
   }
   const planningDeadline = planningDeadlineFrom(nowMs, settings.planningSeconds);
+  const opponent = fallbackSeat(snapshot);
+  if (opponent && snapshot.match.status === "PRESENTATION" && revision === snapshot.match.stateRevision
+      && opponent.acknowledgedRevision < revision) {
+    await store.ackPresentation({ matchId, playerId: opponent.playerId, revision,
+      commandId: createCommandId(), planningDeadline, nowIso });
+  }
   const acked = await store.ackPresentation({
     matchId,
     playerId: userId,

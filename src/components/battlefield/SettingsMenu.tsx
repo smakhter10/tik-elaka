@@ -163,7 +163,7 @@ export function SettingsMenu({ settings, open, onOpenChange }: SettingsMenuProps
             <Copy className="bf-settings__row-icon" aria-hidden="true" focusable="false" />
             <span className="bf-settings__row-text">
               <span className="bf-settings__row-title">Mirror opponent deck</span>
-              <span className="bf-settings__row-sub">Uses your deck for the bot next match</span>
+              <span className="bf-settings__row-sub">Uses your deck for your next practice opponent</span>
             </span>
             <span className="bf-switch" data-on={settings.mirrorDeck ? "true" : "false"} aria-hidden="true">
               <span className="bf-switch__knob" />

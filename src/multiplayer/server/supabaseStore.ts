@@ -7,6 +7,7 @@
  */
 import type { MatchState, PlannedPlay, Result } from "../../engine/types";
 import { matchChannelTopic } from "../helpers";
+import { isQuickMatchOpponent } from "./quickMatchOpponent";
 import {
   DEFAULT_ONLINE_SETTINGS,
   type AckPresentationStoreInput,
@@ -221,7 +222,7 @@ export function createSupabaseMatchStore(
     async authenticate(accessToken: string): Promise<PlayerId | null> {
       if (typeof accessToken !== "string" || accessToken.length === 0) return null;
       const { data, error } = await client.auth.getUser(accessToken);
-      if (error || !data?.user?.id) return null;
+      if (error || !data?.user?.id || isQuickMatchOpponent(String(data.user.id))) return null;
       return String(data.user.id);
     },
 

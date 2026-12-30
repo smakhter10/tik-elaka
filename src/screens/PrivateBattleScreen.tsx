@@ -27,18 +27,18 @@ export function PrivateBattleScreen() {
   const goTo = useAppStore((state) => state.goTo);
   const { initialized, user, profile, profileLoading } = useAuthStore();
   const leave = () => { setOnlineRoute(false); goTo("home"); };
-  if (!isOnlineTransportReady()) return <OnlineShell><h1>Private Battles</h1><p>Online play is unavailable.</p><button type="button" className="te-action" onClick={leave}>Main Menu</button></OnlineShell>;
+  const modeLabel = new URLSearchParams(window.location.search).has("matchmaking") ? "Quick Match" : "Private Battle";
+  if (!isOnlineTransportReady()) return <OnlineShell><h1>{modeLabel}</h1><p>Online play is unavailable.</p></OnlineShell>;
   if (!initialized || (user && profileLoading && !profile)) return <OnlineShell><p role="status">Restoring your session…</p></OnlineShell>;
   if (!user || !profile?.onboardingCompleted) return (
     <OnlineShell>
-      <h1>Private Battles</h1>
-      <p>{user ? "Set up your player profile to enter a private battle." : "Sign in with Google to enter a private battle."}</p>
+      <h1>{modeLabel}</h1>
+      <p>{user ? "Set up your player profile to play online." : "Sign in with Google to play online."}</p>
       <div className="te-actions">
         <button type="button" className="te-action te-action--primary" onClick={() => {
           rememberOnlineReturn();
           goTo(user ? "onboarding" : "auth");
         }}>{user ? "Set Up Profile" : "Sign In"}</button>
-        <button type="button" className="te-action te-action--quiet" onClick={leave}>Main Menu</button>
       </div>
     </OnlineShell>
   );
@@ -217,7 +217,7 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
         onClick={() => void request({ action: "create" }, true)}><Swords size={18} aria-hidden="true" /> Create Room</button>
       <form onSubmit={(event) => { event.preventDefault(); void request({ action: "join", code }, true); }}>
         <label htmlFor="room-code">Room code</label>
-        <div className="te-actions">
+        <div className="te-actions te-private__join">
           <input id="room-code" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={6}
             value={code} onChange={(event) => setCode(normalizeRoomCode(event.target.value))} />
           <button type="submit" className="te-action" disabled={busy || !ROOM_CODE.test(code)}>Join Room</button>
@@ -282,7 +282,6 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
         setError(""); setRetryKey((key) => key + 1); refresh();
       }}>Retry Connection</button>
     </div>}
-    <div className="te-actions"><button type="button" className="te-action te-action--quiet" onClick={onExit}>Main Menu</button></div>
   </OnlineShell>;
 }
 

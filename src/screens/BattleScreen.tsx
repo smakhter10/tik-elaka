@@ -142,7 +142,7 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
         <div className="bf-fallback__card">
           <h1 className="bf-fallback__title">No match in progress</h1>
           <p className="bf-fallback__text">
-            Start a practice match against the Normal bot to take the battlefield.
+            Start a practice match to take the battlefield.
           </p>
           <button
             type="button"

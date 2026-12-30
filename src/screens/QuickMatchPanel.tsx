@@ -3,7 +3,6 @@ import { Search } from "lucide-react";
 import type { Side } from "../engine/types";
 import { FactionEmblem } from "../components/battlefield/FactionEmblem";
 import { queueRequest } from "../multiplayer/client";
-import { setOnlineRoute } from "../multiplayer/onlineRoute";
 import { reconnectDelay } from "../multiplayer/timing";
 import type { QueueAction, QueueEntry } from "../multiplayer/queue";
 import { STARTER_DECK_IDS } from "../multiplayer/rooms";
@@ -31,7 +30,6 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
   const receivedAt = useRef(0);
   const library = useDeckLibrary((state) => state.cloudDecks);
   const owner = useDeckLibrary((state) => state.cloudOwnerId);
-  const goTo = useAppStore((state) => state.goTo);
   const choices = [{ ...starterDeck(side, "V3"), id: STARTER_DECK_IDS[side] },
     ...(owner === accountId ? library.filter((deck) => deck.faction === side && !deckProblem(deck.cards, side, "V3")) : [])];
   const chosen = choices.find((deck) => deck.id === deckId) ?? choices[0]!;
@@ -73,11 +71,11 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
   }, [entry, found, busy, onSearching]);
   useEffect(() => {
     if (!found) return;
-    const timer = window.setTimeout(() => onMatch(found), 650);
+    const timer = window.setTimeout(() => onMatch(found), 180);
     return () => window.clearTimeout(timer);
   }, [found, onMatch]);
 
-  const connection = usePrivateBroadcast(entry && !found ? `queue:${accountId}` : null,
+  usePrivateBroadcast(entry && !found ? `queue:${accountId}` : null,
     "queue_sync", () => void request({ action: "status" }));
   const expiry = entry?.expiresAt;
   const queuedAt = entry?.queuedAt;
@@ -93,9 +91,14 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
     const timer = window.setTimeout(() => void request({ action: "renew" }), Math.max(1000, leaseLeft / 2));
     return () => { window.clearInterval(ticker); window.clearTimeout(timer); };
   }, [expiry, queuedAt, serverTime, found, request]);
+  useEffect(() => {
+    if (!queuedAt || found || error) return;
+    const poll = window.setInterval(() => { if (navigator.onLine) void request({ action: "status" }); }, 3000);
+    return () => window.clearInterval(poll);
+  }, [queuedAt, found, error, request]);
   // Recover a missed match notification and renew a live lease after a reconnect.
   useEffect(() => {
-    if (!entry || found || (!error && connection !== "disconnected")) return;
+    if (!entry || found || !error) return;
     let active = true;
     let attempt = 0;
     let timer: number;
@@ -107,20 +110,19 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
     };
     schedule();
     return () => { active = false; window.clearTimeout(timer); };
-  }, [entry, found, error, connection, request]);
+  }, [entry, found, error, request]);
 
   if (found) return <p className="te-queue-status" role="status">Opponent found. Opening battlefield…</p>;
   return <section className="te-private__selection te-queue" aria-label="Quick Match" data-faction={side}>
     <h2>Quick Match</h2>
     {error && <p className="te-error" role="alert">{error}</p>}
     {entry ? <>
-      <div className="te-queue-status" role="status">
+      <div className="te-queue-status">
         <Search className="te-queue__search" aria-hidden="true" />
-        <div><strong>{connection === "disconnected" ? "Reconnecting to matchmaking" : "Searching for an opponent"}</strong>
+        <div><strong role="status">{error ? "Reconnecting to matchmaking" : "Searching for an opponent"}</strong>
           <span>{FACTION_TITLE[entry.side]} · {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
         </div>
       </div>
-      {elapsed >= 30 && <p>You can keep searching, change factions, or play against the AI.</p>}
       <div className="te-actions">
         <button type="button" className="te-action" disabled={busy} onClick={() => void request({ action: "cancel" })}>Cancel Search</button>
         {elapsed >= 30 && <>
@@ -130,11 +132,6 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
               if (cancelled) { setSide(next); setDeckId(""); }
             });
           }}>Change Faction</button>
-          <button type="button" className="te-action te-action--quiet" disabled={busy} onClick={() => {
-            void request({ action: "cancel" }).then((cancelled) => {
-              if (cancelled) { setOnlineRoute(false); goTo("setup"); }
-            });
-          }}>Play vs AI</button>
         </>}
       </div>
     </> : <>

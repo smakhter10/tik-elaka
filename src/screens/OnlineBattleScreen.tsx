@@ -486,7 +486,9 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
 
   if (revealMs !== null && snapshot.view.result) return <div className="te-shell"><main className="te-shell__main">
     <MatchResults view={snapshot.view} log={log} revealMs={revealMs} actions={<>
-      <button type="button" className="te-action te-action--primary" onClick={onReturn}>Private Battles</button>
+      <button type="button" className="te-action te-action--primary" onClick={onReturn}>
+        {snapshot.match.matchType === "MATCHMAKING" ? "Quick Match" : "Private Battles"}
+      </button>
       <button type="button" className="te-action te-action--quiet" onClick={onExit}>Main Menu</button>
     </>} />
   </main></div>;

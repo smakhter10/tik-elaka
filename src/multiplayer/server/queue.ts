@@ -1,11 +1,13 @@
 import { createCommandId, isUuid } from "../helpers";
 import { STARTER_DECK_IDS } from "../rooms";
+import { otherSide } from "../../engine/helpers";
 import { createOnlineDeckSnapshot } from "../submission";
 import type { AuthoritativeSeatAssignment } from "../protocol";
 import type { QueueEntry } from "../queue";
 import { generateServerSeed } from "./combat";
 import { handleCreateMatch, type MatchApiHandlerResult, type MatchApiRequestInput, type MatchCreationStore } from "./operations";
 import { getBattleDeck } from "./rooms";
+import { isQuickMatchOpponent } from "./quickMatchOpponent";
 import type { MatchStore } from "./store";
 import { draftPayload, type SupabaseLikeClient } from "./supabaseStore";
 
@@ -29,7 +31,7 @@ function fail(code: string): MatchApiHandlerResult {
 
 interface Pair {
   matchId: string;
-  shadowTicket: string;
+  shadowTicket?: string;
   guardian: AuthoritativeSeatAssignment;
   shadow: AuthoritativeSeatAssignment;
 }
@@ -44,7 +46,7 @@ export async function handleQueueRequest(
   try {
     if (!input.accessToken || input.accessToken === serviceKey) return fail("UNAUTHENTICATED");
     const actor = await store.authenticate(input.accessToken);
-    if (!actor) return fail("UNAUTHENTICATED");
+    if (!actor || isQuickMatchOpponent(actor)) return fail("UNAUTHENTICATED");
     if (!input.request || typeof input.request !== "object" || Array.isArray(input.request)) return fail("INVALID_REQUEST");
     const request = input.request as Record<string, unknown>;
     if (typeof request.action !== "string" || !["join", "status", "renew", "cancel"].includes(request.action)) {
@@ -71,8 +73,21 @@ export async function handleQueueRequest(
     if (error || !data) return fail("SERVER_ERROR");
     const row: QueueRow = data;
     if (row.error) return fail(row.error);
-    const pair = row.pair;
+    let pair = row.pair;
+    if (!pair && row.entry && Date.parse(row.entry.serverTime) - Date.parse(row.entry.queuedAt) >= 12_000) {
+      const fallback = await client.rpc("quick_match_fallback", { p_actor: actor });
+      const candidate = fallback.data;
+      if (fallback.error && !["PGRST202", "42883"].includes(fallback.error.code ?? "")) return fail("SERVER_ERROR");
+      if (isUuid(candidate?.matchId) && isUuid(candidate?.opponentId) && isQuickMatchOpponent(candidate.opponentId)) {
+        const side = row.entry.side;
+        const human = { playerId: actor, deckId: row.entry.deckId };
+        const opponent = { playerId: candidate.opponentId, deckId: STARTER_DECK_IDS[otherSide(side)] };
+        pair = { matchId: candidate.matchId, guardian: side === "GUARDIAN" ? human : opponent,
+          shadow: side === "SHADOW" ? human : opponent };
+      }
+    }
     if (!pair) return success(row);
+    const pairing = pair;
     const settings = await store.getSettings();
     if (!settings.onlineEnabled || !settings.matchmakingEnabled) return fail("ONLINE_DISABLED");
     if (settings.admissionsEnabled === false) return fail("MAINTENANCE");
@@ -86,13 +101,17 @@ export async function handleQueueRequest(
       async createMatch(match) {
         const guardian = match.seats.find((seat) => seat.faction === "GUARDIAN")!;
         const shadow = match.seats.find((seat) => seat.faction === "SHADOW")!;
-        const result = await client.rpc("start_casual_match", {
-          p_match_id: pair.matchId, p_shadow_ticket: pair.shadowTicket, p_actor: actor,
+        const shared = {
+          p_match_id: pairing.matchId, p_actor: actor,
           p_rules_version: match.rulesVersion, p_content_version: match.contentVersion,
-          p_guardian_id: guardian.playerId, p_shadow_id: shadow.playerId,
           p_guardian_deck: guardian.deckSnapshot, p_shadow_deck: shadow.deckSnapshot,
           p_state: match.state, p_events: draftPayload(match.events),
-        });
+        };
+        const result = pairing.shadowTicket
+          ? await client.rpc("start_casual_match", { ...shared, p_shadow_ticket: pairing.shadowTicket,
+            p_guardian_id: guardian.playerId, p_shadow_id: shadow.playerId })
+          : await client.rpc("start_quick_match_fallback", { ...shared,
+            p_opponent: guardian.playerId === actor ? shadow.playerId : guardian.playerId });
         if (result.data?.status === "EXISTS" || result.data?.status === "CREATED") return { status: result.data.status };
         queueError = result.data?.error ?? (result.error?.code === "P9101" ? "MAINTENANCE" : "SERVER_ERROR");
         throw new Error("Queue start did not commit");

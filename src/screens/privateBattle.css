@@ -49,4 +49,13 @@
   .te-private__seats { grid-template-columns: 1fr; gap: .45rem; }
   .te-private__seat { min-height: 6.25rem; gap: .4rem; padding: .65rem; }
   .te-online-notice { top: 3.4rem; }
+  .te-private__entry { justify-items: stretch; }
+  .te-private__modes, .te-private__selection fieldset .te-actions,
+  .te-private__invite > .te-actions, .te-private__join { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .te-private__join { align-items: stretch; }
+  .te-private__invite > .te-actions, .te-private select { width: 100%; }
+  .te-private__join input { width: 100%; min-width: 0; min-block-size: 44px; }
+  .te-private :is(input, select) { font-size: max(1rem, 16px); min-height: 44px; }
+  .te-private :is(.te-private__modes, .te-private__selection fieldset, .te-private__invite, .te-private__join) .te-action { padding-inline: .45rem; }
+  .te-private__selection > .te-actions .te-action--primary { width: 100%; }
 }

@@ -1,4 +1,4 @@
-import { BookOpen, History, Layers, Settings2, Swords, DoorOpen, LibraryBig } from "lucide-react";
+import { BookOpen, History, Layers, Settings2, DoorOpen, LibraryBig } from "lucide-react";
 import { useEffect, useState } from "react";
 import { version } from "../../package.json";
 import "./cinematicMenu.css";
@@ -43,16 +43,19 @@ export function HomeScreen() {
       </div>
       <div className="te-menu__content">
         <h1 className="te-menu__mark" aria-label="Tin Elaka">
-          <img src={SCREEN_ART.season} alt="Tin Elaka — Season One: The Awakening" fetchPriority="high" />
+          <img src={SCREEN_ART.season} width={1200} height={800} alt="Tin Elaka — Season One: The Awakening" fetchPriority="high" />
         </h1>
         {resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("room")}>Resume Match</button>}
-        <button type="button" className={resumeOnline ? "te-action te-action--quiet" : "te-title-play"} data-testid="play"
+        {online && !resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("quick")}>Quick Match</button>}
+        {!online && <button type="button" className="te-title-play" data-testid="play"
           onClick={() => goTo(hasActiveMatch ? "battle" : "setup")}>
-          {hasActiveMatch ? (resumeOnline ? "Resume AI Match" : "Resume Match") : online ? "Play vs AI" : "Play"}
-        </button>
-        {online && <nav className="te-menu__online" aria-label="Multiplayer">
-          <button type="button" className="te-action" onClick={() => openOnline("quick")}><Swords aria-hidden="true" /> Quick Match</button>
+          {hasActiveMatch ? "Resume Match" : "Play"}
+        </button>}
+        {online && <nav className="te-menu__online" aria-label="Play modes">
           <button type="button" className="te-action" onClick={() => openOnline("room")}><DoorOpen aria-hidden="true" /> Private Battle</button>
+          <button type="button" className="te-action" data-testid="play" onClick={() => goTo(hasActiveMatch ? "battle" : "setup")}>
+            {hasActiveMatch ? "Resume Practice" : "Practice"}
+          </button>
         </nav>}
         <nav className="te-menu__links" aria-label="Main menu">
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("deck")} data-testid="open-deck-builder">

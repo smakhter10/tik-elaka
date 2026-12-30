@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Link2, Swords } from "lucide-react";
 import { Header } from "../components/Header";
+import { OnlineFactionPicker } from "../components/OnlineFactionPicker";
 import { OnlineLoading } from "../components/OnlineMatchArtwork";
 import { FactionEmblem } from "../components/battlefield/FactionEmblem";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
@@ -206,12 +207,12 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
     </div>
     {error && <p className="te-error" role="alert">{error}</p>}
     {loading && <p role="status">Checking for an active battle…</p>}
-    {!loading && !isOpen && <nav className="te-actions te-private__modes" aria-label="Online mode">
-      <button type="button" className="te-action" aria-pressed={mode === "room"} disabled={searching} onClick={() => chooseMode("room")}>Private Room</button>
+    {!loading && !isOpen && <nav className="te-private__modes" aria-label="Online mode">
       <button type="button" className="te-action" aria-pressed={mode === "quick"} onClick={() => chooseMode("quick")}>Quick Match</button>
+      <button type="button" className="te-action" aria-pressed={mode === "room"} disabled={searching} onClick={() => chooseMode("room")}>Private Room</button>
     </nav>}
     {!loading && !isOpen && mode === "quick" && <QuickMatchPanel accountId={accountId} onMatch={enterMatch} onSearching={setSearching} />}
-    {!loading && mode === "room" && (!room || !isOpen) && <div className="te-private__entry">
+    {!loading && mode === "room" && (!room || !isOpen) && <div className="te-private__entry te-private__panel">
       {room && <p role="status">{room.status === "EXPIRED" ? "This invitation has expired." : "The host closed the room."}</p>}
       <button type="button" className="te-action te-action--primary" disabled={busy}
         onClick={() => void request({ action: "create" }, true)}><Swords size={18} aria-hidden="true" /> Create Room</button>
@@ -237,16 +238,9 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
         <RoomSeat player={me} faction={me.faction} label="You" />
         <RoomSeat player={rival} faction={rival?.faction ?? otherSide(me.faction)} label="Opponent" />
       </div>
-      <div className="te-private__selection">
-        <fieldset disabled={busy || me.ready || rival?.ready}>
-          <legend>Faction</legend>
-          <div className="te-actions">
-            {(["GUARDIAN", "SHADOW"] as const).map((side) => <button key={side} type="button" className="te-action"
-              aria-pressed={side === me.faction} onClick={() => void request({ action: "faction", roomId: room.id, side }, true)}>
-              <FactionEmblem side={side} /> {FACTION_TITLE[side]}
-            </button>)}
-          </div>
-        </fieldset>
+      <div className="te-private__selection te-private__panel">
+        <OnlineFactionPicker side={me.faction} disabled={busy || me.ready || rival?.ready}
+          onSelect={(side) => void request({ action: "faction", roomId: room.id, side }, true)} />
         <label htmlFor="room-deck">Your deck</label>
         <select id="room-deck" disabled={busy} value={selected?.id ?? ""}
           onChange={(event) => {

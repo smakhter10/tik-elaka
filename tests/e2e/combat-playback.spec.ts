@@ -6,18 +6,24 @@ test("keeps all 24 fixed slots centered on small and wide battlefields", async (
   await expect(page.locator(".bf-slot--unit")).toHaveCount(24);
   for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [390, 844], [360, 640], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height });
-    const fits = await page.locator(".bf-zone__grid").evaluateAll((grids) => grids.every((grid) => {
+    const phone = width <= 720 || (width <= 950 && height <= 500);
+    const fits = await page.locator(".bf-zone__grid").evaluateAll((grids, minimumWidth) => grids.every((grid) => {
       const zone = grid.getBoundingClientRect();
       const location = grid.closest(".bf-lane")!.querySelector(".bf-lane__location")!.getBoundingClientRect();
       const cell = grid.firstElementChild!.getBoundingClientRect();
       return Math.abs(zone.x + zone.width / 2 - location.x - location.width / 2) < 1 &&
-        cell.width >= 30 && getComputedStyle(grid).gridTemplateColumns.split(" ").length === 2 &&
+        cell.width >= minimumWidth && getComputedStyle(grid).gridTemplateColumns.split(" ").length === 2 &&
         (zone.bottom <= location.top || zone.top >= location.bottom);
-    }));
+    }), phone ? 43 : 30);
     expect(fits, `${width}×${height}`).toBe(true);
     if (width >= 1000) {
       const location = await page.getByTestId("location-0").boundingBox();
       expect(location?.width).toBeGreaterThanOrEqual(width === 1920 ? 320 : 280);
+    }
+    if (phone) {
+      const location = await page.getByTestId("location-0").boundingBox();
+      expect(location?.height).toBeLessThanOrEqual(108);
+      await expect(page.getByTestId("lock-turn")).toBeInViewport({ ratio: 1 });
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }

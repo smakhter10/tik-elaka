@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import type { Side } from "../engine/types";
-import { FactionEmblem } from "../components/battlefield/FactionEmblem";
+import { OnlineFactionPicker } from "../components/OnlineFactionPicker";
 import { queueRequest } from "../multiplayer/client";
 import { reconnectDelay } from "../multiplayer/timing";
 import type { QueueAction, QueueEntry } from "../multiplayer/queue";
@@ -112,9 +112,8 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
     return () => { active = false; window.clearTimeout(timer); };
   }, [entry, found, error, request]);
 
-  if (found) return <p className="te-queue-status" role="status">Opponent found. Opening battlefield…</p>;
-  return <section className="te-private__selection te-queue" aria-label="Quick Match" data-faction={side}>
-    <h2>Quick Match</h2>
+  if (found) return <p className="te-private__panel te-queue-status" role="status">Opponent found. Opening battlefield…</p>;
+  return <section className="te-private__panel te-queue" aria-label="Quick Match">
     {error && <p className="te-error" role="alert">{error}</p>}
     {entry ? <>
       <div className="te-queue-status">
@@ -135,20 +134,14 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
         </>}
       </div>
     </> : <>
-      <fieldset disabled={busy}>
-        <legend>Faction</legend>
-        <div className="te-actions">
-          {(["GUARDIAN", "SHADOW"] as const).map((faction) => <button key={faction} type="button" className="te-action"
-            aria-pressed={faction === side} onClick={() => { setSide(faction); setDeckId(""); }}>
-            <FactionEmblem side={faction} />{FACTION_TITLE[faction]}
-          </button>)}
+      <OnlineFactionPicker side={side} disabled={busy} onSelect={(faction) => { setSide(faction); setDeckId(""); }} />
+      <div className="te-queue__launch">
+        <div className="te-private__deck">
+          <label htmlFor="quick-deck">Your deck</label>
+          <select id="quick-deck" value={chosen.id} disabled={busy} onChange={(event) => setDeckId(event.target.value)}>
+            {choices.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+          </select>
         </div>
-      </fieldset>
-      <label htmlFor="quick-deck">Your deck</label>
-      <select id="quick-deck" value={chosen.id} disabled={busy} onChange={(event) => setDeckId(event.target.value)}>
-        {choices.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
-      </select>
-      <div className="te-actions">
         <button type="button" className="te-action te-action--primary" disabled={busy} onClick={() => {
           void request({ action: "join", side, deckId: chosen.id, deckRevision: chosen.revision ?? null });
         }}>Find Match</button>

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { inspectForDeployment } from "./inspectHand";
+import { holdForDetails, inspectForDeployment } from "./inspectHand";
 import { LOCATION_SUMMARIES } from "../../src/components/battlefield/locationCopy";
 
 async function duel(page: Page) {
@@ -64,31 +64,24 @@ test("mouse lift cancels without queuing, then queues at a concealed lane and re
 
 test.describe("touch deployment", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("taps inspect, a vertical drag queues, and horizontal scrolling stays safe", async ({ page }) => {
+  test("taps deploy and undo, holds inspect, and swipes scroll the hand", async ({ page }) => {
     await duel(page);
     const touch = await page.context().newCDPSession(page);
-    await ayman(page).tap();
+    await holdForDetails(page, ayman(page), touch);
     await expect(page.getByTestId("card-detail-modal")).toBeVisible();
     await page.getByRole("button", { name: "Close card details" }).tap();
     await expect(page.getByTestId("card-detail-modal")).toHaveCount(0);
-    const start = await center(ayman(page));
-    const lane = await center(page.getByTestId("location-0"));
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchMove", touchPoints: [{ x: start.x, y: start.y - 22 }],
-    });
-    await expect(page.locator(".bf-card-drag")).toHaveCount(1);
-    await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
-    await expect(page.locator(".bf-card-drag")).toHaveCount(0);
+    await ayman(page).tap();
+    await expect(ayman(page)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-detail-modal")).toHaveCount(0);
+    await ayman(page).tap();
+    await expect(ayman(page)).toHaveAttribute("aria-pressed", "false");
+    await ayman(page).tap();
+    await holdForDetails(page, page.getByTestId("location-1"), touch, "inspector-modal");
+    await expect(page.getByTestId("inspector-modal")).toContainText("Shomudro Bandar");
+    await page.getByRole("button", { name: "Close dialog" }).tap();
     await expect(page.getByTestId("queue-summary")).toContainText("0 cards");
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
-    for (let step = 1; step <= 10; step++) {
-      // Lift predominantly vertically before moving across the board.
-      const x = step < 3 ? start.x : start.x + (lane.x - start.x) * ((step - 2) / 8);
-      const y = start.y + (lane.y - start.y) * step / 10;
-      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
-    }
-    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.getByTestId("location-0").tap();
     await expect(page.getByTestId("queue-summary")).toContainText("1 card");
     await expect(page.getByTestId("card-detail-modal")).toHaveCount(0);
     await expect(ayman(page)).toHaveCount(0);

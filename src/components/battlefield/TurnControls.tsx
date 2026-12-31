@@ -1,4 +1,4 @@
-import { FastForward, Flag, Lock, Undo2 } from "lucide-react";
+import { FastForward, Flag, LoaderCircle, Lock, Undo2 } from "lucide-react";
 
 interface TurnControlsProps {
   /** PLAN phase and the human plan is not locked. */
@@ -90,7 +90,8 @@ export function TurnControls({
           <FastForward className="bf-lock__icon" aria-hidden="true" focusable="false" />
           <span className="bf-lock__main">Skip Resolution</span>
         </button> : <div className="bf-lock bf-lock--waiting" role="status">
-          <span className="bf-lock__main">Resolving Combat</span>
+          <LoaderCircle className="bf-lock__icon bf-lock__progress" aria-hidden="true" focusable="false" />
+          <span className="bf-lock__main">{waitingLabel ?? "Resolving combat…"}</span>
         </div>}
         <div className="bf-controls__secondary">
           <button

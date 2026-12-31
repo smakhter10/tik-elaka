@@ -623,17 +623,13 @@ async function handleMatchSync(
     }
     nowIso = new Date().toISOString();
   }
-  const fetched = await store.fetchEvents({
-    matchId,
-    actorId: userId,
-    afterSequence,
-    limit: 500,
-  });
-  if (fetched.status !== "OK") return failure("NOT_A_PARTICIPANT", "You are not a participant in this match");
-  const events = visibleEventsForSide(fetched.events, seat.faction).filter(
-    (event) => event.sequence <= snapshot.latestEventSequence,
-  );
   const latestSequence = snapshot.latestEventSequence;
+  let events: OnlineGameplayEvent[] = [];
+  if (afterSequence < latestSequence) {
+    const fetched = await store.fetchEvents({ matchId, actorId: userId, afterSequence, limit: 500 });
+    if (fetched.status !== "OK") return failure("NOT_A_PARTICIPANT", "You are not a participant in this match");
+    events = visibleEventsForSide(fetched.events, seat.faction).filter((event) => event.sequence <= latestSequence);
+  }
   const earliestAvailableSequence = snapshot.earliestEventSequence;
   const state = projectState(snapshot, userId, nowIso);
   const response: MatchSyncResponse = {
@@ -817,19 +813,6 @@ async function handleSubmitTurn(
     return mapStoreRejection(locked.error, locked.stateRevision);
   }
   const submission = locked.submission;
-  if (locked.status === "LOCKED") {
-    await safePublish(store, matchId, {
-      type: "TURN_LOCKED",
-      matchId,
-      revision: locked.stateRevision,
-      turnNumber: submission.turnNumber,
-      side: seat.faction,
-      lockedAt: submission.lockedAt ?? nowIso,
-      planningDeadline: snapshot.match.planningDeadline,
-      serverTime: nowIso,
-    });
-  }
-
   let resolved = false;
   let stateRevision = locked.stateRevision;
   if (locked.bothLocked || await lockFallbackPlan(store, snapshot, nowIso)) {
@@ -845,6 +828,20 @@ async function handleSubmitTurn(
     );
     resolved = attempt.resolved;
     if (attempt.resolved) stateRevision = attempt.stateRevision;
+  }
+  // A committed turn already publishes TURN_RESOLVED. With both plans locked,
+  // go straight to combat instead of waiting for an intermediate broadcast.
+  if (!resolved && locked.status === "LOCKED") {
+    await safePublish(store, matchId, {
+      type: "TURN_LOCKED",
+      matchId,
+      revision: locked.stateRevision,
+      turnNumber: submission.turnNumber,
+      side: seat.faction,
+      lockedAt: submission.lockedAt ?? nowIso,
+      planningDeadline: snapshot.match.planningDeadline,
+      serverTime: nowIso,
+    });
   }
   const response: SubmitTurnResponse = {
     ok: true,

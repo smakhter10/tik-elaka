@@ -203,7 +203,10 @@ export function Battlefield({
       );
     } else {
       prompt = (
-        <>{dropFeedback || "Tap to inspect. Drag to deploy."}</>
+        <>
+          <span className="bf-prompt__pointer">Click to inspect. Drag to deploy.</span>
+          <span className="bf-prompt__touch">Tap card, then location. Hold for details.</span>
+        </>
       );
     }
   } else if (waiting) {
@@ -211,7 +214,7 @@ export function Battlefield({
   } else if (isResolve) {
     prompt = (
       <>
-        {frame ? `Resolving · ${frame.kind}` : "Resolving combat…"}
+        {frame ? `Resolving · ${frame.kind}` : onlineStatus ?? "Resolving combat…"}
       </>
     );
   } else {
@@ -350,6 +353,7 @@ export function Battlefield({
               selectedCardId={selectedCardId}
               editable={editable}
               onInspectCard={onInspectHandCard}
+              onSelectCard={(id) => { setDropFeedback(""); onSelectCard(id); }}
               onPointerCard={(event, id, card) => { setDropFeedback(""); dragInput.begin(event, id, card); }}
               suppressInspect={dragInput.consumeClick}
               clearClickGuard={dragInput.clearClickGuard}

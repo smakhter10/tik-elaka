@@ -9,6 +9,7 @@ import { describeLaneLead } from "../../utils/describe";
 import { DeploymentZone } from "./DeploymentZone";
 import { LocationScore } from "./LocationScore";
 import { locationSummary } from "./locationSummary";
+import { useTouchHold } from "./useTouchHold";
 import {
   HIDDEN_LOCATION_CARD,
   locationCardData,
@@ -58,11 +59,14 @@ export function BattlefieldLane({
   recentIds,
 }: BattlefieldLaneProps) {
   const { frame } = useContext(CombatPresentation);
+  const touch = useTouchHold();
   const loc = lane.location;
   const locDef = revealedLocationDefinition(loc);
   const revealed = loc.revealed && locDef !== undefined;
   const locCard = revealed && locDef ? locationCardData(locDef) : HIDDEN_LOCATION_CARD;
   const locTitle = revealed && locDef ? locDef.name : "Concealed location";
+  const canDeployHere = canTarget && legality?.legal === true;
+  const inspect = revealed ? () => onInspectLocation(lane.lane) : undefined;
   const lead = describeLaneLead(lane.scores.GUARDIAN, lane.scores.SHADOW);
   const leadSide = lead === "TIE" ? "none" : lead;
   const basic = frame?.basic?.lane === lane.lane ? frame.basic : undefined;
@@ -117,7 +121,13 @@ export function BattlefieldLane({
           leading={leadSide === botSide}
         />
 
-        <div className="bf-lane__location" data-leading={leadSide}>
+        <div className="bf-lane__location" data-leading={leadSide} data-placement-target={canDeployHere || undefined}
+          {...touch.handlers}
+          onPointerDown={(event) => {
+            if (event.target instanceof Element && event.target.closest("button.te-loc-card")) {
+              touch.start(event, inspect);
+            }
+          }}>
           {changed && frame && <div key={`${frame.kind}-${frame.view.turn}-${lead}`}
             className="bf-control-notice" data-lead={lead} role="status">
             <span className="bf-control-pulse" aria-hidden="true" />
@@ -153,8 +163,13 @@ export function BattlefieldLane({
             className={frame?.events.some((event) => event.type === "LOCATION_REVEALED" && event.data?.lane === lane.lane) ? "bf-revealing" : undefined}
             revealed={revealed}
             summary={summary}
-            onSelect={revealed ? () => onInspectLocation(lane.lane) : undefined}
-            actionLabel={revealed && locDef ? `Location details for ${locDef.name}` : undefined}
+            onSelect={canDeployHere || inspect ? (event) => {
+              if (touch.activation(event) === "ignore") return;
+              if (canDeployHere) onDeploy(lane.lane);
+              else inspect?.();
+            } : undefined}
+            actionLabel={canDeployHere ? `Deploy ${selectedCardName ?? "Echo"} at ${locTitle}` :
+              revealed ? `Location details for ${locTitle}` : undefined}
             testId={`location-${lane.lane}`}
           />
         </div>

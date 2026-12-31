@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEventHandler } from "react";
 import { ImageOff } from "lucide-react";
 import { StatBadge } from "./StatBadge";
 import { CornerFlourish } from "./ornaments";
@@ -12,7 +12,7 @@ export interface CharacterCardProps extends CharacterCardData {
   selected?: boolean;
   disabled?: boolean;
   /** Called on click, tap, Enter or Space. Parent decides what activation does. */
-  onSelect?: () => void;
+  onSelect?: MouseEventHandler<HTMLButtonElement>;
   actionLabel?: string;
   /**
    * "default" keeps the approved showcase / hand sizing. "battlefield" is the

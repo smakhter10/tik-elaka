@@ -1304,7 +1304,8 @@ describe("concurrency, recovery and idempotent resolution", () => {
       stateRevision: 2,
       currentTurn: 1,
     });
-    // Only one resolution broadcast, and only one set of resolution events.
+    // The second lock resolves immediately and only broadcasts the committed turn.
+    expect(env.store.publishedSignals.filter((entry) => entry.message.type === "TURN_LOCKED")).toHaveLength(1);
     expect(
       env.store.publishedSignals.filter((entry) => entry.message.type === "TURN_RESOLVED"),
     ).toHaveLength(1);
@@ -1312,6 +1313,16 @@ describe("concurrency, recovery and idempotent resolution", () => {
     const resolutionEvents = events.filter((row) => row.stateRevision === 2);
     expect(resolutionEvents.filter((row) => row.event.type === "PLAN_LOCKED")).toHaveLength(2);
     expect(resolutionEvents.filter((row) => row.event.type === "TURN_ENDED")).toHaveLength(1);
+
+    const fetchEvents = vi.spyOn(env.store, "fetchEvents");
+    try {
+      const caughtUp = await syncState(env, GUARDIAN_TOKEN, { matchId: MATCH_ID, afterSequence: sync.latestSequence });
+      expect(caughtUp.events).toEqual([]);
+      expect(caughtUp.state.match.status).toBe("PRESENTATION");
+      expect(fetchEvents).not.toHaveBeenCalled();
+    } finally {
+      fetchEvents.mockRestore();
+    }
 
     // Repeating either command after resolution never produces a second resolution.
     const retry = okBody<SubmitTurnResponse>(

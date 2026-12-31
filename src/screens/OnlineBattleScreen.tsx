@@ -315,9 +315,29 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
     if (snapshot?.presentation && !playback) void acknowledge();
   }, [snapshot?.presentation, playback, acknowledge]);
 
-  // One recovery attempt per stalled resolution revision. Realtime and manual
-  // retry cover normal delivery and reconnection without an application poll.
   const recovering = snapshot?.match.status === "RESOLVING" || (snapshot?.planning.submitted && snapshot.planning.opponentSubmitted);
+  const waitingForTurn = !completed && !playback && (recovering ||
+    snapshot?.match.status === "PRESENTATION" || snapshot?.planning.submitted || (pending && !!local.submit));
+  const turnIsEnding = recovering || (pending && !!local.submit) || snapshot?.match.status === "PRESENTATION";
+  useEffect(() => {
+    if (!waitingForTurn) return;
+    // Realtime normally wakes the board. Check the server while the local
+    // player is locked so a missed notification can't strand the turn UI.
+    let active = true;
+    let timer: number;
+    let delay = turnIsEnding ? 750 : 2000;
+    const schedule = () => {
+      timer = window.setTimeout(async () => {
+        if (!document.hidden && navigator.onLine && !syncing.current) await sync();
+        delay = Math.min(delay * 2, 5000);
+        if (active) schedule();
+      }, delay);
+    };
+    schedule();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [waitingForTurn, turnIsEnding, sync]);
+
+  // Wait for the server's existing resolution lease before attempting recovery.
   const resolutionRevision = snapshot?.match.stateRevision;
   const resolve = useCallback(async () => {
     const state = latest.current;
@@ -468,7 +488,10 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   const opponentLastSeen = snapshot?.opponent?.lastSeenAt;
   const opponentDisconnected = timed && !completed && !!opponentLastSeen &&
     clock + clockOffset.current - Date.parse(opponentLastSeen) > 70_000;
-  const message = pending ? "Sending command…" : retryNeeded ? "Reconnecting to battle…" :
+  const message = retryNeeded ? "Reconnecting…" :
+    snapshot?.match.status === "PRESENTATION" ? (snapshot.presentation?.acknowledged ? "Waiting for opponent" : "Finishing turn…") :
+    recovering || (pending && local.submit && snapshot?.planning.opponentSubmitted) ? "Resolving combat…" :
+    pending ? (local.submit ? "Locking turn…" : "Conceding…") :
     remaining === 0 ? "Turn deadline reached" : opponentDisconnected ? "Opponent disconnected" :
     snapshot?.planning.submitted ? "Waiting for opponent" : null;
 
@@ -499,7 +522,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   const isAnimating = !!frame || snapshot.match.status === "PRESENTATION";
   // Only the presentation view is changed. Neither score ordering nor authoritative
   // faction ownership is flipped, and the transport snapshot remains untouched.
-  const view: PlayerView = frame && playback ? { ...frame.view, phase: "RESOLVE", turn: playback.turn } : (isPlanning ? {
+  const view: PlayerView = frame && playback ? { ...frame.view, phase: "RESOLVE", turn: playback.turn } : (isPlanning && !recovering ? {
     ...snapshot.view,
     locked: { ...snapshot.view.locked, [side]: !editable },
     energy: editable ? snapshot.view.energy : {

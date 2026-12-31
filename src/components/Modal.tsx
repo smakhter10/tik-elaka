@@ -57,8 +57,8 @@ export function Modal({ titleId, title, onClose, children, testId, faction, clas
   return (
     <div
       className="te-modal-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      onMouseDown={(e) => {
+        if (e.button === 0 && e.target === e.currentTarget) onClose();
       }}
     >
       <div

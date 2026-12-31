@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { inspectForDeployment } from "./inspectHand";
+import { holdForDetails, inspectForDeployment } from "./inspectHand";
 
 const guardianStarter = ["TE-027", "TE-048", "TE-031", "TE-039", "TE-054", "TE-017",
   "TE-052", "TE-032", "TE-042", "TE-040", "TE-037", "TE-001"];
@@ -141,7 +141,9 @@ test.describe("Shadow touch practice", () => {
     await page.getByTestId("start-match").tap();
     await expect(page.getByTestId("battlefield")).toHaveAttribute("data-side", "SHADOW");
     const card = page.locator('[data-testid^="hand-card-"][data-definition-id="TE-027"]');
-    await card.tap();
+    const touch = await page.context().newCDPSession(page);
+    await holdForDetails(page, card, touch);
+    await touch.detach();
     await expect(page.getByTestId("card-detail-modal")).toContainText("Forbidden Lesson");
     await page.getByRole("button", { name: "Close card details" }).tap();
     expect(await inspectForDeployment(page, card, true)).toBe(true);

@@ -211,7 +211,7 @@ test.describe("practice match vs Normal bot (desktop)", () => {
     await expect(page.getByTestId("phase-indicator")).toHaveText("Plan Phase");
     await expect(page.locator('[data-testid^="unit-"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="hand-card-"]')).toHaveCount(4);
-    await expect(page.getByTestId("battle-prompt")).toHaveText("Tap to inspect. Drag to deploy.");
+    await expect(page.getByTestId("battle-prompt")).toHaveText("Click to inspect. Drag to deploy.", { useInnerText: true });
     await expect(page.getByTestId("lock-turn")).toHaveText("Pass Turn");
 
     // Concede dialog: cancel keeps the match alive, confirm awards the win to the opponent.
@@ -444,20 +444,22 @@ test.describe("mobile viewport (390 × 844, touch)", () => {
       await waitForPlanOrResults(page);
       await expect(page.getByTestId("turn-indicator")).toHaveText(`${turn} / 6`);
 
-      // Inspect each remaining hand card, then choose a lane if it can be deployed.
+      // Tap affordable cards and deploy directly through the location tiles.
       const cards = page.locator('[data-testid^="hand-card-"]:not([disabled])');
       const ids = await cards.evaluateAll((hand) => hand.map((card) => card.getAttribute("data-testid")!));
       let queuedThisTurn = 0;
       for (const id of ids) {
         const card = page.getByTestId(id);
-        if (!await inspectForDeployment(page, card, true)) continue;
+        if (await card.locator("..").getAttribute("data-unaffordable") === "true") continue;
+        await card.tap();
+        await expect(card).toHaveAttribute("aria-pressed", "true");
         const lane = queuedThisTurn % 3;
         const laneButton = page.getByTestId(`deploy-lane-${lane}`);
         if (!(await laneButton.isEnabled())) {
           await page.getByRole("button", { name: "Cancel placement" }).tap();
           continue;
         }
-        await laneButton.tap();
+        await page.getByTestId(`location-${lane}`).tap();
         const error = page.getByTestId("battle-error");
         if (await error.isVisible().catch(() => false)) {
           await page.getByRole("button", { name: "Cancel placement" }).tap();

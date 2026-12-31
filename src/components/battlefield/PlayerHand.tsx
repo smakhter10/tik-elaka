@@ -6,6 +6,7 @@ import type { PlayerView, Side } from "../../engine/types";
 import { planningEnergy, type PlanEntry } from "../../engine/planning";
 import { cardDataForDefinitionId } from "./battlefieldData";
 import type { CharacterCardData } from "../cards/types";
+import { useTouchHold } from "./useTouchHold";
 
 /**
  * Hand cards can shrink below the 120px showcase minimum on phones and short
@@ -27,6 +28,7 @@ interface PlayerHandProps {
   /** PLAN phase and the human plan is not locked. */
   editable: boolean;
   onInspectCard: (definitionId: string, instanceId: string) => void;
+  onSelectCard: (instanceId: string | null) => void;
   onPointerCard: (event: PointerEvent<HTMLElement>, id: string, card: CharacterCardData) => void;
   suppressInspect: () => boolean;
   clearClickGuard: () => void;
@@ -44,12 +46,14 @@ export function PlayerHand({
   selectedCardId,
   editable,
   onInspectCard,
+  onSelectCard,
   onPointerCard,
   suppressInspect,
   clearClickGuard,
   lifted,
 }: PlayerHandProps) {
   const { frame } = useContext(CombatPresentation);
+  const touch = useTouchHold();
   const energy = planningEnergy(view, plan);
   const queued = new Set(plan.map((item) => item.cardInstanceId));
   const hand = view.hand.filter((card) => !queued.has(card.instanceId));
@@ -81,9 +85,13 @@ export function PlayerHand({
               data-selected={selected ? "true" : "false"}
               data-unaffordable={unaffordable ? "true" : "false"}
               data-lifted={card.instanceId === lifted}
+              {...touch.handlers}
               onPointerDown={(event) => {
-                if (editable && !unaffordable && event.target instanceof Element &&
-                    event.target.closest(".bf-hand__card")) onPointerCard(event, card.instanceId, data);
+                if (!(event.target instanceof Element) || !event.target.closest(".bf-hand__card")) return;
+                touch.start(event, () => onInspectCard(data.id, card.instanceId));
+                if (event.pointerType !== "touch" && editable && !unaffordable) {
+                  onPointerCard(event, card.instanceId, data);
+                }
               }}
             >
               <CharacterCard
@@ -93,8 +101,12 @@ export function PlayerHand({
                 selected={selected}
                 actionLabel="Inspect"
                 className={cardClass}
-                onSelect={() => {
-                  if (!suppressInspect()) onInspectCard(data.id, card.instanceId);
+                onSelect={(event) => {
+                  const activation = touch.activation(event);
+                  if (activation === "ignore" || suppressInspect()) return;
+                  if (activation === "tap" && editable && !unaffordable) {
+                    onSelectCard(selected ? null : card.instanceId);
+                  } else onInspectCard(data.id, card.instanceId);
                 }}
                 testId={`hand-card-${card.instanceId}`}
               />

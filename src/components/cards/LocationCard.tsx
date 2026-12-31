@@ -1,5 +1,5 @@
 import { gameplayArt } from "../../data/gameplayArt";
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
 import { ImageOff } from "lucide-react";
 import { LocationFlourish, LocationSeal } from "./ornaments";
 import { useFitSingleLine, useFitToPanel } from "./useFitText";
@@ -23,7 +23,7 @@ export interface LocationCardProps extends LocationCardData {
   variant?: LocationCardVariant;
   /** Optional accessible label when the card itself is the action button. */
   actionLabel?: string;
-  onSelect?: () => void;
+  onSelect?: MouseEventHandler<HTMLButtonElement>;
   className?: string;
   testId?: string;
   summary?: { description: string; timing?: string };

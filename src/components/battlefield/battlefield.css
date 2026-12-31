@@ -1342,6 +1342,12 @@
   text-shadow: none;
 }
 
+.bf-lock__progress { animation: bf-lock-progress 1s linear infinite; }
+@keyframes bf-lock-progress { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .bf-lock__progress { animation: none; }
+}
+
 .bf-controls__secondary {
   display: flex;
   gap: 5px;
@@ -2894,6 +2900,14 @@
 }
 
 .bf-hand__card { touch-action: pan-x; cursor: grab; }
+.bf-hand__card, .bf-lane__location button { -webkit-touch-callout: none; }
+.bf-prompt__touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .bf-hand__card { cursor: pointer; }
+  .bf-prompt__pointer { display: none; }
+  .bf-prompt__touch { display: inline; }
+  .bf-lane__location[data-placement-target] { outline: 2px solid #e8bd6d; outline-offset: 2px; }
+}
 .bf-hand__slot[data-lifted="true"] .bf-hand__card { opacity: .32; }
 .bf-hand__meta { justify-content: center; }
 .bf[data-dragging="true"] [data-drop-legal="false"] { opacity: .56; }

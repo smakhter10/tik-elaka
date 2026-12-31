@@ -21,12 +21,10 @@
 }
 .te-private__modes .te-action { background: transparent; border-color: transparent; box-shadow: none; }
 .te-private__modes .te-action[aria-pressed="true"] { border-color: #caa568; background: linear-gradient(#4c3e27, #30281d); }
-.te-queue { display: grid; gap: clamp(.8rem, 2.4vw, 1.25rem); }
-.te-queue__description { margin: 0; color: #ebd9ad; }
-.te-queue__launch { display: grid; }
-.te-queue__launch .te-action--primary, .te-private__deck select { min-height: 46px; }
+.te-private__deck select { min-height: 46px; }
 .te-queue__decks summary { cursor: pointer; color: #ebd9ad; font-weight: 700; }
 .te-queue__deck-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; margin-top: .6rem; }
+.te-queue__deck-options select { width: 100%; min-width: 0; }
 .te-private__deck { display: grid; gap: .4rem; min-width: 0; }
 .te-private .te-private__deck select { width: 100%; min-width: 0; }
 .te-private__deck label, .te-online-faction legend { color: #ebd9ad; font-size: .9rem; font-weight: 700; }
@@ -72,12 +70,6 @@
 .te-online-faction__label strong { font-size: clamp(.88rem, 2.5vw, 1.04rem); line-height: 1.15; overflow-wrap: anywhere; }
 .te-online-faction__label small { color: #e1cfaa; font-size: .75rem; line-height: 1.2; }
 .te-online-faction__check { position: absolute; inset: .5rem .5rem auto auto; color: var(--faction-highlight); }
-.te-queue-status { display: flex; align-items: center; gap: .75rem; color: #ffe6ad; }
-.te-queue-status span { display: block; color: #ead6b0; }
-.te-queue__search { flex: none; animation: te-search 2s ease-in-out infinite alternate; }
-@keyframes te-search { from { opacity: .45; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .te-queue__search { animation: none; } }
-[data-reduced-motion="true"] .te-queue__search { animation: none; }
 .te-private__entry { justify-items: start; }
 .te-private__entry form { display: grid; gap: .4rem; }
 .te-private :is(input, select) { color: #fff0d0; background: #101d1d; border: 1px solid #9a7c45; border-radius: .35rem; padding: .65rem; font: inherit; }
@@ -132,7 +124,6 @@
   .te-private .te-private__content { gap: .55rem; }
   .te-private .te-page-heading h1 { font-size: clamp(1.9rem, 5vw, 2.25rem); }
   .te-private__panel { padding-block: .6rem; }
-  .te-queue { gap: .6rem; }
 }
 @media (max-width: 520px) {
   .te-private__modes { width: 100%; }

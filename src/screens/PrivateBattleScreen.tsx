@@ -78,7 +78,6 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
   const [notice, setNotice] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   const [mode, setMode] = useState<"quick" | "room">(() => new URLSearchParams(window.location.search).get("matchmaking") === "1" ? "quick" : "room");
-  const [searching, setSearching] = useState(false);
   const live = useRef(false);
   const serial = useRef(0);
   const actionPending = useRef(false);
@@ -169,11 +168,12 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
     return () => window.clearTimeout(timer);
   }, [expiresAt, isOpen, matchId, refresh]);
 
-  const toLobby = () => {
+  const toLobby = (next: "quick" | "room") => {
     savedMatch(accountId, null);
     currentRoom.current = null;
     setRoom(null);
     setMatchId(null);
+    chooseMode(next);
     setLoading(true);
     void request({ action: "resume" });
   };
@@ -183,6 +183,10 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
       onExit();
     }} />
   </Suspense>;
+  if (mode === "quick" && !isOpen) {
+    if (loading) return <OnlineLoading title="Searching for an opponent"><progress aria-label="Matchmaking progress" /></OnlineLoading>;
+    return <QuickMatchPanel accountId={accountId} onMatch={enterMatch} onExit={onExit} />;
+  }
 
   const me = room?.players.find((player) => player.userId === accountId);
   const rival = room?.players.find((player) => player.userId !== accountId);
@@ -209,9 +213,8 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
     {loading && <p role="status">Checking for an active battle…</p>}
     {!loading && !isOpen && <nav className="te-private__modes" aria-label="Online mode">
       <button type="button" className="te-action" aria-pressed={mode === "quick"} onClick={() => chooseMode("quick")}>Quick Match</button>
-      <button type="button" className="te-action" aria-pressed={mode === "room"} disabled={searching} onClick={() => chooseMode("room")}>Private Room</button>
+      <button type="button" className="te-action" aria-pressed={mode === "room"} onClick={() => chooseMode("room")}>Private Room</button>
     </nav>}
-    {!loading && !isOpen && mode === "quick" && <QuickMatchPanel accountId={accountId} onMatch={enterMatch} onSearching={setSearching} />}
     {!loading && mode === "room" && (!room || !isOpen) && <div className="te-private__entry te-private__panel">
       {room && <p role="status">{room.status === "EXPIRED" ? "This invitation has expired." : "The host closed the room."}</p>}
       <button type="button" className="te-action te-action--primary" disabled={busy}

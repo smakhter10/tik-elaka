@@ -91,7 +91,7 @@ export default function App() {
   );
   if (screen === "loading") return <LoadingScreen prepareBattle={loadBattle} />;
   if (screen === "online") return (
-    <Suspense fallback={<main className="te-loading" role="status">Opening private battles…</main>}>
+    <Suspense fallback={<main className="te-loading" role="status">Opening online play…</main>}>
       <PrivateBattleScreen />
     </Suspense>
   );

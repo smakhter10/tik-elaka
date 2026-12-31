@@ -72,7 +72,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   accountId: string;
   matchId: string;
   onExit: () => void;
-  onReturn: () => void;
+  onReturn: (mode: "quick" | "room") => void;
 }) {
   const storageKey = `tin-elaka.battle.${accountId}.${matchId}`;
   const [local, setLocal] = useState(() => readBattle(storageKey));
@@ -502,7 +502,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
         {error && <p role="alert">{error}</p>}
         <div className="te-actions">
           {!snapshot && <button type="button" className="te-action" onClick={retry}>Retry Connection</button>}
-          <button type="button" className="te-action" onClick={onReturn}>Private Battles</button>
+          <button type="button" className="te-action" onClick={() => onReturn("room")}>Private Battles</button>
           <button type="button" className="te-action" onClick={onExit}>Main Menu</button>
         </div>
     </OnlineLoading>
@@ -510,7 +510,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
 
   if (revealMs !== null && snapshot.view.result) return <div className="te-shell"><main className="te-shell__main">
     <MatchResults view={snapshot.view} log={log} revealMs={revealMs} actions={<>
-      <button type="button" className="te-action te-action--primary" onClick={onReturn}>
+      <button type="button" className="te-action te-action--primary" onClick={() => onReturn(snapshot.match.matchType === "MATCHMAKING" ? "quick" : "room")}>
         {snapshot.match.matchType === "MATCHMAKING" ? "Quick Match" : "Private Battles"}
       </button>
       <button type="button" className="te-action te-action--quiet" onClick={onExit}>Main Menu</button>

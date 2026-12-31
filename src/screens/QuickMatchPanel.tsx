@@ -1,25 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import type { Side } from "../engine/types";
-import { OnlineFactionPicker } from "../components/OnlineFactionPicker";
 import { queueRequest } from "../multiplayer/client";
 import { reconnectDelay } from "../multiplayer/timing";
 import type { QueueAction, QueueEntry } from "../multiplayer/queue";
 import { STARTER_DECK_IDS } from "../multiplayer/rooms";
 import { usePrivateBroadcast } from "../multiplayer/usePrivateBroadcast";
 import { deckProblem } from "../services/practiceRules";
-import { useAppStore } from "../store/useAppStore";
 import { starterDeck, useDeckLibrary } from "../store/useDeckLibrary";
 import { FACTION_TITLE } from "../utils/describe";
+
+const FACTIONS = ["GUARDIAN", "SHADOW"] as const;
 
 export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
   accountId: string;
   onMatch: (id: string) => void;
   onSearching: (searching: boolean) => void;
 }) {
-  const defaultSide = useAppStore((state) => state.prefs.faction);
-  const [side, setSide] = useState<Side>(defaultSide);
-  const [deckId, setDeckId] = useState("");
+  const [deckIds, setDeckIds] = useState<Record<Side, string>>(STARTER_DECK_IDS);
   const [entry, setEntry] = useState<QueueEntry | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,30 +28,28 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
   const receivedAt = useRef(0);
   const library = useDeckLibrary((state) => state.cloudDecks);
   const owner = useDeckLibrary((state) => state.cloudOwnerId);
-  const choices = [{ ...starterDeck(side, "V3"), id: STARTER_DECK_IDS[side] },
-    ...(owner === accountId ? library.filter((deck) => deck.faction === side && !deckProblem(deck.cards, side, "V3")) : [])];
-  const chosen = choices.find((deck) => deck.id === deckId) ?? choices[0]!;
+  const decks = FACTIONS.map((side) => {
+    const starter = { ...starterDeck(side, "V3"), id: STARTER_DECK_IDS[side] };
+    const options = [starter, ...(owner === accountId ? library.filter((deck) =>
+      deck.faction === side && !deckProblem(deck.cards, side, "V3")) : [])];
+    const selected = options.find((deck) => deck.id === deckIds[side]) ?? starter;
+    return { side, options, choice: { deckId: selected.id, deckRevision: selected.revision ?? null } };
+  });
 
   const request = useCallback(async (action: QueueAction) => {
-    if (running.current) return false;
+    if (running.current) return;
     running.current = true;
     setBusy(true);
     try {
       const result = await queueRequest(accountId, action);
-      if (!active.current) return false;
+      if (!active.current) return;
       setError("");
       setFound(result.matchId ?? null);
       const value = result.entry ?? null;
       receivedAt.current = Date.now();
       setEntry(value);
-      if (value) {
-        setSide(value.side);
-        setDeckId(value.deckId);
-      }
-      return !result.matchId;
     } catch (error) {
       if (active.current) setError(error instanceof Error ? error.message : "Could not reach matchmaking.");
-      return false;
     } finally {
       running.current = false;
       if (active.current) setBusy(false);
@@ -70,9 +66,7 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
     return () => onSearching(false);
   }, [entry, found, busy, onSearching]);
   useEffect(() => {
-    if (!found) return;
-    const timer = window.setTimeout(() => onMatch(found), 180);
-    return () => window.clearTimeout(timer);
+    if (found) onMatch(found);
   }, [found, onMatch]);
 
   usePrivateBroadcast(entry && !found ? `queue:${accountId}` : null,
@@ -112,40 +106,40 @@ export function QuickMatchPanel({ accountId, onMatch, onSearching }: {
     return () => { active = false; window.clearTimeout(timer); };
   }, [entry, found, error, request]);
 
-  if (found) return <p className="te-private__panel te-queue-status" role="status">Opponent found. Opening battlefield…</p>;
+  if (found) return <p className="te-private__panel te-queue-status" role="status">Match found. Loading players…</p>;
   return <section className="te-private__panel te-queue" aria-label="Quick Match">
     {error && <p className="te-error" role="alert">{error}</p>}
     {entry ? <>
       <div className="te-queue-status">
         <Search className="te-queue__search" aria-hidden="true" />
         <div><strong role="status">{error ? "Reconnecting to matchmaking" : "Searching for an opponent"}</strong>
-          <span>{FACTION_TITLE[entry.side]} · {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
+          <span>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
         </div>
       </div>
       <div className="te-actions">
         <button type="button" className="te-action" disabled={busy} onClick={() => void request({ action: "cancel" })}>Cancel Search</button>
-        {elapsed >= 30 && <>
-          <button type="button" className="te-action te-action--quiet" disabled={busy} onClick={() => {
-            const next = entry.side === "GUARDIAN" ? "SHADOW" : "GUARDIAN";
-            void request({ action: "cancel" }).then((cancelled) => {
-              if (cancelled) { setSide(next); setDeckId(""); }
-            });
-          }}>Change Faction</button>
-        </>}
       </div>
     </> : <>
-      <OnlineFactionPicker side={side} disabled={busy} onSelect={(faction) => { setSide(faction); setDeckId(""); }} />
+      <p className="te-queue__description">Your faction is assigned at random when a match is found.</p>
       <div className="te-queue__launch">
-        <div className="te-private__deck">
-          <label htmlFor="quick-deck">Your deck</label>
-          <select id="quick-deck" value={chosen.id} disabled={busy} onChange={(event) => setDeckId(event.target.value)}>
-            {choices.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
-          </select>
-        </div>
         <button type="button" className="te-action te-action--primary" disabled={busy} onClick={() => {
-          void request({ action: "join", side, deckId: chosen.id, deckRevision: chosen.revision ?? null });
+          void request({ action: "join", decks: Object.fromEntries(decks.map(({ side, choice }) => [side, choice])) });
         }}>Find Match</button>
       </div>
+      {decks.some(({ options }) => options.length > 1) && <details className="te-queue__decks">
+        <summary>Decks by faction</summary>
+        <div className="te-queue__deck-options">
+          {decks.map(({ side, options, choice }) => <div key={side} className="te-private__deck">
+            <label htmlFor={`quick-deck-${side}`}>{FACTION_TITLE[side]} deck</label>
+            <select id={`quick-deck-${side}`} value={choice.deckId} disabled={busy} onChange={(event) => {
+              const id = event.target.value;
+              setDeckIds((current) => ({ ...current, [side]: id }));
+            }}>
+              {options.map((deck) => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+            </select>
+          </div>)}
+        </div>
+      </details>}
     </>}
   </section>;
 }

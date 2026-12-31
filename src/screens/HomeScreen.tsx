@@ -1,4 +1,4 @@
-import { BookOpen, History, Layers, Settings2, DoorOpen, LibraryBig } from "lucide-react";
+import { BookOpen, Layers, Settings2, DoorOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { version } from "../../package.json";
 import "./cinematicMenu.css";
@@ -61,12 +61,6 @@ export function HomeScreen() {
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("deck")} data-testid="open-deck-builder">
             <Layers aria-hidden="true" /> Deck Builder
           </button>
-          <button type="button" className="te-action te-action--quiet" onClick={() => goTo("collection")}>
-            <LibraryBig aria-hidden="true" /> Card Collection
-          </button>
-          {playerId && <button type="button" className="te-action te-action--quiet" onClick={() => goTo("history")}>
-            <History aria-hidden="true" /> Match History
-          </button>}
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("howto")}>
             <BookOpen aria-hidden="true" /> How to Play
           </button>

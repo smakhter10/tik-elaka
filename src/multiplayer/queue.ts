@@ -1,12 +1,15 @@
 import type { Side } from "../engine/types";
 
+export interface QueueDeckChoice {
+  deckId: string;
+  deckRevision: number | null;
+}
+
 export type QueueAction =
   | { action: "status" | "renew" | "cancel" }
-  | { action: "join"; side: Side; deckId: string; deckRevision: number | null };
+  | { action: "join"; decks?: Partial<Record<Side, QueueDeckChoice>> };
 
 export interface QueueEntry {
-  side: Side;
-  deckId: string;
   queuedAt: string;
   expiresAt: string;
   serverTime: string;

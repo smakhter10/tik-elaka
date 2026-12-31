@@ -119,17 +119,18 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   const reduced = prefs.reducedMotion || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const speed = SPEED_FACTOR[prefs.playbackSpeed];
   const frame = playback?.frames[playback.index] ?? null;
+  const quickMatch = snapshot?.match.matchType === "MATCHMAKING";
 
   useEffect(() => {
     if (!snapshot || introductionSeen.current) return;
     introductionSeen.current = true;
-    if (!reduced && snapshot.match.status === "PLANNING" && snapshot.view.turn === 1) setIntro(true);
-  }, [snapshot, reduced]);
+    if ((quickMatch || !reduced) && snapshot.match.status === "PLANNING" && snapshot.view.turn === 1) setIntro(true);
+  }, [snapshot, reduced, quickMatch]);
   useEffect(() => {
     if (!intro) return;
-    const timer = window.setTimeout(() => setIntro(false), 1550);
+    const timer = window.setTimeout(() => setIntro(false), quickMatch ? 3200 : 1550);
     return () => window.clearTimeout(timer);
-  }, [intro]);
+  }, [intro, quickMatch]);
 
   const sync = useCallback(async () => {
     if (!mounted.current) return;
@@ -517,6 +518,10 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   </main></div>;
 
   const side = snapshot.viewer.faction;
+  if (quickMatch && !frame && !completed && (intro ||
+    (!introductionSeen.current && snapshot.match.status === "PLANNING" && snapshot.view.turn === 1))) {
+    return <MatchIntroduction side={side} local={profile} opponent={snapshot.opponent} matchFound />;
+  }
   const ownPlan = snapshot.planning.submitted ? asPlan(snapshot.view) : local.draft;
   const isPlanning = snapshot.match.status === "PLANNING";
   const isAnimating = !!frame || snapshot.match.status === "PRESENTATION";

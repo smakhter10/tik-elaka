@@ -18,11 +18,31 @@ export function OnlineLoading({ title, children }: { title: string; children?: R
   </main>;
 }
 
-export function MatchIntroduction({ side, local, opponent }: {
+export function MatchIntroduction({ side, local, opponent, matchFound = false }: {
   side: Side;
   local: PublicPlayerIdentity | null;
   opponent: PublicPlayerIdentity | null;
+  matchFound?: boolean;
 }) {
+  if (matchFound) return <main className="te-match-found" aria-labelledby="match-found-title" data-testid="match-found">
+    <img className="te-scene-art" src={SCREEN_ART.loading} alt="" />
+    <div className="te-match-found__content">
+      <h1 id="match-found-title">Match Found</h1>
+      <div className="te-match-found__pair" role="status">
+        {[{ identity: local, faction: side }, { identity: opponent, faction: otherSide(side) }].map(({ identity, faction }, index) => {
+          const avatar = avatarArtworkUrl(identity?.avatarAssetId, faction);
+          return <div className="te-match-found__seat" key={faction} data-faction={faction}>
+            {avatar ? <img src={avatar} alt="" /> : <FactionEmblem side={faction} />}
+            <strong>{identity?.displayName || (index === 0 ? "You" : "Opponent")}</strong>
+            <span className="te-match-found__faction"><FactionEmblem side={faction} />{FACTION_TITLE[faction]}</span>
+            {index === 0 && identity && <small>You</small>}
+          </div>;
+        })}
+        <span className="te-match-found__versus" aria-hidden="true">VS</span>
+      </div>
+      <p>Entering battlefield…</p>
+    </div>
+  </main>;
   return <aside className="te-match-intro" role="status" aria-label="Match introduction">
     {[{ identity: local, faction: side }, { identity: opponent, faction: otherSide(side) }].map(({ identity, faction }, index) => {
       const avatar = avatarArtworkUrl(identity?.avatarAssetId, faction);

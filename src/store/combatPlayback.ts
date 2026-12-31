@@ -106,8 +106,8 @@ export function resolveTurnPlayback(initial: MatchState, side: Side, animate: bo
       }
       if (!animate) return;
       if (event.type === "ATTACK_POOL") basicBatchId = event.v3?.batchId;
-      const basic = isBasicCombatEvent(event) ||
-        (basicBatchId !== undefined && event.v3?.batchId === basicBatchId && event.type === "WARD_CHANGED");
+      const basic = isBasicCombatEvent(event) || (basicBatchId !== undefined && event.v3?.batchId === basicBatchId &&
+        (event.type === "WARD_CHANGED" || event.type === "SHIELD_CHANGED"));
       if (!basic && event.type !== "DAMAGE_DEALT") flushBasic();
       const activation = event.type === "ABILITY_TRIGGERED" && event.data?.trigger !== "COMBAT";
       const source = activation && event.sourceId ? findUnit(at, event.sourceId)?.unit : undefined;

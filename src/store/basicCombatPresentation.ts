@@ -60,7 +60,8 @@ export function basicCombatFrames(samples: BasicCombatSample[], before: PlayerVi
     stage("pools", 475);
     stage("strike", 250, pools);
     const blocked = local.map(({ event }) => event).filter((event) => event.type === "DAMAGE_PREVENTED");
-    const consumed = local.map(({ event }) => event).filter((event) => event.type === "WARD_CHANGED");
+    const consumed = local.map(({ event }) => event).filter((event) =>
+      event.type === "WARD_CHANGED" || event.type === "SHIELD_CHANGED");
     const immune = local.map(({ event }) => event).filter((event) =>
       event.type === "DAMAGE_RESOLVED" && (event.v3?.damage?.incoming ?? 0) > 0 &&
       Array.isArray(event.data?.immuneIds) && event.data.immuneIds.length > 0);
@@ -79,17 +80,20 @@ export function basicCombatFrames(samples: BasicCombatSample[], before: PlayerVi
       // The nth allocation from each incoming pool shares one impact beat.
       const impacts = [guardian[index], shadow[index]].filter((event): event is GameEvent => !!event);
       const prevention = blocked.filter((event) => blockBeat(event) === index);
-      const wards = consumed.filter((event) => prevention.some((block) =>
-        block.v3?.prevention === "CHARACTER_WARD" && block.targetIds?.[0] === event.targetIds?.[0]));
+      const broken = consumed.filter((event) => prevention.some((block) =>
+        block.v3?.prevention === (event.type === "WARD_CHANGED" ? "CHARACTER_WARD" : "FULL_SHIELD") &&
+        block.targetIds?.[0] === event.targetIds?.[0]));
       const hp = new Map(impacts.map((event) => [event.targetIds?.[0], event.after]));
       const applyHp = (unit: PublicUnit | null) => {
         if (!unit) return unit;
         const value = hp.get(unit.instanceId);
         if (!unit.combat) return value == null ? unit : { ...unit, hp: value };
-        const wardSpent = wards.some((event) => event.targetIds?.includes(unit.instanceId));
+        const wardSpent = broken.some((event) => event.type === "WARD_CHANGED" && event.targetIds?.includes(unit.instanceId));
+        const shieldSpent = broken.some((event) => event.type === "SHIELD_CHANGED" && event.targetIds?.includes(unit.instanceId));
         return { ...unit, hp: value ?? unit.hp, combat: {
           ...unit.combat,
           ward: wardSpent ? undefined : unit.combat.ward,
+          fullShield: shieldSpent ? undefined : unit.combat.fullShield,
           normalAttackUsedThisTurn: unit.combat.normalAttackUsedThisTurn || attackers.has(unit.instanceId),
         } };
       };
@@ -99,7 +103,7 @@ export function basicCombatFrames(samples: BasicCombatSample[], before: PlayerVi
         units: { GUARDIAN: active.units.GUARDIAN.map(applyHp), SHADOW: active.units.SHADOW.map(applyHp) },
       });
       stage("impact", count === 1 ? 445 : 400, [
-        ...prevention, ...wards, ...(index === 0 ? immune : []), ...impacts,
+        ...prevention, ...broken, ...(index === 0 ? immune : []), ...impacts,
       ]);
     }
     const removals = local.filter(({ event }) => event.type === "CHARACTER_REMOVED");

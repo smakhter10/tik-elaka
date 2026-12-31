@@ -61,7 +61,7 @@ function scene(id: string, side: Side) {
 type Scene = ReturnType<typeof scene>;
 type Trial = [string, Side, (s: Scene) => void];
 const ward = (unit: CardInstance) => unit.combat?.ward?.amount;
-const shielded = (unit: CardInstance) => unit.combat?.fullShield?.expiresAtTurnEnd;
+const shielded = (unit: CardInstance) => unit.combat?.fullShield;
 
 function attackAtCombat(s: Scene, amount: number) {
   s.ctx.basicCombat();
@@ -214,9 +214,8 @@ describe("V3.1 targeted balance trials", () => {
         if (existing) s.ctx.ward(s.oldest.instanceId, existing);
         s.ctx.runAbility("ON_DEPLOY", s.source);
         expect([ward(s.oldest), ward(s.weakest), ward(s.source)]).toEqual([existing || 1, undefined, undefined]);
-        expect(s.oldest.combat?.ward?.expiresAtTurnEnd).toBe(s.state.turn);
         expireV3Turn(s.state, s.events);
-        expect(ward(s.oldest)).toBeUndefined();
+        expect(ward(s.oldest)).toBe(existing || 1);
       }
 
       const state = match();
@@ -243,7 +242,7 @@ function cases(category: string, trials: Trial[]) {
 cases("C1 Mythological leaders", [
   ["TE-001", G, (s) => {
     expect([s.source.hp, s.oldest.hp, s.weakest.hp, s.left.hp]).toEqual([2, 4, 2, 1]);
-    expect([s.source, s.oldest, s.weakest].map(shielded)).toEqual([4, 4, 4]);
+    expect([s.source, s.oldest, s.weakest].map(shielded)).toEqual([true, true, true]);
     expect(shielded(s.left)).toBeUndefined();
     const late = s.ctx.summon(s.source.instanceId, 1)!;
     expect(shielded(late)).toBeUndefined();
@@ -445,11 +444,14 @@ describe("V3 registered ability interactions", () => {
     const result = commitBoth(state, [{ cardId: "TE-001", lane: 0 }], [{ cardId: "TE-002", lane: 0 }]);
     const entries = result.events.filter(({ type }) => type === "ABILITY_TRIGGERED");
     expect(entries.map(({ actor }) => actor)).toEqual([initiative, otherSide(initiative)]);
-    expect(findUnit(result.state, fragile.instanceId)?.unit.hp).toBe(initiative === G ? 2 : undefined);
+    expect(findUnit(result.state, fragile.instanceId)).toBeNull();
     const pools = result.events.filter(({ type }) => type === "ATTACK_POOL");
     expect(pools.map(({ data }) => data?.amount)).toEqual([0, 6]);
     expect(new Set(pools.map(({ v3 }) => v3?.batchId)).size).toBe(1);
-    expect(!!result.events.find(({ v3 }) => v3?.prevention === "FULL_SHIELD")).toBe(initiative === G);
+    const blocks = result.events.filter(({ v3 }) => v3?.prevention === "FULL_SHIELD");
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.every(({ data }) => data?.basic === (initiative === S))).toBe(true);
+    expect(blocks.some(({ targetIds }) => targetIds?.includes(fragile.instanceId))).toBe(initiative === G);
   });
 
   it("applies Chhayaraj's grouped damage through Lal Durg and character Ward in order", () => {
@@ -468,17 +470,17 @@ describe("V3 registered ability interactions", () => {
       .toEqual(["LOCATION_WARD", "CHARACTER_WARD"]);
   });
 
-  it("keeps Bonbibi's shield through Jolbon's end-turn damage, then expires it", () => {
+  it("breaks only the ally's shield that blocks Jolbon's end-turn hit", () => {
     const state = match("TE-L14");
     echo(state, G, 0, "TE-037", { hp: 6 });
     const played = commitBoth(state, [{ cardId: "TE-001", lane: 0 }], []);
     const result = resolveNext(played.state);
     const prevention = result.events.findIndex((e) => e.type === "DAMAGE_PREVENTED" && e.v3?.prevention === "FULL_SHIELD");
-    const expiry = result.events.findIndex((e) => e.type === "SHIELD_CHANGED");
+    const broken = result.events.findIndex((e) => e.type === "SHIELD_CHANGED" && e.data?.action === "consumed");
     expect(prevention).toBeGreaterThanOrEqual(0);
-    expect(expiry).toBeGreaterThan(prevention);
+    expect(broken).toBeGreaterThan(prevention);
     expect(unitsInLane(result.state.lanes[0], G).map(({ hp }) => hp)).toEqual([7, 2]);
-    expect(unitsInLane(result.state.lanes[0], G).every((unit) => shielded(unit) === undefined)).toBe(true);
+    expect(unitsInLane(result.state.lanes[0], G).map(shielded)).toEqual([undefined, true]);
   });
 
   it("allows one Tahsaan activation for the only available ally and carries it through a location move", () => {
@@ -495,7 +497,7 @@ describe("V3 registered ability interactions", () => {
     expect(next.reactivate(tahsaan.instanceId, activated.instanceId, 1)).toBe(false);
     expect(next.move(activated.instanceId, "LOWER_ADJACENT_SCORE")).toBe(true);
     expect(activated).toMatchObject({ lane: 0, hp: 3, maxHp: 6, attack: 5 });
-    expect([shielded(activated), ward(activated)]).toEqual([4, 2]);
+    expect([shielded(activated), ward(activated)]).toEqual([true, 2]);
     next.basicCombat();
     expect(events.find(({ type, data }) => type === "ATTACK_POOL" && data?.lane === 0)?.data)
       .toMatchObject({ amount: 5, attackerIds: [activated.instanceId] });

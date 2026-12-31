@@ -199,8 +199,9 @@ export interface V3CombatState {
   /** Omit the baseline override to use printed Attack. */
   attackBaseline?: { value: number; expiresAtTurnEnd: number };
   attackModifiers: Array<{ amount: number; expiresAtTurnEnd: number }>;
-  fullShield?: { expiresAtTurnEnd: number };
-  ward?: { amount: number; expiresAtTurnEnd: number };
+  /** Older saved matches used an expiry. Presence now means unbroken protection. */
+  fullShield?: true | { expiresAtTurnEnd: number };
+  ward?: { amount: number; expiresAtTurnEnd?: number };
   oncePerMatchFlags: Partial<Record<V3AbilityId, boolean>>;
   abilityUses: Partial<Record<V3AbilityId, number>>;
 }
@@ -290,6 +291,8 @@ export interface Result {
   reason: "LANES" | "CONCESSION" | "TIMEOUT";
   lanes: ResultLane[];
   claimed: Record<Side, number>;
+  /** Total final location points when equal claims trigger the V3 tiebreaker. */
+  locationPointsTiebreak?: Record<Side, number>;
   concededBy?: Side;
   timedOutSide?: Side;
 }

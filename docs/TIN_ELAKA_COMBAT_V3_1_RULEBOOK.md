@@ -13,7 +13,7 @@ Combat V3 replaces Combat V2 rules where specified here. Use this file for engin
 
 Purpose: make Alokjoti (Guardian) and Chhayabahini (Shadow) mechanically distinct, give each character category meaningful offensive/defensive/support options, make abilities useful with the limited six-turn Energy curve, maintain readable simultaneous combat, and prepare the deterministic engine for eventual multiplayer.
 
-The user explicitly selected Bonbibi's 0 Attack, 2 HP, full shield and 1 HP team heal. The agreed design direction is recorded here, with 6 Energy, local-team scope and current-turn duration as design defaults; Chhayaraj's opposing design and remaining numbers are the proposed V3 baseline from our design discussion, not experimentally validated values. Leader exclusivity is a design default consistent with the artwork roster. The unmodified V3.0 proposal remains available as the historical baseline.
+The user explicitly selected Bonbibi's 0 Attack, 2 HP, Full Shield and 1 HP team heal. Her 6 Energy and local-team scope carry forward to this ruleset, with Full Shield now lasting until broken. Chhayaraj's opposing design and remaining numbers are the proposed V3 baseline from our design discussion. The unmodified V3.0 proposal remains available as the historical baseline.
 
 ## 2. Match configuration
 
@@ -32,11 +32,11 @@ The user explicitly selected Bonbibi's 0 Attack, 2 HP, full shield and 1 HP team
 | Initiative | Random first turn, alternates each turn; affects entry order, not simultaneous basic combat |
 | Basic attacks | Hand-deployed characters this turn plus specifically reactivated older characters; at most once per character per turn |
 | Score | Sum of living characters' current HP for each side in each location |
-| Winner | More controlled locations; equal location counts = draw |
+| Winner | More controlled locations. On equal claims, higher total points across all locations wins. Equal totals draw. |
 | Practice timer | Existing optional planning timer (25 seconds if enabled); never runs during resolution |
 | Pass/concede | Empty plan passes; concede ends match with opponent victory |
 
-No mulligan, hand cap beyond available cards, leader guaranteed draw, mandatory leader, duplicate identity, aggregate HP tiebreak or early automatic win. Reset all match-local state on new match.
+There is no mulligan, hand cap beyond available cards, guaranteed leader draw, mandatory leader, duplicate identity or early automatic win. Reset all match-local state on a new match.
 
 ## 3. Definitions and state
 
@@ -52,7 +52,7 @@ No mulligan, hand cap beyond available cards, leader guaranteed draw, mandatory 
 
 Energy (E) is paid on commit. Base Attack (ATK) is printed combat contribution, never location score. Printed HP initializes both max HP and current HP, prior to modifiers. Living means current HP > 0.
 
-Instance state: unique instance ID, definition identity/faction, owner, current lane and physical slot, initial deployment sequence, deployment turn, origin (hand/summon), current and max HP, temporary Attack baseline/modifiers, Ward amount/expiry, full-shield expiry, reactivation and normal-attack flags, once-per-match flags/counters. All changes are authoritative engine state.
+Instance state: unique instance ID, definition identity/faction, owner, current lane and physical slot, initial deployment sequence, deployment turn, origin (hand/summon), current and max HP, temporary Attack baseline/modifiers, active Ward amount, active Full Shield, reactivation and normal-attack flags, once-per-match flags/counters. All changes are authoritative engine state.
 
 - Effective Attack = max(0, temporary baseline + additive modifiers). Baseline defaults to printed ATK. A copy effect changes the baseline for this turn; no recursive copying of future conditions. Copy floor is own printed ATK; copy cap limits only the copied baseline, not subsequent bonuses.
 - Attack bonuses/debuffs expire at end of turn, unless a definition explicitly states otherwise. A buff alone never makes an older card eligible to attack.
@@ -71,7 +71,7 @@ Instance state: unique instance ID, definition identity/faction, owner, current 
 7. **Simultaneous basic combat:** calculate one attack pool per side per lane, using only eligible living units and final ATK. Compute both opposing allocations in all lanes from the same pre-basic snapshot. Commit all HP, prevention and death changes together, then mark participating units as having used their normal attack (including zero-ATK/empty-target attacks).
 8. **Reactions:** process qualifying surviving on-damage characters from the committed batch in ascending deployment sequence; resolve any chained reaction queue deterministically.
 9. **End of turn:** resolve living character end-turn abilities in ascending initial deployment sequence, then active scheduled and recurring location end-turn abilities left-to-right. Resolve any reactions after each event/batch. Protection still applies during these effects.
-10. **Score and cleanup:** after all end-turn effects, if T6, compute final winner; otherwise expire current-turn Attack modifiers, shields, wards and reactivation flags, clear unspent Energy, alternate initiative, advance. Expiry never changes HP. Match end also clears pending gameplay state on rematch.
+10. **Score and cleanup:** after all end-turn effects, if T6, compute final winner; otherwise expire current-turn Attack modifiers and reactivation flags, clear unspent Energy, alternate initiative, advance. Unbroken shields and Wards remain on their characters. Match end clears pending gameplay state on rematch.
 
 Draw, summon, movement, reactivation, ward, shield and healing do not themselves replay an entry ability. Damage may kill a new character before basic combat; such a character contributes no basic attack. A character killed in the simultaneous basic batch still contributed its snapshotted attack.
 
@@ -89,8 +89,8 @@ Example: Shadow has an older 2 ATK card. Play Shadow Tahsaan (3 E, 2 ATK). His e
 ## 6. Basic attacks, direct damage and overflow
 
 - Basic combat is automatic; no targets chosen by player. One incoming pool per attacking side per lane. Empty enemy lane or pool zero wastes damage. No storage, no cross-lane overflow, no attacks from unreactivated old cards.
-- Weakest-first means current HP ascending, then oldest initial deployment sequence. Full-immunity targets are excluded before allocating overflow.
-- Reduce the incoming event by applicable lane ward (Section 7); traverse vulnerable targets in the snapshot order. A character ward absorbs up to its stored amount from the remaining budget, then allocate min(remaining, current HP). Deduct both absorbed and actual damage from the budget. Continue to next target if budget remains. Never re-sort mid-event. Discard leftover budget after all targets exhausted.
+- Weakest-first means current HP ascending, then oldest initial deployment sequence. Location-immune targets are excluded before allocating overflow.
+- Traverse targets in snapshot order. If the first target has Full Shield, it breaks and absorbs the whole pool before a lane ward can apply. Otherwise reduce the incoming event by any applicable lane ward (Section 7). At each target, Full Shield absorbs the entire remaining pool, while character Ward absorbs up to its stored amount before HP damage. Deduct both absorbed and actual damage from the budget. Continue to the next target if budget remains. Never re-sort mid-event. Discard leftover budget after all targets are exhausted.
 - Direct damage hits only its selected target, has no overflow and can be prevented. Separate explicit overflow abilities use the same weakest-first procedure but do not count as basic attacks.
 - Multi-target direct abilities specify a common target snapshot (Chhayaraj), then process damage allocations in oldest deployment order, preserving individual direct-hit boundaries, with deaths committed and reactions checked after the complete group. Each direct hit is a damage event for ward consumption. No retargeting after selection. Apply a target's immunity before wards.
 - Damage-based healing uses actual HP removed AFTER prevention and overkill clamping, not printed damage. No damage = no drain heal. If healing target requires injury, select it when that sub-effect begins. Resolve damage reactions before the next written sub-effect; if source dies, remaining source-dependent sub-effects are skipped.
@@ -98,7 +98,7 @@ Example: Shadow has an older 2 ATK card. Play Shadow Tahsaan (3 E, 2 ATK). His e
 Examples:
 - 6 incoming vs HP [2,4,6], no protection: first two die, 6 survives.
 - 5 incoming vs HP [2 with Ward 2,4]: spend 2 on Ward, 2 on HP, 1 on next; remaining HP [0,3].
-- 5 incoming vs HP [2 full-shielded,4,6]: ignore shielded unit, destroy 4, reduce 6 to 5. Shielded unit survives untouched.
+- 5 incoming vs HP [2 with Full Shield,4,6]: Full Shield absorbs all 5 and breaks. All three keep their current HP.
 - Guardian newly deployed 3 ATK / 5 HP vs Shadow 2 ATK / 4 HP, no abilities: both attack; resulting HP 3 vs 1. If both attacks are lethal, both die.
 - A lane with all targets immune receives zero damage; an incoming pool is discarded and does not consume a lane ward.
 
@@ -106,8 +106,8 @@ Examples:
 
 | Mechanic | Exact V3 behavior |
 |---|---|
-| Full shield | Character receives no HP damage from any source until current turn ends; non-damage effects and movement still possible. No stacking or extra duration. Follows the character when moving. |
-| Ward X | Character-level one-hit mitigation, absorbs up to X from first eligible incoming positive damage event that reaches it; entire Ward is consumed even if incoming damage < X. New Ward on same active character keeps max(existing,new), not sum. Current-turn duration only. |
+| Full Shield | Blocks the entire first eligible positive damage hit and then breaks. Carries over between turns and follows a moving character. Reapplying doesn't stack. |
+| Ward X | Absorbs up to X from the first eligible positive damage hit that reaches it. The Ward breaks on that hit even if the damage is lower than X. Carries over between turns and follows a moving character. Reapplying keeps the stronger Ward. |
 | Lal Durg | Separate V2 permanent-location once-per-side-per-match ward. Reduce first positive eligible incoming event here by 2 before character Ward. Lane ward is consumed if it prevents the entire event. No expiry until used. |
 | Bhashar Alok | Ongoing lane immunity; characters here take no HP damage from any source. Follows current occupancy, not a carried buff. |
 | Heal X | Restores up to X missing HP; no overheal, no resurrection. |
@@ -116,9 +116,9 @@ Examples:
 | Drain | Deal direct damage and heal the specified friendly target by actual HP lost (unless a definition specifies a different follow-up). |
 | Reaction | Triggers only after a qualifying character survives positive actual HP loss. Mark once-per-match used when queued. |
 
-Precedence: no eligible damage target / immunity -> lane ward -> character ward -> HP loss -> death -> applicable surviving reactions. If a direct target is shielded/immune, neither ward is consumed. If the lane ward absorbs the entire event, no character ward is consumed. Full shield does not remove a stored ward. Prevention from immunity does not consume a finite overflow budget; Ward prevention does. No on-damage reactions from zero HP loss.
+Location immunity protects Full Shield and both kinds of Ward from consumption. Full Shield breaks before lane Ward if the hit first reaches a shielded target. If a lane Ward absorbs the whole event, no character protection is consumed. After protection, apply HP loss, death and any surviving reactions. Full Shield and Ward absorb overflow budget. Location immunity skips the target without spending budget. Zero HP loss cannot trigger damage reactions.
 
-**Bonbibi — Sanctuary of the Forest:** 6 E, 0 ATK, 2 HP. On entry heal every current living friendly character here by 1 (including herself; max HP cap), then grant full shield through end of current turn to that same surviving local formation, including herself. Allies arriving later do not automatically gain shield; damage already suffered earlier in this turn is not retroactively prevented. It is possible for Bonbibi or another ally to die before the ability resolves. Not a global shield, not permanent, not a resurrect.
+**Bonbibi — Sanctuary of the Forest:** 6 E, 0 ATK, 2 HP. On entry heal every current living friendly character here by 1 (including herself; max HP cap), then grant each of those characters a Full Shield that lasts until its first eligible hit. The effect applies to the living formation in her location when the ability resolves.
 
 **Chhayaraj — Reign of Shadows:** 6 E, 6 ATK, 2 HP. On entry deal 1 direct damage to every living enemy here using the common-target group rule. Contribute his 6 base ATK if alive at basic combat start. Protection can negate damage. He does not copy Attack or permanently weaken enemies.
 
@@ -126,7 +126,7 @@ Precedence: no eligible damage target / immunity -> lane ward -> character ward 
 
 **Shadow Shakib Sheraan — Dark Grand Entrance:** 5 E, 5 ATK, 5 HP. On his hand-deployment turn, gain +2 ATK this turn if at least two living enemies occupy his location at combat-start. His printed Energy is 5 for costs and location checks.
 
-**Guardian Tahsaan — Celestial Chorus:** 3 E, 2 ATK, 4 HP. On entry, heal every other living ally here by 1. If the formation restored zero actual HP in total, grant Ward 1 to the oldest other living ally here. If no such ally exists, the fallback has no effect. The standard nonstacking Ward and current-turn expiry apply.
+**Guardian Tahsaan — Celestial Chorus:** 3 E, 2 ATK, 4 HP. On entry, heal every other living ally here by 1. If the formation restored zero actual HP in total, grant Ward 1 to the oldest other living ally here. If no such ally exists, the fallback has no effect. The Ward stays until the first eligible hit and retains the stronger amount if reapplied.
 
 ## 8. Targeting, timing and movement
 
@@ -170,14 +170,14 @@ All effects symmetric across factions. Apply only when revealed. Once-per-side f
 
 HP score = sum of living units' current HP per side per lane. Includes tokens. No ATK, printed HP, prevention, unspent energy or hidden power contributes. Update score after every committed state change; presentation may replay its corresponding historical snapshots.
 
-After all T6 effects and reaction queues, claim each lane by greater HP; equal HP means neutral. More claimed lanes wins (including 1–0 with two neutral lanes); equal claimed counts draw. No total-HP tiebreak. Match result must be computed once, then presented via existing battlefield VICTORY/DEFEAT/DRAW and fade before results screen. Concede uses existing result flow. Animation cannot change outcome.
+After all T6 effects and reaction queues, claim each lane by its higher final score. Equal scores leave the lane neutral. The side with more claims wins. When claims tie, add each side's final points across all three locations, including neutral locations. Higher total wins. Equal totals draw. The engine computes the result once for presentation and history. A concession uses the existing result flow.
 
 ## 11. Presentation and AI integration
 
 - Keep existing drag/drop deployment and tap/click inspect. Display variant name, energy, Attack, current/max HP and exact faction-specific ability in inspector, deck builder, collection, rules/tutorial and AI views. At compact widths prioritize numeric legibility. Do not leak opponent hidden information.
-- Use existing damage/heal sprites only. Full shield: translucent blue/cyan overlay over the whole card, with shield indicator/text; Ward: distinct partial protection icon/outline and amount. Reactivation: visible source spotlight, target pulse/connection and short "Attacks again" label; highlight target in both planning explanation and combat replay as appropriate. Attack debuff, reinforcement, direct hit, draw, move, death and summon use existing CSS/asset effects. Distinguish healing from reinforcement and prevented damage from HP loss. Full-shield and Ward expiry clear appropriate tint/icons.
+- Use existing damage/heal sprites only. Full Shield has a translucent blue/cyan overlay over the whole card, with shield indicator/text. Ward has a partial protection icon and amount. Remove the relevant tint or icon on the hit that breaks the protection. Reactivation uses the source spotlight, target pulse and short "Attacks again" label. Existing CSS and assets cover the other combat effects.
 - Cinematic ability spotlight and card enlargement, dim board except relevant target/source/lane, then return to board. During normal combat, replay left -> middle -> right; show both sides' eligible attackers, mitigation, hit amounts, HP updates, deaths and lane winner. This is visual sequencing only: never run authoritative combat lane-by-lane or side-by-side. Timing, speed, skip, reduced-motion or refresh must not change deterministic state.
-- Emit ordered typed events with stable event/instance IDs, faction definition references, source/target lane, phase, ability ID, actual HP changes, prevention kind/amount, effective attack, ward/shield apply/consume/expire, reactivation, scoring and result. Group simultaneous basic deltas under one batch ID; snapshots for playback must agree with the authoritative state.
+- Emit ordered typed events with stable event/instance IDs, faction definition references, source/target lane, phase, ability ID, actual HP changes, prevention kind/amount, effective attack, Ward or shield application and consumption, reactivation, scoring and result. Group simultaneous basic deltas under one batch ID. Playback snapshots must agree with the authoritative state.
 - The bot uses only own hand and legal public observations; no opponent hand, unrevealed location IDs or private plans. Update heuristic to estimate actual HP, protection, reactivation value, damage caps, lane control, heal eligibility, movements, energy/slots and reaction risks. Bounded deterministic search; no external AI API. Prefer legal useful plays to unnecessary effects on nonexistent targets; no hardcoded faction advantage.
 
 ## 12. Migration and test requirements
@@ -195,8 +195,8 @@ Minimum acceptance checks:
 - Old units do not attack unless successful reactivation; buff/move alone doesn't reactivate. Tokens never reactivate. Older eligible unit hits once, follows movement, dies before snapshot -> no attack, dead in simultaneous batch -> still attacks as captured. Expiry resets next turn. No re-entry.
 - Shadow Tahsaan selects oldest among equal lowest ATK eligible older allies; his +1 buff and reactivation occur together. Guardian Nahid respects <=2 effective ATK threshold. Already reactivated targets excluded.
 - Both opposing pools in all lanes derive from shared snapshot, including lethal reciprocal attacks and zero targets. Weakest HP/tie overflow, direct no-overflow, correct overkill, Ward absorption consumes budget, no negative HP.
-- Full shield prevents direct/basic/reaction/location damage; shielded targets skipped on overflow; neither Ward consumed by immunity. Partial Ward consumed once, nonstacking stronger-only, expires. Lane ward precedes unit ward; no target means no consumption. Test Bhashar and Lal Durg with Bonbibi and Chhayaraj.
-- Bonbibi heals 1 each living ally here and shields local living allies incl self through T6 final effects, no global effects. Later arrivals unshielded. Pre-ability death, already missing HP, empty lane, direct hit earlier in entry order, movement and protected reaction tests.
+- Full Shield and Ward persist into later turns and break on their next eligible hit. Test shield absorption during overflow and the precedence of Bhashar Alok, Full Shield and both Wards. No available target means no protection is consumed.
+- Bonbibi heals 1 HP for each living local ally and shields that formation, including herself. Test pre-ability death, missing HP, later arrivals, movement and protected reactions.
 - Chhayaraj direct hits across enemy formation from common snapshot; each target Ward applies, no overflow on direct, basic pool separately if alive. No old copy ability.
 - Drain based on actual HP lost; reinforce vs heal difference; caps, no resurrection, no healing without target. Nishor one reaction after surviving positive damage. All conditional ATK modifiers use snapshot; Shadow Xefera applies only to eligible enemy attackers incl reactivated; zero Attack clamp after sum.
 - Each playable definition has positive/negative/edge test as relevant; all 18 location regression tests (timing, deferral, placement, movement, once flags, T6 scoring). No generic fallback effect missing faction specificity.

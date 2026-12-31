@@ -8,7 +8,7 @@
     "role": "Ultimate protector/healer",
     "ability": {
       "name": "Sanctuary of the Forest",
-      "description": "Heal every living ally here by 1, including herself, then give that living formation full shield until end of current turn.",
+      "description": "Heal every living ally here by 1, including herself, then give each of them a Full Shield that blocks their next eligible hit.",
       "timings": [
         "ON_DEPLOY"
       ]

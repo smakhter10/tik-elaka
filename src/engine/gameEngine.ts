@@ -425,10 +425,9 @@ function advanceTurn(state: MatchState, events: GameEvent[]): void {
     const result = resolveFinalScores(state);
     state.result = result;
     state.phase = "FINISHED";
-    const scores = getLaneScores(state);
     pushEvent(state, events, {
       type: "SCORE_UPDATED",
-      message: `Final scores — Guardian ${scores.GUARDIAN.join("/")}, Shadow ${scores.SHADOW.join("/")}`,
+      message: `Final scores — Guardian ${result.lanes.map((lane) => lane.guardianScore).join("/")}, Shadow ${result.lanes.map((lane) => lane.shadowScore).join("/")}`,
       data: { result },
     });
     pushEvent(state, events, {
@@ -436,7 +435,7 @@ function advanceTurn(state: MatchState, events: GameEvent[]): void {
       message:
         result.winner === "DRAW"
           ? "Match ended in a draw"
-          : `${result.winner === "GUARDIAN" ? "Guardian" : "Shadow"} wins`,
+          : `${result.winner === "GUARDIAN" ? "Guardian" : "Shadow"} wins${result.locationPointsTiebreak ? " on total location points" : ""}`,
       data: { winner: result.winner, reason: result.reason },
     });
     return;

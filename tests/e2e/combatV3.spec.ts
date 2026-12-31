@@ -76,16 +76,16 @@ test("Guardian V3 flags and repairs a legacy deck, then plays six turns and rema
 });
 
 const finalCases = [
-  { seed: 2, outcome: "Victory", scores: [[7, 4], [0, 2], [6, 0]],
+  { seed: 2, outcome: "Victory", reason: "Guardian claimed 2 locations.", scores: [[7, 6], [0, 2], [6, 0]],
     plays: [[1,"TE-027",0],[2,"TE-048",0],[3,"TE-017",2],[4,"TE-040",0],[5,"TE-032",2],[5,"TE-054",1],[6,"TE-031",0],[6,"TE-052",0]] },
-  { seed: 7, outcome: "Defeat", scores: [[11, 4], [0, 3], [0, 2]],
+  { seed: 7, outcome: "Defeat", reason: "Shadow claimed 2 locations.", scores: [[11, 4], [0, 3], [0, 2]],
     plays: [[2,"TE-039",1],[3,"TE-032",1],[4,"TE-042",0],[5,"TE-054",0],[5,"TE-017",2],[6,"TE-031",0],[6,"TE-052",1],[6,"TE-048",0]] },
-  { seed: 11, outcome: "Draw", scores: [[1, 1], [5, 0], [0, 2]],
+  { seed: 11, outcome: "Victory", reason: "Guardian won the location-points tiebreaker, 6 to 3.", scores: [[1, 1], [5, 0], [0, 2]],
     plays: [[1,"TE-048",0],[2,"TE-031",2],[3,"TE-054",0],[3,"TE-027",2],[4,"TE-040",1],[5,"TE-039",1],[5,"TE-032",2],[6,"TE-042",1]] },
 ] as const;
 
-for (const { seed, outcome, plays, scores } of finalCases) {
-  test(`shows the V3.1 ${outcome} with authoritative final HP`, async ({ page }) => {
+for (const { seed, outcome, reason, plays, scores } of finalCases) {
+  test(`shows the V3.1 ${outcome} with authoritative final HP at seed ${seed}`, async ({ page }) => {
     await page.goto(`/?seed=${seed}`);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByLabel("Combat playback").selectOption("instant");
@@ -103,6 +103,7 @@ for (const { seed, outcome, plays, scores } of finalCases) {
       await page.getByTestId("lock-turn").click();
     }
     await expect(page.getByTestId("results-headline")).toHaveText(outcome);
+    await expect(page.getByTestId("results-reason")).toHaveText(reason);
     await expect(page.getByTestId("result-artwork")).toHaveAttribute("src", new RegExp(outcome.toLowerCase()));
     for (const [lane, [guardian, shadow]] of scores.entries()) {
       await expect(page.getByTestId(`result-lane-${lane}-g-score`)).toHaveText(String(guardian));

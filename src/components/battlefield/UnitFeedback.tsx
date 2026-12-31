@@ -12,8 +12,8 @@ export function UnitFeedback({ unit, view, ghost }: { unit: PublicUnit; view: Pl
   const handler = location.revealed && location.definitionId && getLocationDefinition(location.definitionId)?.handler;
   const immunity = handler === "TE-L09";
   const ward = handler === "TE-L08" && location.counters[unit.owner] === 0;
-  const shield = !!unit.combat?.fullShield && unit.combat.fullShield.expiresAtTurnEnd >= view.turn;
-  const characterWard = unit.combat?.ward && unit.combat.ward.expiresAtTurnEnd >= view.turn ? unit.combat.ward : undefined;
+  const shield = !!unit.combat?.fullShield;
+  const characterWard = unit.combat?.ward;
   const reactivated = unit.combat?.reactivatedThisTurn && !unit.combat.normalAttackUsedThisTurn && unit.hp > 0;
   const events = frame?.events.filter((event) =>
     event.sourceId === unit.instanceId || event.targetIds?.includes(unit.instanceId) ||

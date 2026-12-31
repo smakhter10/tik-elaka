@@ -1,4 +1,5 @@
 import type { Result, Side } from "../engine/types";
+import { otherSide } from "../engine/helpers";
 import type { PlaybackSpeed } from "../services/preferences";
 import { SPEED_FACTOR } from "./combatPlayback";
 import { SIDE_LABEL } from "../utils/describe";
@@ -30,6 +31,12 @@ export function outcomeSummary(result: Result, side: Side): string {
   }
   if (result.reason === "CONCESSION") {
     return result.concededBy === side ? "You conceded the match." : "Your opponent conceded the match.";
+  }
+  const totals = result.locationPointsTiebreak;
+  if (totals) {
+    if (result.winner === "DRAW") return `Both factions tied at ${totals.GUARDIAN} total location points.`;
+    const winner = result.winner;
+    return `${SIDE_LABEL[winner]} won the location-points tiebreaker, ${totals[winner]} to ${totals[otherSide(winner)]}.`;
   }
   if (result.winner === "DRAW") return "Both factions claimed the same number of locations.";
   const count = result.claimed[result.winner];

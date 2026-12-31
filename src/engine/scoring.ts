@@ -1,6 +1,7 @@
 import type { LaneIndex, MatchState, Result, ResultLane, Side } from "./types";
 import { laneHpTotal, otherSide } from "./helpers";
 import { computeFinalLocationBonuses } from "./locations";
+import { usesV3 } from "./v3Rules";
 
 export type LaneScores = Record<Side, [number, number, number]>;
 
@@ -45,7 +46,7 @@ export function computeLaneResults(state: MatchState): {
     const shadowHp = shadowBaseScore;
 
     // §9: greater HP claims the lane; equal values (including 0–0) are neutral.
-    // No tiebreaks of any kind.
+    // An equal lane stays neutral even if the match uses a points tiebreaker.
     let claimedBy: Side | "NEUTRAL" = "NEUTRAL";
     if (guardianScore > shadowScore) claimedBy = "GUARDIAN";
     else if (shadowScore > guardianScore) claimedBy = "SHADOW";
@@ -71,12 +72,23 @@ export function computeLaneResults(state: MatchState): {
 
 export function resolveFinalScores(state: MatchState): Result {
   const { lanes, claimed } = computeLaneResults(state);
-  // §9: higher claimed-location count wins (including 1–0); equal counts draw.
-  let winner: Side | "DRAW";
-  if (claimed.GUARDIAN > claimed.SHADOW) winner = "GUARDIAN";
-  else if (claimed.SHADOW > claimed.GUARDIAN) winner = "SHADOW";
-  else winner = "DRAW";
-  return { winner, reason: "LANES", lanes, claimed };
+  const result: Result = { winner: leadingSide(claimed), reason: "LANES", lanes, claimed };
+  if (result.winner === "DRAW" && usesV3(state)) {
+    const totals: Record<Side, number> = { GUARDIAN: 0, SHADOW: 0 };
+    for (const lane of lanes) {
+      totals.GUARDIAN += lane.guardianScore;
+      totals.SHADOW += lane.shadowScore;
+    }
+    result.locationPointsTiebreak = totals;
+    result.winner = leadingSide(totals);
+  }
+  return result;
+}
+
+function leadingSide(scores: Record<Side, number>): Side | "DRAW" {
+  if (scores.GUARDIAN > scores.SHADOW) return "GUARDIAN";
+  if (scores.SHADOW > scores.GUARDIAN) return "SHADOW";
+  return "DRAW";
 }
 
 export function makeConcessionResult(state: MatchState, concededBy: Side): Result {

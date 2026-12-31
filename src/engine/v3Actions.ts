@@ -99,22 +99,19 @@ export function grantV3Protection(
 ): boolean {
   const target = livingUnit(state, targetId);
   if (!target?.combat || amount <= 0) return false;
-  const until = { expiresAtTurnEnd: state.turn };
   const { combat } = target;
-  const before = protection === "SHIELD"
-    ? Number((combat.fullShield?.expiresAtTurnEnd ?? -1) >= state.turn)
-    : (combat.ward?.expiresAtTurnEnd ?? -1) >= state.turn ? combat.ward!.amount : 0;
+  const before = protection === "SHIELD" ? Number(!!combat.fullShield) : combat.ward?.amount ?? 0;
   const after = protection === "SHIELD" ? 1 : Math.max(before, amount);
   if (before === after) return false;
-  if (protection === "SHIELD") combat.fullShield = until;
-  else combat.ward = { ...until, amount: after };
+  if (protection === "SHIELD") combat.fullShield = true;
+  else combat.ward = { amount: after };
   protectionEvent(state, events, target, protection, before, after, "applied", origin);
   return true;
 }
 
 export function protectionEvent(
   state: MatchState, events: GameEvent[], target: CardInstance, protection: "SHIELD" | "WARD",
-  before: number, after: number, action: "applied" | "consumed" | "expired", origin?: V3EventDetails,
+  before: number, after: number, action: "applied" | "consumed", origin?: V3EventDetails,
 ) {
   pushEvent(state, events, {
     type: protection === "SHIELD" ? "SHIELD_CHANGED" : "WARD_CHANGED",
@@ -144,15 +141,6 @@ export function expireV3Turn(state: MatchState, events: GameEvent[]) {
   for (const unit of allUnits(state)) {
     const { combat } = unit;
     if (!combat) continue;
-    if (combat.fullShield && combat.fullShield.expiresAtTurnEnd <= state.turn) {
-      delete combat.fullShield;
-      protectionEvent(state, events, unit, "SHIELD", 1, 0, "expired");
-    }
-    if (combat.ward && combat.ward.expiresAtTurnEnd <= state.turn) {
-      const { amount } = combat.ward;
-      delete combat.ward;
-      protectionEvent(state, events, unit, "WARD", amount, 0, "expired");
-    }
     combat.reactivatedThisTurn = false;
     combat.normalAttackUsedThisTurn = false;
     if (combat.attackBaseline && combat.attackBaseline.expiresAtTurnEnd <= state.turn) delete combat.attackBaseline;

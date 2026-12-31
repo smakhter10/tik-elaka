@@ -17,6 +17,11 @@ const lessons = [
   ["Claim", "Read each Echo and revealed location for its ability and timing. At the end of turn 6, add the current HP of each side's surviving Echoes in each location. Higher HP claims that location. Equal HP is neutral. The side with more claimed locations wins. Equal claims draw."],
 ];
 
+const v3Lessons: Record<string, string> = {
+  Resolve: "Both plans commit before any Echo is placed. Entry abilities resolve in initiative order. Living new Echoes and reactivated older Echoes attack in simultaneous pools from their current locations.",
+  Claim: "At the end of turn 6, the higher score claims each location. Equal scores leave that location neutral. The side with more locations wins. If claims are tied, add up both sides' points across all locations. Draw only if those totals also tie.",
+};
+
 export function HowToPlayScreen() {
   const goTo = useAppStore((s) => s.goTo);
   const [inspectExample, setInspectExample] = useState(false);
@@ -37,13 +42,11 @@ export function HowToPlayScreen() {
       <div className="te-guide__layout">
         <ol className="te-lessons">
           {lessons.map(([title, copy]) => (
-            <li key={title}><h2>{title}</h2><p>{rules && title === "Resolve"
-              ? "Both plans commit before any Echo is placed. Entry abilities resolve in initiative order. Living new Echoes and reactivated older Echoes attack in simultaneous pools from their current locations."
-              : copy}</p></li>
+            <li key={title}><h2>{title}</h2><p>{rules ? v3Lessons[title] ?? copy : copy}</p></li>
           ))}
           {rules && <>
             <li><h2>Reactivation</h2><p>An eligible older Echo played from hand can join this turn’s basic combat once. Summoned tokens cannot reactivate.</p></li>
-            <li><h2>Protection</h2><p>Full Shield prevents all HP damage for the turn. Ward absorbs up to its stated amount from the first eligible hit, after location protection.</p></li>
+            <li><h2>Protection</h2><p>Full Shield and Ward carry over between turns until broken. Full Shield blocks the first eligible hit completely. Ward absorbs up to its stated amount from the first hit that reaches it after other protection.</p></li>
             <li><h2>Support and reactions</h2><p>Reinforcement raises both current and maximum HP. Life Drain heals by the HP actually lost. Damage reactions require the Echo to survive a hit that removes HP.</p></li>
           </>}
         </ol>

@@ -45,7 +45,7 @@ function CardBody({ def, side, unit }: { def: CardDefinition | V3CardDefinition;
         {data.timings && <p className="te-inspector__meta">{data.timings} · {data.role}</p>}
         <p>{data.abilityDescription}</p>
         {!!uses && ability?.usageLimit && <p className="te-inspector__meta">{uses}/{ability.usageLimit.maxPerMatch} uses spent.</p>}
-        {unit?.combat?.fullShield && <p className="te-inspector__meta">Full Shield prevents all HP damage this turn.</p>}
+        {unit?.combat?.fullShield && <p className="te-inspector__meta">Full Shield blocks the next eligible hit completely, then breaks.</p>}
         {unit?.combat?.ward && <p className="te-inspector__meta">Ward {unit.combat.ward.amount} absorbs damage from the next eligible hit.</p>}
         {unit?.combat?.reactivatedThisTurn && <p className="te-inspector__meta">Reactivated for this turn’s basic combat.</p>}
         {unit?.flags.reactionUsed === true && <p className="te-inspector__meta">Second Act spent this match.</p>}

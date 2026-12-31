@@ -13,7 +13,8 @@ interface Target {
   unit: CardInstance;
   hp: number;
   ward: number;
-  immunity?: Prevention;
+  shield: boolean;
+  locationImmune: boolean;
 }
 
 interface Change {
@@ -56,9 +57,9 @@ export class V3DamageBatch {
     const { combat } = unit;
     const target: Target = {
       unit, hp: unit.hp,
-      ward: combat?.ward && combat.ward.expiresAtTurnEnd >= this.state.turn ? combat.ward.amount : 0,
-      immunity: location.revealed && location.definitionId === "TE-L09" ? "LOCATION_IMMUNITY"
-        : (combat?.fullShield?.expiresAtTurnEnd ?? -1) >= this.state.turn ? "FULL_SHIELD" : undefined,
+      ward: combat?.ward?.amount ?? 0,
+      shield: !!combat?.fullShield,
+      locationImmune: location.revealed && location.definitionId === "TE-L09",
     };
     this.targets.set(unit.instanceId, target);
     return target;
@@ -67,7 +68,7 @@ export class V3DamageBatch {
   private startHit(amount: number, targets: Target[], lane?: LaneIndex, actor = this.source?.side): Hit {
     const hit: Hit = {
       actor, lane, targetIds: targets.map(({ unit }) => unit.instanceId),
-      immuneIds: targets.filter(({ immunity }) => immunity).map(({ unit }) => unit.instanceId),
+      immuneIds: targets.filter(({ locationImmune }) => locationImmune).map(({ unit }) => unit.instanceId),
       result: { incoming: Math.max(0, amount), prevented: 0, actualHpLost: 0, overkill: 0, unused: 0 },
       changes: [],
     };
@@ -94,6 +95,10 @@ export class V3DamageBatch {
   private allocate(hit: Hit, target: Target, incoming: number): number {
     let remaining = incoming;
     if (remaining <= 0) return remaining;
+    if (target.shield) {
+      target.shield = false;
+      return this.prevent(hit, target, "FULL_SHIELD", remaining, 0);
+    }
     if (target.ward > 0) {
       remaining = this.prevent(hit, target, "CHARACTER_WARD", remaining,
         Math.max(0, remaining - target.ward), target.ward);
@@ -120,10 +125,10 @@ export class V3DamageBatch {
       if (!target || target.hp <= 0) {
         hit.result.unused = incoming;
         hit.targetIds = []; // An absent target identity is not a presentation target.
-      } else if (target.immunity && incoming > 0) {
-        this.prevent(hit, target, target.immunity, incoming, 0);
+      } else if (target.locationImmune && incoming > 0) {
+        this.prevent(hit, target, "LOCATION_IMMUNITY", incoming, 0);
       } else {
-        hit.result.overkill = this.allocate(hit, target, this.applyLaneWard(hit, target, incoming));
+        hit.result.overkill = this.allocate(hit, target, target.shield ? incoming : this.applyLaneWard(hit, target, incoming));
       }
       return hit.result;
     });
@@ -133,14 +138,15 @@ export class V3DamageBatch {
     const targets = unitsInLane(this.state.lanes[lane], otherSide(actor)).filter(({ hp }) => hp > 0)
       .map((unit) => this.snapshot(unit));
     const hit = this.startHit(amount, targets, lane, actor);
-    const vulnerable = targets.filter((target) => !target.immunity && target.hp > 0)
+    const vulnerable = targets.filter((target) => !target.locationImmune && target.hp > 0)
       .sort((a, b) => a.hp - b.hp || a.unit.deploymentSequence - b.unit.deploymentSequence);
     if (!vulnerable.length) {
       // Immunity skips overflow targets without spending any of the pool.
       hit.result.unused = hit.result.incoming;
       return hit.result;
     }
-    let remaining = this.applyLaneWard(hit, vulnerable[0]!, hit.result.incoming);
+    const first = vulnerable[0]!;
+    let remaining = first.shield ? hit.result.incoming : this.applyLaneWard(hit, first, hit.result.incoming);
     for (const target of vulnerable) {
       remaining = this.allocate(hit, target, remaining);
       if (remaining <= 0) break;
@@ -156,8 +162,10 @@ export class V3DamageBatch {
     for (const target of this.targets.values()) {
       target.unit.hp = target.hp;
     }
-    for (const hit of this.hits) for (const { ward, target } of hit.changes) {
-      if (ward && target.unit.combat) delete target.unit.combat.ward;
+    for (const { changes } of this.hits) for (const { ward, target, type } of changes) {
+      if (!target.unit.combat) continue;
+      if (ward) delete target.unit.combat.ward;
+      if (type === "FULL_SHIELD") delete target.unit.combat.fullShield;
     }
     const damaged = new Set<string>();
     for (const hit of this.hits) {
@@ -182,6 +190,7 @@ export class V3DamageBatch {
             v3: { ...v3, prevention: change.type },
           });
           if (change.ward) protectionEvent(state, events, unit, "WARD", change.ward, 0, "consumed", metadata);
+          if (change.type === "FULL_SHIELD") protectionEvent(state, events, unit, "SHIELD", 1, 0, "consumed", metadata);
         }
       }
       pushEvent(state, events, {

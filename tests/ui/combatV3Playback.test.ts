@@ -6,7 +6,7 @@ import { applyCommand } from "../../src/engine/gameEngine";
 import { createMatch, getPlayerView } from "../../src/engine/gameState";
 import type { CardInstance, LaneIndex, Side } from "../../src/engine/types";
 import { newV3CombatState } from "../../src/engine/v3Rules";
-import { abilityImpact, immuneTargets } from "../../src/store/abilityPresentation";
+import { abilityImpact } from "../../src/store/abilityPresentation";
 import { resolveTurnPlayback, type CombatFrame } from "../../src/store/combatPlayback";
 import { resetUiSchedulingForTests, useAppStore } from "../../src/store/useAppStore";
 import { DEFAULT_PREFERENCES } from "../../src/services/preferences";
@@ -48,27 +48,26 @@ function unit(frame: CombatFrame | undefined, id: string) {
 const at = (cardId: string, lane: LaneIndex = 0) => ({ cardId, lane });
 
 describe("V3 event playback", () => {
-  it("applies Bonbibi's shield to her local formation through Jolbon, then clears it", () => {
-    const { state, add, replay } = scene(4, ["TE-L14", "TE-L03", "TE-L02"]);
+  it("shows Bonbibi's local shields until Jolbon breaks the shield it hits", () => {
+    const { add, replay } = scene(4, ["TE-L14", "TE-L03", "TE-L02"]);
     const friend = add(G, 0, "TE-037", { hp: 6 });
     const distant = add(G, 1, "TE-027");
     add(S, 0, "TE-037", { hp: 8 });
-    const { frames } = replay([at("TE-001")], [at("TE-002")]);
+    const { frames } = replay([at("TE-001")]);
     const reveal = frames.find((frame) => frame.spotlight?.focus.source.variantId === "TE-001:guardian");
     expect(reveal?.spotlight?.focus.impacts.filter((impact) => impact.effect === "heal")).toEqual([
       expect.objectContaining({ amount: 1, targets: [friend.instanceId] }),
     ]);
     const shields = frames.find((frame) => frame.events.some((event) => event.type === "SHIELD_CHANGED" && event.after === 1));
-    expect(unit(shields, friend.instanceId)?.combat?.fullShield?.expiresAtTurnEnd).toBe(state.turn);
+    expect(unit(shields, friend.instanceId)?.combat?.fullShield).toBe(true);
     expect(unit(shields, distant.instanceId)?.combat?.fullShield).toBeUndefined();
     expect(combatSounds(shields!, null, 0)).toEqual(["protection"]);
     const jolbon = frames.findIndex((frame) => frame.events.some((event) => event.v3?.prevention === "FULL_SHIELD" && !event.sourceId));
-    const expiry = frames.findIndex((frame) => frame.events.some((event) => event.type === "SHIELD_CHANGED" && event.after === 0));
     expect(jolbon).toBeGreaterThan(0);
-    expect(expiry).toBeGreaterThan(jolbon);
-    expect(unit(frames[expiry], friend.instanceId)?.combat?.fullShield).toBeUndefined();
-    const immune = frames.flatMap(({ events }) => events.flatMap(immuneTargets));
-    expect(immune).toContain(friend.instanceId);
+    expect(unit(frames[jolbon], friend.instanceId)?.combat?.fullShield).toBeUndefined();
+    expect(frames[jolbon]?.events).toContainEqual(expect.objectContaining({
+      type: "DAMAGE_PREVENTED", targetIds: [friend.instanceId], v3: expect.objectContaining({ prevention: "FULL_SHIELD" }),
+    }));
   });
 
   it("groups Chhayaraj's direct hits before the basic strike and separates prevention from HP loss", () => {
@@ -111,6 +110,19 @@ describe("V3 event playback", () => {
     expect(ghost?.ghosts.map(({ instanceId }) => instanceId).sort()).toEqual([g.instanceId, s.instanceId].sort());
     const reaction = frames.findIndex((frame) => frame.spotlight?.focus.reaction);
     expect(reaction).toBeGreaterThan(frames.findIndex((frame) => frame.basic?.lane === 2 && frame.basic.stage === "scores"));
+  });
+
+  it("keeps Full Shield on the card through the strike and clears it on impact", () => {
+    const { add, replay } = scene();
+    const defender = add(G, 0, "TE-027");
+    defender.combat!.fullShield = true;
+    add(S, 0, "TE-042", { deploymentTurn: 4 });
+    const { frames } = replay();
+    const strike = frames.find((frame) => frame.basic?.stage === "strike");
+    const impact = frames.find((frame) => frame.basic?.stage === "impact");
+    expect(unit(strike, defender.instanceId)?.combat?.fullShield).toBe(true);
+    expect(impact?.events.some((event) => event.type === "SHIELD_CHANGED" && event.data?.action === "consumed")).toBe(true);
+    expect(unit(impact, defender.instanceId)).toMatchObject({ hp: defender.hp, combat: { fullShield: undefined } });
   });
 
   it.each([[S, "TE-017", 3], [G, "TE-050", 1]] as const)(

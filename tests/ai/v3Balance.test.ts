@@ -58,10 +58,10 @@ describe("Combat V3 balance harness", () => {
 
   it("records combat phases, actual ability effects and final location transitions in seeded engine replays", () => {
     const scenarios = makeScenarios(890600, { A: 52, B: 62, C: 0, D: 0 });
-    const replay = (seed: number, initiative = "GUARDIAN") => {
+    const replay = (seed: number, initiative = "GUARDIAN", policy: "normal" | "random" = "normal") => {
       const scenario = scenarios.find((row) => row.seed === seed && row.initiative === initiative);
       if (!scenario) throw new Error(`Missing telemetry replay ${seed}/${initiative}`);
-      return withExperiments([], () => measureScenario(scenario, "normal"));
+      return withExperiments([], () => measureScenario(scenario, policy));
     };
     const first = replay(890600);
     expect(first.cards["TE-039:guardian"]?.postEntryPreBasicDeath).toBe(1);
@@ -71,14 +71,16 @@ describe("Combat V3 balance harness", () => {
       .toEqual([[1, 0, 0], [1, 0, 0], [0, 0, 1]]);
 
     const ward = replay(890602);
-    expect(ward.cards["TE-037:guardian"]?.wardConsumed).toBe(1);
+    expect(ward.cards["TE-037:guardian"]?.wardConsumed).toBe(2);
     expect(Object.values(ward.locations).map((row) => row.turn6NeutralGains)).toEqual([0, 0, 1]);
     const support = replay(890603);
     expect(support.cards["TE-054:shadow"]?.healed).toBe(2);
-    expect(support.cards["TE-017:shadow"]?.reactivatedDamageAllocated).toBe(3);
+    expect(replay(890606).cards["TE-017:shadow"]?.reactivatedDamageAllocated).toBe(1);
     expect(replay(890606).cards["TE-031:guardian"]).toMatchObject({ reactionDeath: 1, reinforced: 1 });
-    expect(replay(890614, "SHADOW").cards["TE-048:guardian"]?.preEntryDeath).toBe(1);
-    expect(replay(890625, "SHADOW").cards["TE-001:guardian"]).toMatchObject({ activations: 1, noEffect: 0, fullShieldBlocks: 1 });
+    expect(replay(990600).cards["TE-048:guardian"]?.preEntryDeath).toBe(1);
+    expect(replay(890608, "SHADOW", "random").cards["TE-001:guardian"]).toMatchObject({
+      activations: 1, noEffect: 0, fullShieldBlocks: 4,
+    });
     expect(replay(990630).cards["TE-031:guardian"]?.endTurnDeath).toBe(1);
   });
 

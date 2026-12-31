@@ -299,13 +299,6 @@ export function measureScenario(scenario: Scenario, policy: BotPolicy = "legacy"
           location.immunityBlocked += damage.unused;
           if (immuneIds.some((id) => shields.has(id))) location.shieldInteractions++;
           if (immuneIds.some((id) => wards.has(id))) location.characterWardInteractions++;
-        } else if (allImmune) {
-          const shieldOwners = new Set(immuneIds.map((id) => shields.get(id)));
-          const [holder] = shieldOwners;
-          if (holder && shieldOwners.size === 1) cards[holder]!.preventedGranted += damage.unused;
-        }
-        if (location && lane?.location.definitionId === "TE-L08" && immuneIds.some((id) => shields.has(id))) {
-          location.shieldInteractions++;
         }
         if (allImmune && actor) tactics[otherSide(actor)].prevented += damage.unused;
       }
@@ -325,6 +318,7 @@ export function measureScenario(scenario: Scenario, policy: BotPolicy = "legacy"
         const grant = v3?.prevention === "FULL_SHIELD" ? shields.get(targetId) : wards.get(targetId);
         if (grant) cards[grant]!.preventedGranted += prevented;
         if (grant && v3?.prevention === "FULL_SHIELD") cards[grant]!.fullShieldBlocks++;
+        if (v3?.prevention === "FULL_SHIELD" && location && lane?.location.definitionId === "TE-L08") location.shieldInteractions++;
       }
     } else if (type === "SHIELD_CHANGED" && targetId) {
       if (source && v3?.sourceVariantId && data?.action === "applied") {
@@ -498,7 +492,8 @@ export function measureScenario(scenario: Scenario, policy: BotPolicy = "legacy"
         if (transition === "neutralLoss" && former === ownSign) tactics[side].turn6NeutralLosses++;
       }
     }
-    const expected = Math.sign(tactics.GUARDIAN.locations - tactics.SHADOW.locations);
+    const claims = tactics.GUARDIAN.locations - tactics.SHADOW.locations;
+    const expected = Math.sign(claims || tactics.GUARDIAN.hp - tactics.SHADOW.hp);
     check(winner === (expected > 0 ? "GUARDIAN" : expected < 0 ? "SHADOW" : "DRAW"), "Invalid winner");
     for (const [id, record] of records) {
       const row = card(record.def);

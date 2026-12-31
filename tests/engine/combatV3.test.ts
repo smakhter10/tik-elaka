@@ -10,6 +10,7 @@ import { eligibleForV3Attack, selectReactivationTarget, selectV3Unit } from "../
 import { V3Resolution, v3CombatCondition, type V3AbilityRegistry } from "../../src/engine/v3Combat";
 import { newV3CombatState } from "../../src/engine/v3Rules";
 import type { CardInstance, GameEvent, LaneIndex, MatchState, Side } from "../../src/engine/types";
+import { resolveAuthoritativeTurn } from "../../src/multiplayer/server/combat";
 import { addUnit, setHand } from "../helpers";
 
 const G = "GUARDIAN";
@@ -34,6 +35,37 @@ function echo(
     variantId: def.id, attack: def.attack, hp: def.hp, maxHp: def.hp, combat: newV3CombatState(), ...overrides,
   });
 }
+
+describe("V3 final scoring", () => {
+  it.each([11, 7, 6])("uses total points from all locations when claims tie (Guardian left with %i HP)", (guardianHp) => {
+    const state = match("TE-L15", 6);
+    echo(state, S, 0, "TE-042", { hp: 7, maxHp: 7 });
+    echo(state, G, 1, "TE-042", { hp: 5, maxHp: 5 });
+    echo(state, S, 1, "TE-042", { hp: 5, maxHp: 5 });
+    echo(state, G, 2, "TE-042", { hp: guardianHp, maxHp: guardianHp });
+    const resolved = resolveAuthoritativeTurn({ state, guardianActions: [], shadowActions: [] });
+    const expectedWinner = guardianHp > 7 ? G : guardianHp < 7 ? S : "DRAW";
+    expect(resolved.state.result).toMatchObject({
+      winner: expectedWinner, claimed: { GUARDIAN: 1, SHADOW: 1 },
+      locationPointsTiebreak: { GUARDIAN: guardianHp + 5, SHADOW: 12 },
+    });
+    expect(resolved.state.result?.lanes[1]?.claimedBy).toBe("NEUTRAL");
+    expect(getPlayerView(resolved.state, S).result).toEqual(resolved.state.result);
+    expect(resolved.events.find((event) => event.type === "MATCH_FINISHED")?.data?.winner).toBe(expectedWinner);
+  });
+
+  it("keeps the higher claim count ahead of the higher total", () => {
+    const state = match("TE-L15", 6);
+    echo(state, G, 0, "TE-027", { hp: 1 });
+    echo(state, G, 1, "TE-027", { hp: 1 });
+    echo(state, S, 2, "TE-042", { hp: 7, maxHp: 7 });
+    state.phase = "RESOLVE";
+    state.combatResolved = true;
+    const result = resolveNext(state).state.result;
+    expect(result).toMatchObject({ winner: G, claimed: { GUARDIAN: 2, SHADOW: 1 } });
+    expect(result?.locationPointsTiebreak).toBeUndefined();
+  });
+});
 
 function resolve(state: MatchState, registry?: V3AbilityRegistry) {
   const events: GameEvent[] = [];
@@ -329,8 +361,9 @@ describe("V3 reactions and scoring", () => {
     ctx.directGroup([{ targetId: first.instanceId, amount: 1 }, { targetId: second.instanceId, amount: 1 }]);
     expect(second.lane).toBe(1);
     expect(protectedUnit.hp).toBe(protectedUnit.maxHp);
+    expect(protectedUnit.combat?.fullShield).toBeUndefined();
     expect(events.find((event) => event.type === "DAMAGE_RESOLVED" && event.sourceId === second.instanceId)?.v3)
-      .toMatchObject({ sourceLane: 1, damage: { unused: 4, actualHpLost: 0 } });
+      .toMatchObject({ sourceLane: 1, damage: { prevented: 4, actualHpLost: 0 } });
   });
 
   it("runs final character and location effects before scoring and only counts successful capped uses", () => {
@@ -411,25 +444,29 @@ describe("V3 protection and support", () => {
     if (mode === "overflow") ctx.overflow(G, 0, 10);
     expect(target.hp).toBe(target.maxHp);
     expect(target.combat?.ward?.amount).toBe(2);
+    expect(target.combat?.fullShield).toBeUndefined();
     expect(state.lanes[0].location.counters[S]).toBe(0);
     expect(events.find(({ type }) => type === "DAMAGE_RESOLVED")?.v3?.damage?.actualHpLost).toBe(0);
+    expect(events.find(({ type, data }) => type === "SHIELD_CHANGED" && data?.action === "consumed")?.targetIds)
+      .toEqual([target.instanceId]);
   });
 
   it("applies lane Ward first, then the stronger character Ward, and spends both from overflow", () => {
     const state = match("TE-L08");
-    const immune = echo(state, S, 0, "TE-027");
+    const shielded = echo(state, S, 0, "TE-027", { hp: 8, maxHp: 8 });
     const first = echo(state, S, 0, "TE-042", { hp: 2 });
     const second = echo(state, S, 0, "TE-053", { hp: 4 });
     const events: GameEvent[] = [];
     const ctx = new V3Resolution(state, events);
-    ctx.shield(immune.instanceId);
+    ctx.shield(shielded.instanceId);
     ctx.ward(first.instanceId, 1);
     ctx.ward(first.instanceId, 2);
     expect(ctx.ward(first.instanceId, 1)).toBe(false);
     expect(ctx.overflow(G, 0, 7)).toEqual({ incoming: 7, prevented: 4, actualHpLost: 3, overkill: 0, unused: 0 });
     expect(events.filter(({ type }) => type === "DAMAGE_PREVENTED").map(({ v3 }) => v3?.prevention))
       .toEqual(["LOCATION_WARD", "CHARACTER_WARD"]);
-    expect(immune.hp).toBe(1);
+    expect(shielded.hp).toBe(8);
+    expect(shielded.combat?.fullShield).toBe(true);
     expect(first.hp).toBe(0);
     expect(second.hp).toBe(3);
     expect(first.combat?.ward).toBeUndefined();
@@ -470,7 +507,7 @@ describe("V3 protection and support", () => {
       .toEqual([3, 3]);
   });
 
-  it("adds signed temporary modifiers, caps copied baselines, and expires all turn-only state", () => {
+  it("expires temporary Attack while keeping protection until damage reaches it next turn", () => {
     const state = match();
     const unit = echo(state, G, 0, "TE-022");
     const events: GameEvent[] = [];
@@ -489,11 +526,31 @@ describe("V3 protection and support", () => {
     state.combatResolved = true;
     const result = resolveNext(state);
     const settled = findUnit(result.state, unit.instanceId)!.unit;
+    expect(result.state.turn).toBe(state.turn + 1);
     expect(settled.attack).toBe(2);
-    expect(settled.combat?.ward).toBeUndefined();
+    expect(settled.combat?.ward?.amount).toBe(2);
+    expect(settled.combat?.fullShield).toBe(true);
+    expect(result.events.some((event) => event.type === "SHIELD_CHANGED" || event.type === "WARD_CHANGED")).toBe(false);
+    const damage = new V3Resolution(result.state, []);
+    expect(damage.direct(unit.instanceId, 0).prevented).toBe(0);
+    expect(settled.combat?.fullShield).toBe(true);
+    expect(damage.direct(unit.instanceId, 8)).toMatchObject({ prevented: 8, actualHpLost: 0 });
     expect(settled.combat?.fullShield).toBeUndefined();
-    expect(result.events.filter((event) => event.data?.action === "expired").map(({ type }) => type))
-      .toEqual(["SHIELD_CHANGED", "WARD_CHANGED"]);
+    expect(settled.combat?.ward?.amount).toBe(2);
+    expect(damage.direct(unit.instanceId, 1)).toMatchObject({ prevented: 1, actualHpLost: 0 });
+    expect(settled.combat?.ward).toBeUndefined();
+    expect(damage.direct(unit.instanceId, 1).actualHpLost).toBe(1);
+  });
+
+  it("does not break personal protection in an immune location", () => {
+    const state = match("TE-L09");
+    const target = echo(state, S, 0, "TE-042");
+    const ctx = new V3Resolution(state, []);
+    ctx.shield(target.instanceId);
+    ctx.ward(target.instanceId, 2);
+    expect(ctx.direct(target.instanceId, 8)).toMatchObject({ prevented: 8, actualHpLost: 0 });
+    expect(ctx.overflow(G, 0, 8)).toMatchObject({ unused: 8, actualHpLost: 0 });
+    expect(target.combat).toMatchObject({ fullShield: true, ward: { amount: 2 } });
   });
 
   it("computes conditions on one snapshot and suppresses reactivated attackers", () => {
@@ -581,7 +638,7 @@ describe("V3 location compatibility", () => {
     }
   });
 
-  it("holds shield through Jolbon, clears it at cleanup and chooses adjacent lanes left on ties", () => {
+  it("lets Jolbon break a shield and chooses adjacent lanes left on ties", () => {
     const state = match("TE-L14", 4);
     const primary = echo(state, G, 0, "TE-042");
     echo(state, G, 0);
@@ -593,6 +650,7 @@ describe("V3 location compatibility", () => {
     state.combatResolved = true;
     const result = resolveNext(state);
     expect(result.events.find((event) => event.type === "DAMAGE_PREVENTED")?.v3?.prevention).toBe("FULL_SHIELD");
+    expect(result.events.some((event) => event.type === "SHIELD_CHANGED" && event.data?.action === "consumed")).toBe(true);
     expect(findUnit(result.state, primary.instanceId)?.unit).toMatchObject({ hp: 5 });
     expect(findUnit(result.state, primary.instanceId)?.unit.combat?.fullShield).toBeUndefined();
   });

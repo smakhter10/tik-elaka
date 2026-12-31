@@ -20,7 +20,7 @@ The development archive contains the V3.0 baseline sheet. The differences in the
 
 | ID | Character | Faction | E | ATK | HP | Role | Ability |
 |---|---|---|---:|---:|---:|---|---|
-| TE-001 | Bonbibi | G only | 6 | 0 | 2 | Ultimate protector/healer | **Sanctuary of the Forest:** Heal every living ally here by 1, including herself, then give that living formation full shield until end of current turn. |
+| TE-001 | Bonbibi | G only | 6 | 0 | 2 | Ultimate protector/healer | **Sanctuary of the Forest:** Heal every living ally here by 1, including herself, then give each of them a Full Shield that blocks their next eligible hit. |
 | TE-002 | Chhayaraj | S only | 6 | 6 | 2 | Ultimate aggressor | **Reign of Shadows:** Deal 1 direct damage to every living enemy here from a common target snapshot; resolve the group under the rulebook's multi-target damage rule. |
 
 Leader guardrails: Bonbibi can preserve a contested local formation on the last turn but offers almost no personal HP and zero base damage. Her shield is not global/permanent, does not revive dead cards and only applies after her entry step. Chhayaraj threatens a whole lane with a fragile body; his direct hits and basic pool are distinct, and protection still applies. No automatic leader access, no special deck slot or extra turn.

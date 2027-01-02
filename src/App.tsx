@@ -10,19 +10,21 @@ import { LoadingScreen } from "./screens/LoadingScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { isAuthCallbackPath } from "./services/authUrl";
 import { clearOnlineReturn, onlineRoute, setOnlineRoute } from "./multiplayer/onlineRoute";
+import { useText, useLanguage } from "./i18n/useText";
 import "./screens/shell.css";
 import "./screens/account.css";
 
 function unavailableScreen() {
   return {
     default: function ScreenUnavailable() {
+      const t = useText();
       const goTo = useAppStore((s) => s.goTo);
       return (
         <section className="te-screen" role="alert">
-          <h1>Screen unavailable</h1>
+          <h1>{t("Screen unavailable")}</h1>
           <div className="te-actions">
-            <button type="button" className="te-action" onClick={() => goTo("home")}>Return to menu</button>
-            <button type="button" className="te-action" onClick={() => window.location.reload()}>Reload game</button>
+            <button type="button" className="te-action" onClick={() => goTo("home")}>{t("Return to menu")}</button>
+            <button type="button" className="te-action" onClick={() => window.location.reload()}>{t("Reload game")}</button>
           </div>
         </section>
       );
@@ -56,13 +58,17 @@ function initialScreen(): { screen: "authCallback" | "online" | null } {
 }
 
 export default function App() {
+  const t = useText();
   const screen = useAppStore((s) => s.screen);
   const reducedMotion = useAppStore((s) => s.prefs.reducedMotion);
+  const language = useLanguage();
   const goTo = useAppStore((s) => s.goTo);
   const initAuth = useAuthStore((s) => s.initAuth);
   const [fromSetup, setFromSetup] = useState(false);
 
   useEffect(installGameAudio, []);
+
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
 
   useEffect(() => {
     const route = initialScreen();
@@ -85,13 +91,13 @@ export default function App() {
   }, [screen]);
 
   if (screen === "battle") return (
-    <Suspense fallback={<main className="te-loading" role="status">Preparing the battlefield</main>}>
+    <Suspense fallback={<main className="te-loading" role="status">{t("Preparing the battlefield")}</main>}>
       <BattleScreen />
     </Suspense>
   );
   if (screen === "loading") return <LoadingScreen prepareBattle={loadBattle} />;
   if (screen === "online") return (
-    <Suspense fallback={<main className="te-loading" role="status">Opening online play…</main>}>
+    <Suspense fallback={<main className="te-loading" role="status">{t("Opening online play…")}</main>}>
       <PrivateBattleScreen />
     </Suspense>
   );
@@ -104,7 +110,7 @@ export default function App() {
     </>
   );
   if (screen === "authCallback") return (
-    <Suspense fallback={<main className="te-loading" role="status">Completing sign-in</main>}>
+    <Suspense fallback={<main className="te-loading" role="status">{t("Completing sign-in")}</main>}>
       <AuthCallbackScreen />
     </Suspense>
   );
@@ -113,7 +119,7 @@ export default function App() {
     <div className="te-shell">
       <Header />
       <main className="te-shell__main">
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <Suspense fallback={<p role="status">{t("Loading…")}</p>}>
           {screen === "setup" && <SetupScreen showDeckChoice={fromSetup} onManageDecks={() => {
             setFromSetup(true);
             goTo("deck");

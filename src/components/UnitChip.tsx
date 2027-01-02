@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import type { PublicUnit, Side } from "../engine/types";
 import { getCardDefinition } from "../data/index";
 import { SIDE_LABEL } from "../utils/describe";
@@ -18,12 +19,13 @@ interface UnitChipProps {
 
 /** A deployed Echo on the board. Click/tap to inspect its full details. */
 export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
+  const t = useText();
   const def = unit.definitionId ? getCardDefinition(unit.definitionId) : undefined;
   const name = def?.name ?? "Blank Echo";
   const buffed = def ? unit.attack > def.attack : false;
   const weakened = def ? unit.attack < def.attack : false;
   const wounded = unit.hp < unit.maxHp;
-  const label = `${name}, ${SIDE_LABEL[side]}: ${unit.attack} Attack, ${unit.hp} of ${unit.maxHp} HP${
+  const label = `${name}, ${t(SIDE_LABEL[side])}: ${unit.attack} Attack, ${unit.hp} of ${unit.maxHp} HP${
     def ? `, cost ${def.energy}` : ", blank Echo token"
   }. Inspect.`;
 
@@ -55,7 +57,7 @@ export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
             className="shrink-0 rounded bg-stone-500 px-1 text-[10px] font-bold leading-4 text-white"
             aria-hidden="true"
           >
-            Echo
+            {t("Echo")}
           </span>
         )}
         <span className="truncate text-[11px] font-bold leading-4 sm:text-xs">{name}</span>
@@ -67,12 +69,12 @@ export function UnitChip({ unit, side, recent, onInspect }: UnitChipProps) {
         >
           <span aria-hidden="true">⚔ </span>
           {unit.attack}
-          <span className="sr-only"> Attack</span>
+          <span className="sr-only"> {" " + t("Attack")}</span>
         </span>
         <span className={wounded ? "text-red-700" : ""} data-testid={`unit-${unit.instanceId}-hp`}>
           <span aria-hidden="true">♥ </span>
           {unit.hp}/{unit.maxHp}
-          <span className="sr-only"> HP</span>
+          <span className="sr-only"> {" " + t("HP")}</span>
         </span>
       </span>
     </button>

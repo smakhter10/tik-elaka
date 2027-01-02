@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, CloudUpload, Loader2 } from "lucide-react";
 import { Modal } from "./Modal";
@@ -88,6 +89,7 @@ interface ImportDialogProps {
 }
 
 function ImportDialog({ userId, mode, initialDecks, onClose }: ImportDialogProps) {
+  const t = useText();
   const [items] = useState(initialDecks);
   const [status, setStatus] = useState<Record<string, ItemStatus>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -149,9 +151,9 @@ function ImportDialog({ userId, mode, initialDecks, onClose }: ImportDialogProps
       <div className="te-import-dialog">
         {count === 0 && (
           <>
-            <p>There are no local decks on this device that are ready to import. Local decks must be legal 12-card decks for a faction.</p>
+            <p>{t("There are no local decks on this device that are ready to import. Local decks must be legal 12-card decks for a faction.")}</p>
             <div className="te-actions">
-              <button type="button" className="te-action te-action--primary" onClick={() => onClose?.()}>Close</button>
+              <button type="button" className="te-action te-action--primary" onClick={() => onClose?.()}>{t("Close")}</button>
             </div>
           </>
         )}
@@ -162,8 +164,7 @@ function ImportDialog({ userId, mode, initialDecks, onClose }: ImportDialogProps
               {mode === "auto"
                 ? `This device has ${count} saved ${count === 1 ? "deck" : "decks"} that ${count === 1 ? "isn't" : "aren't"} in your account yet.`
                 : `${count} local ${count === 1 ? "deck is" : "decks are"} ready to copy to your account.`}
-              {" "}Importing copies them to your account; your local copies stay on this device.
-              Cloud decks are never overwritten — a name clash adds a numbered suffix.
+              {" "}{t("Importing copies them to your account; your local copies stay on this device. Cloud decks are never overwritten — a name clash adds a numbered suffix.")}
             </p>
             <ul className="te-import-list" aria-live="polite">
               {items.map((deck) => {
@@ -172,14 +173,14 @@ function ImportDialog({ userId, mode, initialDecks, onClose }: ImportDialogProps
                   <li key={deck.id} data-status={state}>
                     <div className="te-import-list__text">
                       <strong>{deck.name}</strong>
-                      <small>{deck.faction === "GUARDIAN" ? "Guardian" : "Shadow"} · {deck.cards.length}/12 Echoes</small>
+                      <small>{deck.faction === "GUARDIAN" ? t("Guardian") : t("Shadow")} · {deck.cards.length}/12 Echoes</small>
                     </div>
                     <span className="te-import-list__status">
                       {state === "pending" && "Local only"}
-                      {state === "importing" && <><Loader2 className="te-spin" aria-hidden="true" /> Importing…</>}
-                      {state === "imported" && <><CheckCircle2 aria-hidden="true" /> Imported</>}
-                      {state === "exists" && <><CheckCircle2 aria-hidden="true" /> Already in account</>}
-                      {state === "failed" && <><AlertTriangle aria-hidden="true" /> Failed</>}
+                      {state === "importing" && <><Loader2 className="te-spin" aria-hidden="true" /> {" " + t("Importing…")}</>}
+                      {state === "imported" && <><CheckCircle2 aria-hidden="true" /> {" " + t("Imported")}</>}
+                      {state === "exists" && <><CheckCircle2 aria-hidden="true" /> {" " + t("Already in account")}</>}
+                      {state === "failed" && <><AlertTriangle aria-hidden="true" /> {" " + t("Failed")}</>}
                     </span>
                     {errors[deck.id] && <p className="te-field__error" role="alert">{errors[deck.id]}</p>}
                   </li>
@@ -198,28 +199,28 @@ function ImportDialog({ userId, mode, initialDecks, onClose }: ImportDialogProps
             <div className="te-actions">
               {!finished && !running && (
                 <button type="button" className="te-action te-action--primary" data-testid="import-local-decks" onClick={() => void runImport()}>
-                  <CloudUpload aria-hidden="true" /> Import local decks into my account
+                  <CloudUpload aria-hidden="true" /> {" " + t("Import local decks into my account")}
                 </button>
               )}
               {running && (
                 <button type="button" className="te-action te-action--primary" disabled>
-                  <Loader2 className="te-spin" aria-hidden="true" /> Importing…
+                  <Loader2 className="te-spin" aria-hidden="true" /> {" " + t("Importing…")}
                 </button>
               )}
               {finished && failedCount > 0 && (
                 <button type="button" className="te-action te-action--primary" data-testid="retry-local-import" onClick={() => void runImport()}>
-                  <CloudUpload aria-hidden="true" /> Retry failed imports
+                  <CloudUpload aria-hidden="true" /> {" " + t("Retry failed imports")}
                 </button>
               )}
               {!finished && !running && (
                 <button type="button" className="te-action te-action--quiet" data-testid="keep-local-decks" onClick={keepLocal}>
-                  Keep them local for now
+                  {t("Keep them local for now")}
                 </button>
               )}
               {finished && (
                 <button type="button" className="te-action" data-testid="close-local-import"
                   onClick={() => { if (mode === "auto" && failedCount > 0) keepLocal(); else onClose?.(); }}>
-                  {failedCount > 0 ? "Close" : "Done"}
+                  {failedCount > 0 ? t("Close") : "Done"}
                 </button>
               )}
             </div>

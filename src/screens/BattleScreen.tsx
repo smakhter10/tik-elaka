@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAppStore, type AppState } from "../store/useAppStore";
 import { otherSide } from "../engine/helpers";
@@ -34,6 +35,7 @@ export type OnlineBattlePresentation = Pick<AppState,
   connectionNote?: string | null; sync: () => void; retry?: () => void };
 
 export function BattleScreen({ online }: { online?: OnlineBattlePresentation } = {}) {
+  const t = useText();
   const prefs = useAppStore((s) => s.prefs);
   const reduced = prefs.reducedMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const view = useAppStore((s) => online ? online.view : s.view);
@@ -140,16 +142,16 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
     return (
       <div className="bf-fallback">
         <div className="bf-fallback__card">
-          <h1 className="bf-fallback__title">No match in progress</h1>
+          <h1 className="bf-fallback__title">{t("No match in progress")}</h1>
           <p className="bf-fallback__text">
-            Start a practice match to take the battlefield.
+            {t("Start a practice match to take the battlefield.")}
           </p>
           <button
             type="button"
             className="bf-fallback__btn"
             onClick={() => goTo("battle")}
           >
-            Start Practice Match
+            {t("Start Practice Match")}
           </button>
         </div>
       </div>
@@ -204,8 +206,8 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
       </CombatPresentation.Provider>
 
       {online?.retry && !conclusion && <div className="te-online-notice" role="status">
-        <span>{online.statusMessage ?? "Connection interrupted"}</span>
-        <button type="button" className="te-action" onClick={online.retry}>Retry Connection</button>
+        <span>{online.statusMessage ?? t("Connection interrupted")}</span>
+        <button type="button" className="te-action" onClick={online.retry}>{t("Retry Connection")}</button>
       </div>}
       {online?.connectionNote && !online.retry && !conclusion &&
         <div className="te-online-notice te-online-notice--compact" role="status">{online.connectionNote}</div>}
@@ -213,7 +215,7 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
         side={humanSide} onSkip={skipConclusion} />}
 
       {!conclusion && logOpen && (
-        <Modal titleId="combat-log-title" title="Combat log" onClose={() => setLogMatch(null)} testId="combat-log" faction={humanSide}>
+        <Modal titleId="combat-log-title" title={t("Combat log")} onClose={() => setLogMatch(null)} testId="combat-log" faction={humanSide}>
           <EventLog entries={log} showHeading={false} />
         </Modal>
       )}
@@ -233,22 +235,23 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
             focusDeployment.current = true;
             if (selectedCardId !== handInspection.instance) selectCard(handInspection.instance);
             setHandInspection(null);
-          }}>Deploy</button>
-          {!canDeployInspected && <p>{inspectedDestinations[0]?.reason ?? "No legal location."}</p>}
+          }}>{t("Deploy")}</button>
+          {!canDeployInspected && <p>{inspectedDestinations[0]?.reason ?? t("No legal location.")}</p>}
         </>
       )} />}
 
       {confirmConcede ? (
         <Modal
           titleId="concede-dialog-title"
-          title="Concede this match?"
+          title={t("Concede this match?")}
           onClose={() => setConfirmConcede(false)}
           testId="concede-dialog"
           faction={humanSide}
         >
           <p>
-            Conceding ends the match immediately and awards the win to {online?.identities[botSide]?.displayName ?? SIDE_LABEL[botSide]}. This
-            cannot be undone.
+            {t("Conceding ends the match immediately and awards the win to {opponent}. This cannot be undone.", {
+              opponent: online?.identities[botSide]?.displayName ?? t(SIDE_LABEL[botSide]),
+            })}
           </p>
           <div className="te-modal__actions">
             <button
@@ -258,7 +261,7 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
               data-testid="cancel-concede"
               autoFocus
             >
-              Keep Playing
+              {t("Keep Playing")}
             </button>
             <button
               type="button"
@@ -266,7 +269,7 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
               onClick={concede}
               data-testid="confirm-concede"
             >
-              Concede Match
+              {t("Concede Match")}
             </button>
           </div>
         </Modal>

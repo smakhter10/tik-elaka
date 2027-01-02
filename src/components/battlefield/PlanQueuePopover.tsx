@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { getCharacterIdentity, getFactionCardDefinition } from "../../data/combatV3";
 import type { PlayerView, Side } from "../../engine/types";
@@ -34,6 +35,7 @@ export function PlanQueuePopover({
   onClearPlan,
   onPassTurn,
 }: PlanQueuePopoverProps) {
+  const t = useText();
   return (
     <>
       <div
@@ -54,7 +56,7 @@ export function PlanQueuePopover({
           <button
             type="button"
             className="bf-queue__close"
-            aria-label="Close plan queue"
+            aria-label={t("Close plan queue")}
             onClick={onClose}
           >
             <X aria-hidden="true" focusable="false" />
@@ -84,7 +86,7 @@ export function PlanQueuePopover({
                   <span className="bf-queue__info">
                     <span className="bf-queue__name">{name}</span>
                     <span className="bf-queue__meta">
-                      Lane {item.lane + 1} · {def?.energy ?? 0} Energy
+                      {t("Lane") + " "} {item.lane + 1} · {def?.energy ?? 0} {" " + t("Energy")}
                     </span>
                   </span>
                   {editable ? (
@@ -127,8 +129,7 @@ export function PlanQueuePopover({
         )}
 
         <p className="bf-queue__hint">
-          Plays resolve initiative side first, then alternate. Your cards resolve in this
-          order; each play reserves its lane slot.
+          {t("Plays resolve initiative side first, then alternate. Your cards resolve in this order; each play reserves its lane slot.")}
         </p>
 
         {editable ? (
@@ -140,7 +141,7 @@ export function PlanQueuePopover({
               disabled={plan.length === 0}
               onClick={onClearPlan}
             >
-              Clear plan
+              {t("Clear plan")}
             </button>
             <button
               type="button"
@@ -149,7 +150,7 @@ export function PlanQueuePopover({
               disabled={plan.length === 0}
               onClick={onPassTurn}
             >
-              Pass (discard queue)
+              {t("Pass (discard queue)")}
             </button>
           </div>
         ) : null}

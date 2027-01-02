@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useEffect } from "react";
 import { Cloud, Loader2, ShieldCheck, UserRound } from "lucide-react";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
@@ -17,6 +18,7 @@ function GoogleMark() {
 }
 
 export function AuthScreen() {
+  const t = useText();
   const goTo = useAppStore((s) => s.goTo);
   const initialized = useAuthStore((s) => s.initialized);
   const loading = useAuthStore((s) => s.loading);
@@ -37,25 +39,25 @@ export function AuthScreen() {
     <section className="te-screen te-account-screen" aria-labelledby="auth-heading">
       <AmbientEffects preset="deck" />
       <div className="te-page-heading">
-        <p className="te-kicker">Tin Elaka Accounts</p>
-        <h1 id="auth-heading" tabIndex={-1}>Player Account</h1>
-        <p>Sign in to sync decks across devices and keep your multiplayer record. Playing against the AI stays free and works without an account.</p>
+        <p className="te-kicker">{t("Tin Elaka Accounts")}</p>
+        <h1 id="auth-heading" tabIndex={-1}>{t("Player Account")}</h1>
+        <p>{t("Sign in to sync decks across devices and keep your multiplayer record. Playing against the AI stays free and works without an account.")}</p>
       </div>
 
       <div className="te-account-card te-panel">
         {initializing && (
           <div className="te-account-status" role="status" aria-live="polite">
             <Loader2 className="te-spin" aria-hidden="true" />
-            <span>Checking your session…</span>
+            <span>{t("Checking your session…")}</span>
           </div>
         )}
 
         {!initializing && !configured && (
           <>
-            <p className="te-account-lead">Online accounts are not connected in this build.</p>
-            <p className="te-account-muted">You can still play single-player, build decks and keep local saves on this device. Cloud accounts and online play will appear here when the game is connected to its online service.</p>
+            <p className="te-account-lead">{t("Online accounts are not connected in this build.")}</p>
+            <p className="te-account-muted">{t("You can still play single-player, build decks and keep local saves on this device. Cloud accounts and online play will appear here when the game is connected to its online service.")}</p>
             <div className="te-actions">
-              <button type="button" className="te-action te-action--primary" onClick={() => goTo("home")}>Back to Main Menu</button>
+              <button type="button" className="te-action te-action--primary" onClick={() => goTo("home")}>{t("Back to Main Menu")}</button>
             </div>
           </>
         )}
@@ -67,22 +69,22 @@ export function AuthScreen() {
                 {avatar ? <img src={avatar} alt="" /> : <UserRound aria-hidden="true" />}
               </span>
               <div>
-                <p className="te-account-lead">You're signed in{profile ? ` as ${profile.displayName}` : ""}.</p>
-                <p className="te-account-muted">{profile ? `@${profile.username}` : "Loading your player profile…"}</p>
+                <p className="te-account-lead">{t("You're signed in")}{profile ? ` as ${profile.displayName}` : ""}.</p>
+                <p className="te-account-muted">{profile ? `@${profile.username}` : t("Loading your player profile…")}</p>
               </div>
             </div>
             <div className="te-actions">
               <button type="button" className="te-action te-action--primary" onClick={() => goTo(profile && !profile.onboardingCompleted ? "onboarding" : "account")}>
-                {profile && !profile.onboardingCompleted ? "Finish Player Profile" : "Open Player Profile"}
+                {profile && !profile.onboardingCompleted ? t("Finish Player Profile") : t("Open Player Profile")}
               </button>
-              <button type="button" className="te-action te-action--quiet" onClick={() => goTo("home")}>Back to Main Menu</button>
+              <button type="button" className="te-action te-action--quiet" onClick={() => goTo("home")}>{t("Back to Main Menu")}</button>
             </div>
           </>
         )}
 
         {!initializing && configured && !user && (
           <>
-            <p className="te-account-lead">Sign in with Google to create or continue your player account.</p>
+            <p className="te-account-lead">{t("Sign in with Google to create or continue your player account.")}</p>
             <button
               type="button"
               className="te-google-button"
@@ -91,19 +93,19 @@ export function AuthScreen() {
               onClick={() => void signInWithGoogle()}
             >
               {signingIn ? <Loader2 className="te-spin" aria-hidden="true" /> : <GoogleMark />}
-              <span>{signingIn ? "Opening Google…" : "Continue with Google"}</span>
+              <span>{signingIn ? t("Opening Google…") : t("Continue with Google")}</span>
             </button>
             {signInError && <p className="te-error" role="alert">{signInError}</p>}
             <p className="te-account-muted">
-              First sign-in creates your player account automatically. Google verifies who you are; other players only ever see your chosen username, display name, avatar and favourite faction. Your Google email address is never shown publicly or stored in your profile.
+              {t("First sign-in creates your player account automatically. Google verifies who you are; other players only ever see your chosen username, display name, avatar and favourite faction. Your Google email address is never shown publicly or stored in your profile.")}
             </p>
             <ul className="te-account-perks">
-              <li><Cloud aria-hidden="true" /><span>Cloud decks stay in sync across your devices.</span></li>
-              <li><ShieldCheck aria-hidden="true" /><span>Your multiplayer record comes only from verified completed online matches — AI practice is never counted.</span></li>
-              <li><UserRound aria-hidden="true" /><span>Pick a unique username, display name and an Echo portrait for your profile.</span></li>
+              <li><Cloud aria-hidden="true" /><span>{t("Cloud decks stay in sync across your devices.")}</span></li>
+              <li><ShieldCheck aria-hidden="true" /><span>{t("Your multiplayer record comes only from verified completed online matches — AI practice is never counted.")}</span></li>
+              <li><UserRound aria-hidden="true" /><span>{t("Pick a unique username, display name and an Echo portrait for your profile.")}</span></li>
             </ul>
             <button type="button" className="te-action te-action--quiet" data-testid="continue-as-guest" onClick={() => goTo("home")}>
-              Continue as guest
+              {t("Continue as guest")}
             </button>
           </>
         )}

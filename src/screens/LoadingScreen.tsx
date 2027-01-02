@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useEffect, useState } from "react";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
 import { SCREEN_ART } from "../data/screenArt";
@@ -5,6 +6,7 @@ import { BATTLEFIELD_ARTWORK, characterArtworkUrl } from "../data/artwork";
 import { useAppStore } from "../store/useAppStore";
 
 export function LoadingScreen({ prepareBattle }: { prepareBattle: () => Promise<unknown> }) {
+  const t = useText();
   const view = useAppStore((s) => s.view);
   const goTo = useAppStore((s) => s.goTo);
   const [failed, setFailed] = useState(false);
@@ -47,14 +49,14 @@ export function LoadingScreen({ prepareBattle }: { prepareBattle: () => Promise<
       <AmbientEffects preset="loading" />
       <div className="te-loading__label" aria-live="polite">
         <div className="te-loading__mark"><img className="te-loading__logo" src={SCREEN_ART.logo} alt="Tin Elaka" /></div>
-        <h1>{canProceed ? "Preparing the battlefield" : battleReady ? "Artwork unavailable" : "Battlefield unavailable"}</h1>
+        <h1>{canProceed ? t("Preparing the battlefield") : battleReady ? t("Artwork unavailable") : "Battlefield unavailable"}</h1>
         {canProceed ? <>
-          <progress aria-label="Loading battlefield artwork" />
-          <p>Location scores use surviving HP.</p>
+          <progress aria-label={t("Loading battlefield artwork")} />
+          <p>{t("Location scores use surviving HP.")}</p>
         </> : <div className="te-actions">
-          <button type="button" className="te-action" onClick={() => goTo("setup")}>Back to setup</button>
-          {view && battleReady && <button type="button" className="te-action te-action--primary" onClick={() => goTo("battle")}>Continue to battlefield</button>}
-          {screenFailed && <button type="button" className="te-action te-action--primary" onClick={() => window.location.reload()}>Reload game</button>}
+          <button type="button" className="te-action" onClick={() => goTo("setup")}>{t("Back to setup")}</button>
+          {view && battleReady && <button type="button" className="te-action te-action--primary" onClick={() => goTo("battle")}>{t("Continue to battlefield")}</button>}
+          {screenFailed && <button type="button" className="te-action te-action--primary" onClick={() => window.location.reload()}>{t("Reload game")}</button>}
         </div>}
       </div>
     </main>

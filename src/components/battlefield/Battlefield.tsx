@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { CombatPresentation } from "./combatPresentation";
 import type { CSSProperties } from "react";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -105,6 +106,7 @@ export function Battlefield({
   onDismissError,
   onOpenLog,
 }: BattlefieldProps) {
+  const t = useText();
   const { frame, speed, cinematic } = useContext(CombatPresentation);
   const spotlight = cinematic && speed > 0 ? frame?.spotlight : undefined;
   const motion = view.rules === "V3" && speed > 0 && frame?.events.some((event) =>
@@ -186,40 +188,34 @@ export function Battlefield({
     } else if (selectedDef && !anyLegal) {
       prompt = (
         <>
-          <strong>{selectedDef.name}</strong> · {legality[0]?.reason ?? "No open location"}
+          <strong>{t(selectedDef.name)}</strong> · {t(legality[0]?.reason ?? "No open location")}
         </>
       );
     } else if (selectedDef) {
-      prompt = (
-        <>
-          Choose a location for <strong>{selectedDef.name}</strong>.
-        </>
-      );
+      prompt = t("Choose a location for {name}.", { name: t(selectedDef.name) });
     } else if (plan.length > 0) {
-      prompt = (
-        <>
-          {plan.length} queued. Tap a queued card to return it to your hand.
-        </>
-      );
+      prompt = t("{count} queued. Tap a queued card to return it to your hand.", { count: plan.length });
     } else {
       prompt = (
         <>
-          <span className="bf-prompt__pointer">Click to inspect. Drag to deploy.</span>
-          <span className="bf-prompt__touch">Tap card, then location. Hold for details.</span>
+          <span className="bf-prompt__pointer">{t("Click to inspect. Drag to deploy.")}</span>
+          <span className="bf-prompt__touch">{t("Tap card, then location. Hold for details.")}</span>
         </>
       );
     }
   } else if (waiting) {
-    prompt = <>{onlineStatus ?? "Plan locked — waiting for resolution…"}</>;
+    prompt = <>{onlineStatus ?? t("Plan locked — waiting for resolution…")}</>;
   } else if (isResolve) {
     prompt = (
       <>
-        {frame ? `Resolving · ${frame.kind}` : onlineStatus ?? "Resolving combat…"}
+        {frame ? t("Resolving · {stage}", { stage: t(frame.kind) }) : onlineStatus ?? t("Resolving combat…")}
       </>
     );
   } else {
-    prompt = <>Match finished.</>;
+    prompt = <>{t("Match finished.")}</>;
   }
+
+  const queuedCards = t(plan.length === 1 ? "{count} card" : "{count} cards", { count: plan.length });
 
   return (
     <div
@@ -249,7 +245,7 @@ export function Battlefield({
         onSettingsOpenChange={setSettingsOpen}
       />
 
-      <main className="bf__main" aria-label="Battlefield" tabIndex={0}>
+      <main className="bf__main" aria-label={t("Battlefield")} tabIndex={0}>
         {view.lanes.map((lane) => (
           <BattlefieldLane
             key={lane.lane}
@@ -279,19 +275,19 @@ export function Battlefield({
         ))}
 
         {view.phase !== "FINISHED" && <div key={view.turn} className="bf-turn-flash" aria-hidden="true">
-          <span>Turn {view.turn}</span>
+          <span>{t("Turn") + " "} {view.turn}</span>
         </div>}
 
         <EffectNotification notification={spotlight ? null : notice} />
 
         {errorMessage ? (
           <div role="alert" className="bf-alert" data-testid="battle-error">
-            <span className="bf-alert__text">{errorMessage}</span>
+            <span className="bf-alert__text">{t(errorMessage)}</span>
             {onDismissError ? (
               <button
                 type="button"
                 className="bf-alert__close"
-                aria-label="Dismiss error"
+                aria-label={t("Dismiss error")}
                 onClick={onDismissError}
               >
                 <X aria-hidden="true" focusable="false" />
@@ -304,7 +300,7 @@ export function Battlefield({
         duration={frame?.cinematicDuration ?? 0} humanSide={humanSide} />}
       {motion && <CombatMotion frame={motion} speed={speed} />}
 
-      <footer className="bf-dock" aria-label="Hand and match controls">
+      <footer className="bf-dock" aria-label={t("Hand and match controls")}>
         <div className="bf-dock__status">
           <p
             className="bf-prompt"
@@ -315,20 +311,20 @@ export function Battlefield({
           </p>
           <div className="bf-dock__tools">
             {editable && selectedDef && !dragInput.drag && <button type="button" className="bf-queue-btn bf-cancel-placement"
-              onClick={() => onSelectCard(null)}>Cancel placement</button>}
-            {onOpenLog && <button type="button" className="bf-queue-btn bf-log-btn" onClick={onOpenLog}>Combat log</button>}
+              onClick={() => onSelectCard(null)}>{t("Cancel placement")}</button>}
+            {onOpenLog && <button type="button" className="bf-queue-btn bf-log-btn" onClick={onOpenLog}>{t("Combat log")}</button>}
             <button
             type="button"
             className="bf-queue-btn"
             data-testid="queue-summary"
             aria-haspopup="dialog"
             aria-expanded={queueOpen}
-            aria-label={`Plan: ${plan.length} card${plan.length === 1 ? "" : "s"} · ${queuedCost} Energy`}
+            aria-label={t("Plan: {cards} · {energy} Energy", { cards: queuedCards, energy: queuedCost })}
             onClick={() => setQueueOpen((open) => !open)}
           >
             <ListOrdered aria-hidden="true" focusable="false" />
             <span>
-              {plan.length} card{plan.length === 1 ? "" : "s"}<span className="bf-queue-cost"> · {queuedCost} Energy</span>
+              {queuedCards}<span className="bf-queue-cost"> {t("· {energy} Energy", { energy: queuedCost })}</span>
             </span>
             </button>
           </div>

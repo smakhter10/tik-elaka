@@ -5,6 +5,7 @@ import { cardDataForUnit } from "./battlefieldData";
 import { impactLabel, SPOTLIGHT_RETURN_MS, type EffectFamily, type SpotlightFrame } from "../../store/abilityPresentation";
 import type { Side } from "../../engine/types";
 import { SIDE_LABEL } from "../../utils/describe";
+import { useText } from "../../i18n/useText";
 import "./abilitySpotlight.css";
 
 const tones: Record<EffectFamily, string> = {
@@ -28,6 +29,7 @@ function mark(ctx: CanvasRenderingContext2D, bounds: DOMRect, rect: DOMRect, ton
 export function AbilitySpotlight({ spotlight, speed, duration, humanSide }: {
   spotlight: SpotlightFrame; speed: number; duration: number; humanSide: Side;
 }) {
+  const t = useText();
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -147,9 +149,9 @@ export function AbilitySpotlight({ spotlight, speed, duration, humanSide }: {
           <CharacterCard {...card} disabled />
         </div>
         <div className="bf-spotlight__copy">
-          <span className="bf-spotlight__source">{card.name} · {SIDE_LABEL[focus.source.owner]}{focus.reaction ? " · Reaction" : ""}</span>
-          <h2>{!card.rules && <AbilityIcons definitionId={card.id} />}{card.abilityName}</h2>
-          {!card.rules && <p>{card.abilityDescription}</p>}
+          <span className="bf-spotlight__source">{t(card.name)} · {t(SIDE_LABEL[focus.source.owner])}{focus.reaction && ` · ${t("Reaction")}`}</span>
+          <h2>{!card.rules && <AbilityIcons definitionId={card.id} />}{t(card.abilityName)}</h2>
+          {!card.rules && <p>{t(card.abilityDescription)}</p>}
           <p className="bf-spotlight__result" style={{ color: tone }}>
             {[...totals].map(([effect, amount]) => effect === "ward" && wardTargets > 1
               ? `Ward on ${wardTargets} allies` : impactLabel(effect, amount)).join(" · ")}

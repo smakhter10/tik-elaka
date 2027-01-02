@@ -3,6 +3,7 @@ import { otherSide } from "../engine/helpers";
 import type { PlaybackSpeed } from "../services/preferences";
 import { SPEED_FACTOR } from "./combatPlayback";
 import { SIDE_LABEL } from "../utils/describe";
+import { english, type Text } from "../i18n/text";
 
 export const conclusionStages = ["settle", "announcement", "fade"] as const;
 export type ConclusionStage = (typeof conclusionStages)[number];
@@ -25,20 +26,24 @@ export function outcomeTitle(result: Result, side: Side): "Victory" | "Defeat" |
   return result.winner === "DRAW" ? "Draw" : result.winner === side ? "Victory" : "Defeat";
 }
 
-export function outcomeSummary(result: Result, side: Side): string {
+export function outcomeSummary(result: Result, side: Side, t: Text = english): string {
   if (result.reason === "TIMEOUT") {
-    return result.timedOutSide === side ? "You forfeited after missing consecutive turns." : "Your opponent forfeited after missing consecutive turns.";
+    return t(result.timedOutSide === side ? "You forfeited after missing consecutive turns." : "Your opponent forfeited after missing consecutive turns.");
   }
   if (result.reason === "CONCESSION") {
-    return result.concededBy === side ? "You conceded the match." : "Your opponent conceded the match.";
+    return t(result.concededBy === side ? "You conceded the match." : "Your opponent conceded the match.");
   }
   const totals = result.locationPointsTiebreak;
   if (totals) {
-    if (result.winner === "DRAW") return `Both factions tied at ${totals.GUARDIAN} total location points.`;
+    if (result.winner === "DRAW") return t("Both factions tied at {points} total location points.", { points: totals.GUARDIAN });
     const winner = result.winner;
-    return `${SIDE_LABEL[winner]} won the location-points tiebreaker, ${totals[winner]} to ${totals[otherSide(winner)]}.`;
+    return t("{side} won the location-points tiebreaker, {winner} to {loser}.", {
+      side: t(SIDE_LABEL[winner]), winner: totals[winner], loser: totals[otherSide(winner)],
+    });
   }
-  if (result.winner === "DRAW") return "Both factions claimed the same number of locations.";
+  if (result.winner === "DRAW") return t("Both factions claimed the same number of locations.");
   const count = result.claimed[result.winner];
-  return `${SIDE_LABEL[result.winner]} claimed ${count} ${count === 1 ? "location" : "locations"}.`;
+  return t(count === 1 ? "{side} claimed {count} location." : "{side} claimed {count} locations.", {
+    side: t(SIDE_LABEL[result.winner]), count,
+  });
 }

@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useContext } from "react";
 import { gameplayArt } from "../../data/gameplayArt";
 import { getLocationDefinition } from "../../data/index";
@@ -7,6 +8,7 @@ import { CombatPresentation } from "./combatPresentation";
 import { abilityImpact, immuneTargets } from "../../store/abilityPresentation";
 
 export function UnitFeedback({ unit, view, ghost }: { unit: PublicUnit; view: PlayerView; ghost: boolean }) {
+  const t = useText();
   const { frame, speed } = useContext(CombatPresentation);
   const location = view.lanes[unit.lane].location;
   const handler = location.revealed && location.definitionId && getLocationDefinition(location.definitionId)?.handler;
@@ -57,32 +59,32 @@ export function UnitFeedback({ unit, view, ghost }: { unit: PublicUnit; view: Pl
         event.data?.trigger === "ON_DAMAGE_SURVIVED") || undefined}
       aria-label={attacking ? "Attacking" : ready ? "Basic attack ready" : "Basic attack unavailable"}>
       {(ward || immunity || shield || characterWard) && <span className="bf-unit-protection">
-        <img alt={shield ? "Full Shield" : immunity ? "Immune to HP damage" : characterWard ? "" : "Fortress Ward ready"} src={icon} />
+        <img alt={shield ? t("Full Shield") : immunity ? "Immune to HP damage" : characterWard ? "" : "Fortress Ward ready"} src={icon} />
         {characterWard && <strong aria-label={`Ward ${characterWard.amount}`}>{characterWard.amount}</strong>}
       </span>}
-      {reactivated && <span className="bf-reactivation-badge" aria-label="Reactivated for basic combat" title="Attacks again">↻</span>}
+      {reactivated && <span className="bf-reactivation-badge" aria-label={t("Reactivated for basic combat")} title={t("Attacks again")}>↻</span>}
       {(unit.flags.reactionUsed === true || Object.values(unit.combat?.oncePerMatchFlags ?? {}).some(Boolean)) &&
-        <img className="bf-reaction-spent" alt="Damage reaction spent"
+        <img className="bf-reaction-spent" alt={t("Damage reaction spent")}
         src={gameplayArt("icons/abilities/reflection-icon.webp")} />}
     </span>
     {(blocked > 0 || immune || impacts.some(({ effect }) =>
       effect !== "protect" && effect !== "immune" && effect !== "move" && effect !== "summon")) &&
       <div className="bf-unit-float" key={frame?.events[0]?.id}>
-        {blocked > 0 && <span data-kind="protection">BLOCKED {blocked}</span>}
-        {immune && <span data-kind="protection">IMMUNE</span>}
+        {blocked > 0 && <span data-kind="protection">{t("BLOCKED") + " "} {blocked}</span>}
+        {immune && <span data-kind="protection">{t("IMMUNE")}</span>}
         {impacts.map(({ eventId, effect, amount }) => {
           switch (effect) {
-            case "shield": return <span key={eventId} data-kind="protection">PROTECTED</span>;
-            case "ward": return <span key={eventId} data-kind="protection">WARD {amount}</span>;
-            case "reactivate": return <span key={eventId} data-kind="reactivate">ATTACKS AGAIN</span>;
+            case "shield": return <span key={eventId} data-kind="protection">{t("PROTECTED")}</span>;
+            case "ward": return <span key={eventId} data-kind="protection">{t("WARD") + " "} {amount}</span>;
+            case "reactivate": return <span key={eventId} data-kind="reactivate">{t("ATTACKS AGAIN")}</span>;
             case "hp": return <span key={eventId} data-kind="max-hp">MAX HP +{amount}</span>;
             case "drain":
-            case "heal": return <span key={eventId} data-kind="heal">+{amount} HP</span>;
-            case "damage": return <span key={eventId} data-kind="damage">−{amount} HP</span>;
+            case "heal": return <span key={eventId} data-kind="heal">+{amount} {" " + t("HP")}</span>;
+            case "damage": return <span key={eventId} data-kind="damage">−{amount} {" " + t("HP")}</span>;
             case "copy":
             case "buff":
             case "debuff": return <span key={eventId} data-kind={amount > 0 ? "buff" : "debuff"}>
-              {amount > 0 ? "↑ +" : "↓ −"}{Math.abs(amount)} ATK
+              {amount > 0 ? "↑ +" : "↓ −"}{Math.abs(amount)} {" " + t("ATK")}
             </span>;
             default: return null;
           }

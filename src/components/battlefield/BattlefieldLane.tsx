@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useContext } from "react";
 import { CombatPresentation } from "./combatPresentation";
 import { gameplayArt } from "../../data/gameplayArt";
@@ -58,13 +59,14 @@ export function BattlefieldLane({
   onUndoQueued,
   recentIds,
 }: BattlefieldLaneProps) {
+  const t = useText();
   const { frame } = useContext(CombatPresentation);
   const touch = useTouchHold();
   const loc = lane.location;
   const locDef = revealedLocationDefinition(loc);
   const revealed = loc.revealed && locDef !== undefined;
   const locCard = revealed && locDef ? locationCardData(locDef) : HIDDEN_LOCATION_CARD;
-  const locTitle = revealed && locDef ? locDef.name : "Concealed location";
+  const locTitle = t(revealed && locDef ? locDef.name : "Concealed location");
   const canDeployHere = canTarget && legality?.legal === true;
   const inspect = revealed ? () => onInspectLocation(lane.lane) : undefined;
   const lead = describeLaneLead(lane.scores.GUARDIAN, lane.scores.SHADOW);
@@ -76,7 +78,7 @@ export function BattlefieldLane({
   const changed = frame?.controlChanges?.includes(lane.lane) && frame.kind !== "Deployment";
   const ward = locDef?.handler === "TE-L08";
   const protectedLane = locDef?.handler === "TE-L09";
-  const summary = locationSummary(loc, view.turn, view.phase === "FINISHED");
+  const summary = locationSummary(loc, view.turn, view.phase === "FINISHED", t);
 
   return (
     <section
@@ -90,7 +92,7 @@ export function BattlefieldLane({
       data-leading={leadSide}
       data-combat-focus={basic ? "true" : undefined}
       data-final-control={view.phase === "FINISHED" ? view.result?.lanes[lane.lane]?.claimedBy : undefined}
-      aria-label={`Lane ${lane.lane + 1}: ${locTitle}`}
+      aria-label={t("Lane {lane}: {location}", { lane: lane.lane + 1, location: locTitle })}
     >
       <div className="bf-lane__zone bf-lane__zone--opponent">
         <DeploymentZone
@@ -131,16 +133,16 @@ export function BattlefieldLane({
           {changed && frame && <div key={`${frame.kind}-${frame.view.turn}-${lead}`}
             className="bf-control-notice" data-lead={lead} role="status">
             <span className="bf-control-pulse" aria-hidden="true" />
-            {lead === "TIE" ? "Tied" : `${SIDE_LABEL[lead]} leads`}
+            {lead === "TIE" ? t("Tied") : t("{side} leads", { side: t(SIDE_LABEL[lead]) })}
           </div>}
           {(ward || protectedLane) && <img className="bf-location-status"
-            alt={protectedLane ? "Full HP damage immunity" :
+            alt={protectedLane ? t("Full HP damage immunity") :
               `Fortress Ward. Guardian ${loc.counters.GUARDIAN ? "spent" : "ready"}. Shadow ${loc.counters.SHADOW ? "spent" : "ready"}.`}
             src={gameplayArt("icons/abilities/protection-icon.webp")}
             data-spent={ward && !!loc.counters.GUARDIAN && !!loc.counters.SHADOW} />}
-          {pools.length > 0 && <div className="bf-pools" aria-label="Basic attack pools" data-testid="basic-attack-pools">
+          {pools.length > 0 && <div className="bf-pools" aria-label={t("Basic attack pools")} data-testid="basic-attack-pools">
             {pools.map((event) => event.actor && (
-              <span key={event.id} data-side={event.actor}>{SIDE_LABEL[event.actor]} {String(event.data?.amount)} ATK</span>
+              <span key={event.id} data-side={event.actor}>{t(SIDE_LABEL[event.actor])} {String(event.data?.amount)} {" " + t("ATK")}</span>
             ))}
           </div>}
           {basic?.stage === "strike" && <div className="bf-strikes" aria-hidden="true">
@@ -153,7 +155,7 @@ export function BattlefieldLane({
               const prevented = (event.before ?? 0) - (event.after ?? 0);
               if (side !== "GUARDIAN" && side !== "SHADOW") return null;
               return <span key={event.id}>
-                {SIDE_LABEL[side]} {event.after === 0 ? `blocked ${prevented}` : `ward · −${prevented}`}
+                {t(SIDE_LABEL[side])} {event.after === 0 ? `blocked ${prevented}` : `ward · −${prevented}`}
               </span>;
             })}
           </div>}
@@ -168,8 +170,8 @@ export function BattlefieldLane({
               if (canDeployHere) onDeploy(lane.lane);
               else inspect?.();
             } : undefined}
-            actionLabel={canDeployHere ? `Deploy ${selectedCardName ?? "Echo"} at ${locTitle}` :
-              revealed ? `Location details for ${locTitle}` : undefined}
+            actionLabel={canDeployHere ? t("Deploy {card} at {location}", { card: t(selectedCardName ?? "Echo"), location: locTitle }) :
+              revealed ? t("Location details for {location}", { location: locTitle }) : undefined}
             testId={`location-${lane.lane}`}
           />
         </div>

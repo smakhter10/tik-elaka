@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useState } from "react";
 import { CardDetailModal, CharacterCard, LocationCard } from "../components/cards";
 import { cardDataForDefinitionId, locationCardData } from "../components/battlefield/battlefieldData";
@@ -23,6 +24,7 @@ const v3Lessons: Record<string, string> = {
 };
 
 export function HowToPlayScreen() {
+  const t = useText();
   const goTo = useAppStore((s) => s.goTo);
   const [inspectExample, setInspectExample] = useState(false);
   const rules = practiceRules();
@@ -30,35 +32,35 @@ export function HowToPlayScreen() {
   return (
     <section className="te-screen te-guide">
       <div className="te-page-heading te-guide__intro">
-        <h1 tabIndex={-1}>How to Play</h1>
-        <p>After six turns, the faction with more locations wins. At each location, add the surviving Echoes’ current HP. Higher HP claims it.</p>
-        <div className="te-actions"><button type="button" className="te-action te-action--primary" onClick={() => goTo("setup")}>Play Practice</button></div>
+        <h1 tabIndex={-1}>{t("How to Play")}</h1>
+        <p>{t("After six turns, the faction with more locations wins. At each location, add the surviving Echoes’ current HP. Higher HP claims it.")}</p>
+        <div className="te-actions"><button type="button" className="te-action te-action--primary" onClick={() => goTo("setup")}>{t("Play Practice")}</button></div>
       </div>
-      <ol className="te-guide__steps" aria-label="Plan a turn">
-        <li><strong>Select</strong><span>Pick an Echo you can afford.</span></li>
-        <li><strong>Deploy</strong><span>Choose a location with an open slot.</span></li>
-        <li><strong>Lock</strong><span>Commit your plays to resolve the turn.</span></li>
+      <ol className="te-guide__steps" aria-label={t("Plan a turn")}>
+        <li><strong>{t("Select")}</strong><span>{t("Pick an Echo you can afford.")}</span></li>
+        <li><strong>{t("Deploy")}</strong><span>{t("Choose a location with an open slot.")}</span></li>
+        <li><strong>{t("Lock")}</strong><span>{t("Commit your plays to resolve the turn.")}</span></li>
       </ol>
       <div className="te-guide__layout">
         <ol className="te-lessons">
           {lessons.map(([title, copy]) => (
-            <li key={title}><h2>{title}</h2><p>{rules ? v3Lessons[title] ?? copy : copy}</p></li>
+            <li key={title}><h2>{t(title)}</h2><p>{t(rules ? v3Lessons[title] ?? copy : copy)}</p></li>
           ))}
           {rules && <>
-            <li><h2>Reactivation</h2><p>An eligible older Echo played from hand can join this turn’s basic combat once. Summoned tokens cannot reactivate.</p></li>
-            <li><h2>Protection</h2><p>Full Shield and Ward carry over between turns until broken. Full Shield blocks the first eligible hit completely. Ward absorbs up to its stated amount from the first hit that reaches it after other protection.</p></li>
-            <li><h2>Support and reactions</h2><p>Reinforcement raises both current and maximum HP. Life Drain heals by the HP actually lost. Damage reactions require the Echo to survive a hit that removes HP.</p></li>
+            <li><h2>{t("Reactivation")}</h2><p>{t("An eligible older Echo played from hand can join this turn’s basic combat once. Summoned tokens cannot reactivate.")}</p></li>
+            <li><h2>{t("Protection")}</h2><p>{t("Full Shield and Ward carry over between turns until broken. Full Shield blocks the first eligible hit completely. Ward absorbs up to its stated amount from the first hit that reaches it after other protection.")}</p></li>
+            <li><h2>{t("Support and reactions")}</h2><p>{t("Reinforcement raises both current and maximum HP. Life Drain heals by the HP actually lost. Damage reactions require the Echo to survive a hit that removes HP.")}</p></li>
           </>}
         </ol>
-        <aside className="te-guide__exhibits" aria-label="Card and location examples">
+        <aside className="te-guide__exhibits" aria-label={t("Card and location examples")}>
           <figure>{exampleEcho && <CharacterCard {...exampleEcho} onSelect={() => setInspectExample(true)} />}
-            <figcaption>{rules ? "Bonbibi heals and shields her current formation on entry." :
+            <figcaption>{rules ? t("Bonbibi heals and shields her current formation on entry.") :
               "Energy pays for placement. Newly deployed Echoes can attack that turn. Surviving HP counts toward location control. Bonbibi heals allies on entry."}</figcaption>
           </figure>
-          <figure>{exampleLocation && <LocationCard {...locationCardData(exampleLocation)} variant="battlefield" />}<figcaption>Lal Durg reduces the first incoming damage event against each faction.</figcaption></figure>
+          <figure>{exampleLocation && <LocationCard {...locationCardData(exampleLocation)} variant="battlefield" />}<figcaption>{t("Lal Durg reduces the first incoming damage event against each faction.")}</figcaption></figure>
         </aside>
       </div>
-      <a className="te-action te-action--quiet te-guide__rules" href={rules ? v3RulesUrl : combatRulesUrl} target="_blank" rel="noopener">Full Combat {rules ? "V3.1" : "V2"} rulebook</a>
+      <a className="te-action te-action--quiet te-guide__rules" href={rules ? v3RulesUrl : combatRulesUrl} target="_blank" rel="noopener">{t("Full Combat {version} rulebook", { version: rules ? "V3.1" : "V2" })}</a>
       <CardDetailModal card={inspectExample ? exampleEcho : null} onClose={() => setInspectExample(false)} />
     </section>
   );

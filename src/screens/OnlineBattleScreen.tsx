@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gameAudio } from "../audio/AudioManager";
 import { playUiSound } from "../audio/gameAudioBinding";
@@ -74,6 +75,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   onExit: () => void;
   onReturn: (mode: "quick" | "room") => void;
 }) {
+  const t = useText();
   const storageKey = `tin-elaka.battle.${accountId}.${matchId}`;
   const [local, setLocal] = useState(() => readBattle(storageKey));
   const localRef = useRef(local);
@@ -499,12 +501,12 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
 
   if (!snapshot && !error) return <BattleLoading />;
   if (!snapshot || snapshot.match.status === "ABANDONED") return (
-    <OnlineLoading title={snapshot ? "Battle abandoned" : "Could not connect to battle"}>
-      {snapshot ? <p>Both players missed turns or the battle expired.</p> : <p role="alert">{error}</p>}
+    <OnlineLoading title={snapshot ? t("Battle abandoned") : t("Could not connect to battle")}>
+      {snapshot ? <p>{t("Both players missed turns or the battle expired.")}</p> : <p role="alert">{error && t(error)}</p>}
       <div className="te-actions">
-        {!snapshot && <button type="button" className="te-action te-action--primary" onClick={retry}>Retry Connection</button>}
-        <button type="button" className="te-action" onClick={() => onReturn("room")}>Private Battles</button>
-        <button type="button" className="te-action" onClick={onExit}>Main Menu</button>
+        {!snapshot && <button type="button" className="te-action te-action--primary" onClick={retry}>{t("Retry Connection")}</button>}
+        <button type="button" className="te-action" onClick={() => onReturn("room")}>{t("Private Battles")}</button>
+        <button type="button" className="te-action" onClick={onExit}>{t("Main Menu")}</button>
       </div>
     </OnlineLoading>
   );
@@ -512,9 +514,9 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
   if (revealMs !== null && snapshot.view.result) return <div className="te-shell"><main className="te-shell__main">
     <MatchResults view={snapshot.view} log={log} revealMs={revealMs} actions={<>
       <button type="button" className="te-action te-action--primary" onClick={() => onReturn(snapshot.match.matchType === "MATCHMAKING" ? "quick" : "room")}>
-        {snapshot.match.matchType === "MATCHMAKING" ? "Quick Match" : "Private Battles"}
+        {snapshot.match.matchType === "MATCHMAKING" ? t("Quick Match") : t("Private Battles")}
       </button>
-      <button type="button" className="te-action te-action--quiet" onClick={onExit}>Main Menu</button>
+      <button type="button" className="te-action te-action--quiet" onClick={onExit}>{t("Main Menu")}</button>
     </>} />
   </main></div>;
 
@@ -541,9 +543,9 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
     <BattleScreen online={{
     view, ownPlan: isPlanning && !frame ? ownPlan : [], log, frame, conclusion,
     matchSeed: 0, recentIds: [], timerDeadline: deadline ? Date.parse(deadline) : null, timerRemainingMs: (remaining ?? 0) * 1000,
-    selectedCardId: selection, errorMessage: error, inspector, confirmConcede: concedeOpen,
+    selectedCardId: selection, errorMessage: error && t(error), inspector, confirmConcede: concedeOpen,
     identities: { [side]: profile ?? undefined, [otherSide(side)]: snapshot.opponent ?? undefined },
-    statusMessage: message, connectionNote: connectionNote ?? (opponentDisconnected ? "Opponent disconnected" : null),
+    statusMessage: message && t(message), connectionNote: connectionNote ? t(connectionNote) : opponentDisconnected ? t("Opponent disconnected") : null,
     sync: () => void sync(), retry: retryNeeded ? retry : undefined,
     selectCard: (id) => { if (editable) setSelection(id); },
     queuePlay: (lane: LaneIndex, cardId = selection ?? undefined) => {

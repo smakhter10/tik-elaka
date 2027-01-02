@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Side } from "../engine/types";
 import { OnlineLoading } from "../components/OnlineMatchArtwork";
@@ -17,6 +18,7 @@ export function QuickMatchPanel({ accountId, onMatch, onExit }: {
   onMatch: (id: string) => void;
   onExit: () => void;
 }) {
+  const t = useText();
   const [deckIds, setDeckIds] = useState<Record<Side, string>>(STARTER_DECK_IDS);
   const [entry, setEntry] = useState<QueueEntry | null>(null);
   const [error, setError] = useState("");
@@ -110,23 +112,23 @@ export function QuickMatchPanel({ accountId, onMatch, onExit }: {
     return () => { active = false; window.clearTimeout(timer); };
   }, [entry, found, error, request]);
 
-  if (found) return <OnlineLoading title="Match Found" />;
-  if (searching) return <OnlineLoading title="Searching for an opponent">
-    {error && <p className="te-error" role="alert">{error}</p>}
-    {!error && <progress aria-label="Matchmaking progress" />}
+  if (found) return <OnlineLoading title={t("Match Found")} />;
+  if (searching) return <OnlineLoading title={t("Searching for an opponent")}>
+    {error && <p className="te-error" role="alert">{t(error)}</p>}
+    {!error && <progress aria-label={t("Matchmaking progress")} />}
     {entry && <p>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</p>}
     <div className="te-actions">
       {error && <button type="button" className="te-action te-action--primary" disabled={busy}
-        onClick={() => void request("start")}>Retry Search</button>}
-      <button type="button" className="te-action" disabled={busy} onClick={() => void request({ action: "cancel" })}>Cancel Search</button>
+        onClick={() => void request("start")}>{t("Retry Search")}</button>}
+      <button type="button" className="te-action" disabled={busy} onClick={() => void request({ action: "cancel" })}>{t("Cancel Search")}</button>
     </div>
   </OnlineLoading>;
-  return <OnlineLoading title="Quick Match">
+  return <OnlineLoading title={t("Quick Match")}>
     {decks.some(({ options }) => options.length > 1) && <details className="te-queue__decks">
-      <summary>Decks by faction</summary>
+      <summary>{t("Decks by faction")}</summary>
       <div className="te-queue__deck-options">
         {decks.map(({ side, options, choice }) => <div key={side} className="te-private__deck">
-          <label htmlFor={`quick-deck-${side}`}>{FACTION_TITLE[side]} deck</label>
+          <label htmlFor={`quick-deck-${side}`}>{t(FACTION_TITLE[side])} {" " + t("deck")}</label>
           <select id={`quick-deck-${side}`} value={choice.deckId} disabled={busy} onChange={(event) => {
             const id = event.target.value;
             setDeckIds((current) => ({ ...current, [side]: id }));
@@ -138,8 +140,8 @@ export function QuickMatchPanel({ accountId, onMatch, onExit }: {
     </details>}
     <div className="te-actions">
       <button type="button" className="te-action te-action--primary" disabled={busy}
-        onClick={() => void request("start")}>Search Again</button>
-      <button type="button" className="te-action te-action--quiet" onClick={onExit}>Main Menu</button>
+        onClick={() => void request("start")}>{t("Search Again")}</button>
+      <button type="button" className="te-action te-action--quiet" onClick={onExit}>{t("Main Menu")}</button>
     </div>
   </OnlineLoading>;
 }

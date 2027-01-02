@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { gameplayArt } from "../../data/gameplayArt";
 import { useState, type MouseEventHandler } from "react";
 import { ImageOff } from "lucide-react";
@@ -38,8 +39,8 @@ export function LocationCard({
   id,
   name,
   artworkUrl,
-  abilityName,
-  abilityDescription,
+  abilityName: sourceAbilityName,
+  abilityDescription: sourceAbilityDescription,
   revealed = true,
   variant = "default",
   actionLabel,
@@ -48,7 +49,10 @@ export function LocationCard({
   testId,
   summary,
 }: LocationCardProps) {
-  const displayName = name.toUpperCase();
+  const t = useText();
+  const displayName = t(name).toUpperCase();
+  const abilityName = t(sourceAbilityName);
+  const abilityDescription = t(sourceAbilityDescription);
   const isBattlefield = variant === "battlefield";
   // Include the reveal flag in the fit "text" so measurements re-run when the
   // face-down card swaps back to its face-up DOM.
@@ -87,7 +91,7 @@ export function LocationCard({
           {artFailed ? (
             <span className="te-loc-card__art-fallback" aria-hidden="true">
               <ImageOff />
-              <span>Artwork unavailable</span>
+              <span>{t("Artwork unavailable")}</span>
             </span>
           ) : (
             <img
@@ -115,7 +119,7 @@ export function LocationCard({
 
         {summary && <span className="te-loc-card__summary" data-testid="location-ability-summary">
           {summary.timing && <strong>{summary.timing}</strong>}
-          <span>{summary.description}</span>
+          <span>{t(summary.description)}</span>
         </span>}
         <span className="te-loc-card__frame" aria-hidden="true" />
       </span>
@@ -125,7 +129,7 @@ export function LocationCard({
           {artFailed ? (
             <span className="te-loc-card__art-fallback" aria-hidden="true">
               <ImageOff />
-              <span>Artwork unavailable</span>
+              <span>{t("Artwork unavailable")}</span>
             </span>
           ) : (
             <img
@@ -177,8 +181,8 @@ export function LocationCard({
         <LocationSeal />
       </span>
       <span className="te-loc-card__mist-copy">
-        <span className="te-loc-card__hidden-title">Hidden</span>
-        <span className="te-loc-card__unrevealed-caption">Concealed location</span>
+        <span className="te-loc-card__hidden-title">{t("Hidden")}</span>
+        <span className="te-loc-card__unrevealed-caption">{t("Concealed location")}</span>
       </span>
       <span className="te-loc-card__frame" aria-hidden="true" />
     </span>
@@ -191,7 +195,7 @@ export function LocationCard({
       <span className="te-loc-card__seal" aria-hidden="true">
         <LocationSeal />
       </span>
-      <span className="te-loc-card__unrevealed-caption">Unrevealed Location</span>
+      <span className="te-loc-card__unrevealed-caption">{t("Unrevealed Location")}</span>
       <span className="te-loc-card__frame" aria-hidden="true" />
     </span>
   );
@@ -206,7 +210,7 @@ export function LocationCard({
         data-testid={testId}
         data-card-id={revealed ? id : undefined}
         aria-label={actionLabel ?? ariaLabel}
-        aria-description={revealed && summary ? [summary.timing, summary.description].filter(Boolean).join(". ") : undefined}
+        aria-description={revealed && summary ? [summary.timing, t(summary.description)].filter(Boolean).join(". ") : undefined}
         onClick={onSelect}
       >
         {content}

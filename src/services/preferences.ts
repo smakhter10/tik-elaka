@@ -15,6 +15,7 @@ export const PLAYBACK_SPEEDS = ["slow", "normal", "fast", "instant"] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 export const ENVIRONMENTAL_EFFECTS = ["off", "low", "high"] as const;
 export type EnvironmentalEffects = (typeof ENVIRONMENTAL_EFFECTS)[number];
+export type Language = "en" | "bn";
 
 export interface AudioPreferences {
   master: number;
@@ -37,6 +38,7 @@ export function sanitizeAudio(raw: unknown): AudioPreferences {
 
 export interface Preferences {
   version: 1;
+  language?: Language;
   faction: Side;
   timerEnabled: boolean;
   mirrorDeck: boolean;
@@ -93,6 +95,7 @@ export function sanitizePreferences(raw: unknown): Preferences {
   const environmentalEffects = ENVIRONMENTAL_EFFECTS.find((level) => level === record.environmentalEffects);
   return {
     version: 1,
+    ...(record.language === "bn" ? { language: "bn" as const } : {}),
     ...(customAudio ? { audio } : {}),
     ...(record.reducedMotion === true ? { reducedMotion: true } : {}),
     ...(record.cinematicAbilities === false ? { cinematicAbilities: false } : {}),

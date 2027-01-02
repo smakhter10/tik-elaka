@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useContext, type PointerEvent } from "react";
 import { CombatPresentation } from "./combatPresentation";
 import { CharacterCard } from "../cards";
@@ -52,6 +53,7 @@ export function PlayerHand({
   clearClickGuard,
   lifted,
 }: PlayerHandProps) {
+  const t = useText();
   const { frame } = useContext(CombatPresentation);
   const touch = useTouchHold();
   const energy = planningEnergy(view, plan);
@@ -59,11 +61,11 @@ export function PlayerHand({
   const hand = view.hand.filter((card) => !queued.has(card.instanceId));
 
   return (
-    <div className="bf-hand" data-testid="hand" role="group" aria-label="Your hand"
+    <div className="bf-hand" data-testid="hand" role="group" aria-label={t("Your hand")}
       onPointerDownCapture={clearClickGuard}
       onKeyDownCapture={(event) => { if (event.key === "Enter" || event.key === " ") clearClickGuard(); }}>
       {hand.length === 0 ? (
-        <p className="bf-hand__empty">No cards in hand.</p>
+        <p className="bf-hand__empty">{t("No cards in hand.")}</p>
       ) : (
         hand.map((card) => {
           const data = cardDataForDefinitionId(card.definitionId, humanSide, view.rules);
@@ -99,7 +101,7 @@ export function PlayerHand({
                 variant="default"
                 fitOptions={HAND_NAME_FIT}
                 selected={selected}
-                actionLabel="Inspect"
+                actionLabel={t("Inspect")}
                 className={cardClass}
                 onSelect={(event) => {
                   const activation = touch.activation(event);
@@ -114,7 +116,7 @@ export function PlayerHand({
               <div className="bf-hand__meta">
                 {unaffordable ? (
                   <span className="bf-hand__tag bf-hand__tag--need">
-                    Need {data.energy}
+                    {t("Need {energy}", { energy: data.energy })}
                   </span>
                 ) : null}
               </div>

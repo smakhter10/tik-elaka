@@ -1,4 +1,6 @@
-import { BookOpen, Layers, Settings2, DoorOpen } from "lucide-react";
+import { useText } from "../i18n/useText";
+import { BookOpen, Layers, Settings2, DoorOpen, Globe } from "lucide-react";
+import { useLanguage } from "../i18n/useText";
 import { useEffect, useState } from "react";
 import { version } from "../../package.json";
 import "./cinematicMenu.css";
@@ -11,6 +13,9 @@ import { useAuthStore } from "../store/useAuthStore";
 import { setOnlineRoute } from "../multiplayer/onlineRoute";
 
 export function HomeScreen() {
+  const t = useText();
+  const language = useLanguage();
+  const setLanguage = useAppStore((s) => s.setLanguage);
   const goTo = useAppStore((s) => s.goTo);
   const hasActiveMatch = useAppStore((s) => s.hasActiveMatch);
   const playerId = useAuthStore((s) => s.profile?.onboardingCompleted && s.user?.id ? s.user.id : null);
@@ -45,29 +50,34 @@ export function HomeScreen() {
         <h1 className="te-menu__mark" aria-label="Tin Elaka">
           <img src={SCREEN_ART.season} width={1200} height={800} alt="Tin Elaka — Season One: The Awakening" fetchPriority="high" />
         </h1>
-        {resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("room")}>Resume Match</button>}
-        {online && !resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("quick")}>Quick Match</button>}
+        {resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("room")}>{t("Resume Match")}</button>}
+        {online && !resumeOnline && <button type="button" className="te-title-play" onClick={() => openOnline("quick")}>{t("Quick Match")}</button>}
         {!online && <button type="button" className="te-title-play" data-testid="play"
           onClick={() => goTo(hasActiveMatch ? "battle" : "setup")}>
-          {hasActiveMatch ? "Resume Match" : "Play"}
+          {hasActiveMatch ? t("Resume Match") : t("Play")}
         </button>}
-        {online && <nav className="te-menu__online" aria-label="Play modes">
-          <button type="button" className="te-action" onClick={() => openOnline("room")}><DoorOpen aria-hidden="true" /> Private Battle</button>
+        {online && <nav className="te-menu__online" aria-label={t("Play modes")}>
+          <button type="button" className="te-action" onClick={() => openOnline("room")}><DoorOpen aria-hidden="true" /> {" " + t("Private Battle")}</button>
           <button type="button" className="te-action" data-testid="play" onClick={() => goTo(hasActiveMatch ? "battle" : "setup")}>
-            {hasActiveMatch ? "Resume Practice" : "Practice"}
+            {hasActiveMatch ? t("Resume Practice") : t("Practice")}
           </button>
         </nav>}
-        <nav className="te-menu__links" aria-label="Main menu">
+        <nav className="te-menu__links" aria-label={t("Main menu")}>
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("deck")} data-testid="open-deck-builder">
-            <Layers aria-hidden="true" /> Deck Builder
+            <Layers aria-hidden="true" /> {" " + t("Deck Builder")}
           </button>
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("howto")}>
-            <BookOpen aria-hidden="true" /> How to Play
+            <BookOpen aria-hidden="true" /> {" " + t("How to Play")}
           </button>
           <button type="button" className="te-action te-action--quiet" onClick={() => goTo("settings")}>
-            <Settings2 aria-hidden="true" /> Settings
+            <Settings2 aria-hidden="true" /> {" " + t("Settings")}
           </button>
         </nav>
+        <button type="button" className="te-action te-language-toggle"
+          onClick={() => setLanguage(language === "bn" ? "en" : "bn")}>
+          <Globe aria-hidden="true" />
+          <span lang={language === "bn" ? "en" : "bn"}>{language === "bn" ? "English" : "বাংলা"}</span>
+        </button>
       </div>
       <small className="te-menu__release">v{version}</small>
     </main>

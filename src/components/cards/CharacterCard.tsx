@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useEffect, useRef, useState, type MouseEventHandler } from "react";
 import { ImageOff } from "lucide-react";
 import { StatBadge } from "./StatBadge";
@@ -66,7 +67,8 @@ export function CharacterCard({
   lazyArtwork,
   deferNameFit,
 }: CharacterCardProps) {
-  const displayName = name.toUpperCase();
+  const t = useText();
+  const displayName = t(name).toUpperCase();
   const isBattlefield = variant === "battlefield";
   // Start from the large CSS base size (clamp(24px, 19.5cqw, 58px)) and only
   // shrink for genuinely long names. Reserve a little width for the outline
@@ -109,13 +111,13 @@ export function CharacterCard({
   }, [attack]);
 
   const ariaLabel = [
-    actionLabel,
-    `${displayName}, ${FACTION_LABEL[faction]} Echo, ${id}`,
-    `Energy ${energy}`,
-    `Attack ${attack}`,
-    `Health ${hp} of ${maxHp}`,
-    `Ability: ${abilityName}. ${abilityDescription}`,
-    selected ? "Selected" : null,
+    actionLabel && t(actionLabel),
+    `${displayName}, ${t(FACTION_LABEL[faction])} ${t("Echo")}, ${id}`,
+    `${t("Energy")} ${energy}`,
+    `${t("Attack")} ${attack}`,
+    t("Health {hp} of {maxHp}", { hp, maxHp }),
+    `${t("Ability")}: ${t(abilityName)}. ${t(abilityDescription)}`,
+    selected ? t("Selected") : null,
   ]
     .filter(Boolean)
     .join(". ");
@@ -142,7 +144,7 @@ export function CharacterCard({
         {artFailed ? (
           <span className="te-char-card__art-fallback" aria-hidden="true">
             <ImageOff />
-            <span>Artwork unavailable</span>
+            <span>{t("Artwork unavailable")}</span>
           </span>
         ) : (
           <img

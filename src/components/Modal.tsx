@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { Side } from "../engine/types";
+import { useText } from "../i18n/useText";
 import "./panels.css";
 
 interface ModalProps {
@@ -16,6 +17,7 @@ interface ModalProps {
 
 /** Small accessible modal dialog (used for concede confirmation and mobile inspector). */
 export function Modal({ titleId, title, onClose, children, testId, faction, className, closeLabel = "Close dialog" }: ModalProps) {
+  const t = useText();
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; }, [onClose]);
@@ -78,7 +80,7 @@ export function Modal({ titleId, title, onClose, children, testId, faction, clas
             type="button"
             className="te-modal__close"
             onClick={onClose}
-            aria-label={closeLabel}
+            aria-label={t(closeLabel)}
           >
             <X aria-hidden="true" size={18} />
           </button>

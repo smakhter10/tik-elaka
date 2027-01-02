@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useContext } from "react";
 import { CombatPresentation } from "./combatPresentation";
 import { gameplayArt } from "../../data/gameplayArt";
@@ -19,6 +20,7 @@ interface EnergyIndicatorProps {
  * Shows available planning Energy vs. the turn budget (e.g. 4 / 4).
  */
 export function EnergyIndicator({ remaining, budget, spent, side }: EnergyIndicatorProps) {
+  const t = useText();
   const { frame } = useContext(CombatPresentation);
   const bonus = frame?.events.find((e) => e.type === "ENERGY_CHANGED" && e.actor === side)?.data?.bonus;
   return (
@@ -36,7 +38,7 @@ export function EnergyIndicator({ remaining, budget, spent, side }: EnergyIndica
           <span className="bf-energy__budget"> / {budget}</span>
         </span>
         <span className="bf-energy__caption" aria-hidden="true">
-          Energy
+          {t("Energy")}
         </span>
       </div>
       {typeof bonus === "number" && bonus > 0 && <span className="bf-energy-bonus">+{bonus} bonus</span>}

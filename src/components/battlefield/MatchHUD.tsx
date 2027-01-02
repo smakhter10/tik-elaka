@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { CardBack } from "../cards";
 import { FACTION_TITLE, SIDE_LABEL } from "../../utils/describe";
 import type { PlayerView, Side } from "../../engine/types";
@@ -37,6 +38,7 @@ export function MatchHUD({
   settingsOpen,
   onSettingsOpenChange,
 }: MatchHUDProps) {
+  const t = useText();
   const { frame } = useContext(CombatPresentation);
   const draw = frame?.events.find((event) => event.type === "CARD_DRAWN" && event.actor === botSide);
   const opponentHand = view.handCount[botSide];
@@ -48,27 +50,27 @@ export function MatchHUD({
 
   const botPlanLabel =
     view.pendingCount[botSide] > 0
-      ? `locked — ${view.pendingCount[botSide]} card${view.pendingCount[botSide] === 1 ? "" : "s"} committed`
+      ? t(view.pendingCount[botSide] === 1 ? "locked — {count} card committed" : "locked — {count} cards committed", { count: view.pendingCount[botSide] })
       : view.locked[botSide]
-        ? "locked"
-        : "waiting";
+        ? t("locked")
+        : t("waiting");
 
   return (
-    <header className="bf-hud" aria-label="Match status">
+    <header className="bf-hud" aria-label={t("Match status")}>
       <div className="bf-hud__side bf-hud__side--player" data-side={humanSide}>
         {humanAvatar && <img className="bf-hud__avatar" src={humanAvatar} alt="" />}
         <FactionEmblem side={humanSide} className="bf-hud__emblem" />
         <span className="bf-hud__identity">
-          <span className="bf-hud__name" title={human && `@${human.username}`}>{human ? `@${human.username}` : SIDE_LABEL[humanSide]}</span>
+          <span className="bf-hud__name" title={human && `@${human.username}`}>{human ? `@${human.username}` : t(SIDE_LABEL[humanSide])}</span>
           <span className="bf-hud__tag">
-            You · {FACTION_TITLE[humanSide]}
+            {t("You")} · {t(FACTION_TITLE[humanSide])}
           </span>
         </span>
       </div>
 
       <div className="bf-hud__center">
         <div className="bf-hud__turn">
-          <span className="bf-hud__turn-label">Turn</span>
+          <span className="bf-hud__turn-label">{t("Turn")}</span>
           <span className="bf-hud__turn-value" data-testid="turn-indicator">
             {view.turn} / 6
           </span>
@@ -79,22 +81,22 @@ export function MatchHUD({
           data-phase={view.phase}
           data-testid="phase-indicator"
         >
-          {PHASE_LABEL[view.phase] ?? view.phase}
+          {t(PHASE_LABEL[view.phase] ?? view.phase)}
         </span>
 
         <span
           className="bf-hud__initiative"
           data-side={view.initiative}
           data-testid="initiative-indicator"
-          aria-label={`Initiative: ${SIDE_LABEL[view.initiative]} ${
+          aria-label={`Initiative: ${t(SIDE_LABEL[view.initiative])} ${
             view.initiative === humanSide ? "(you)" : "(opponent)"
           }`}
         >
           <FactionEmblem side={view.initiative} className="bf-hud__init-emblem" />
-          <span className="bf-hud__init-label">Initiative</span>
+          <span className="bf-hud__init-label">{t("Initiative")}</span>
           <span className="bf-hud__init-side">
-            {SIDE_LABEL[view.initiative]}
-            {view.initiative === humanSide ? " (you)" : " (opponent)"}
+            {t(SIDE_LABEL[view.initiative])}
+            {" " + t(view.initiative === humanSide ? "(you)" : "(opponent)")}
           </span>
         </span>
 
@@ -135,9 +137,9 @@ export function MatchHUD({
           </span>
         </span>
         <span className="bf-hud__identity">
-          <span className="bf-hud__name" title={opponent && `@${opponent.username}`}>{opponent ? `@${opponent.username}` : SIDE_LABEL[botSide]}</span>
+          <span className="bf-hud__name" title={opponent && `@${opponent.username}`}>{opponent ? `@${opponent.username}` : t(SIDE_LABEL[botSide])}</span>
           <span className="bf-hud__tag" data-testid="opponent-status">
-            <span className="bf-hud__tag-prefix">Opponent · </span>Plan: {botPlanLabel}
+            <span className="bf-hud__tag-prefix">{t("Opponent")} · </span>{t("Plan:")} {botPlanLabel}
           </span>
         </span>
         <FactionEmblem side={botSide} className="bf-hud__emblem" />

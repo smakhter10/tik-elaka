@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { FastForward, Flag, LoaderCircle, Lock, Undo2 } from "lucide-react";
 
 interface TurnControlsProps {
@@ -34,6 +35,7 @@ export function TurnControls({
   onConcedeRequest,
   onSkipResolution,
 }: TurnControlsProps) {
+  const t = useText();
   if (editable) {
     return (
       <div className="bf-controls" data-mode="plan">
@@ -44,10 +46,10 @@ export function TurnControls({
           onClick={onLockPlan}
         >
           <Lock className="bf-lock__icon" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">{queueLength ? "Lock Turn" : "Pass Turn"}</span>
+          <span className="bf-lock__main">{queueLength ? t("Lock Turn") : t("Pass Turn")}</span>
           {queueLength > 0 && (
             <span className="bf-lock__sub">
-              {queueLength} play{queueLength === 1 ? "" : "s"}
+              {t(queueLength === 1 ? "{count} play" : "{count} plays", { count: queueLength })}
             </span>
           )}
         </button>
@@ -57,21 +59,21 @@ export function TurnControls({
             className="bf-mini-btn"
             data-testid="undo"
             disabled={queueLength === 0}
-            aria-label="Undo last queued play"
+            aria-label={t("Undo last queued play")}
             onClick={onUndo}
           >
             <Undo2 aria-hidden="true" focusable="false" />
-            <span>Undo</span>
+            <span>{t("Undo")}</span>
           </button>
           <button
             type="button"
             className="bf-mini-btn bf-mini-btn--danger"
             data-testid="concede"
-            aria-label="Concede match"
+            aria-label={t("Concede match")}
             onClick={onConcedeRequest}
           >
             <Flag aria-hidden="true" focusable="false" />
-            <span>Concede</span>
+            <span>{t("Concede")}</span>
           </button>
         </div>
       </div>
@@ -88,21 +90,21 @@ export function TurnControls({
           onClick={onSkipResolution}
         >
           <FastForward className="bf-lock__icon" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">Skip Resolution</span>
+          <span className="bf-lock__main">{t("Skip Resolution")}</span>
         </button> : <div className="bf-lock bf-lock--waiting" role="status">
           <LoaderCircle className="bf-lock__icon bf-lock__progress" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">{waitingLabel ?? "Resolving combat…"}</span>
+          <span className="bf-lock__main">{waitingLabel ?? t("Resolving combat…")}</span>
         </div>}
         <div className="bf-controls__secondary">
           <button
             type="button"
             className="bf-mini-btn bf-mini-btn--danger"
             data-testid="concede"
-            aria-label="Concede match"
+            aria-label={t("Concede match")}
             onClick={onConcedeRequest}
           >
             <Flag aria-hidden="true" focusable="false" />
-            <span>Concede</span>
+            <span>{t("Concede")}</span>
           </button>
         </div>
       </div>
@@ -114,20 +116,20 @@ export function TurnControls({
       <div className="bf-controls" data-mode="waiting">
         <div className="bf-lock bf-lock--waiting" role="status" aria-live="polite">
           <Lock className="bf-lock__icon" aria-hidden="true" focusable="false" />
-          <span className="bf-lock__main">{waitingLabel ?? "Plan Locked"}</span>
-          {!waitingLabel && <span className="bf-lock__sub">Waiting…</span>}
+          <span className="bf-lock__main">{waitingLabel ?? t("Plan Locked")}</span>
+          {!waitingLabel && <span className="bf-lock__sub">{t("Waiting…")}</span>}
         </div>
         <div className="bf-controls__secondary">
-          {onSync && <button type="button" className="bf-mini-btn" onClick={onSync}>Sync Battle</button>}
+          {onSync && <button type="button" className="bf-mini-btn" onClick={onSync}>{t("Sync Battle")}</button>}
           <button
             type="button"
             className="bf-mini-btn bf-mini-btn--danger"
             data-testid="concede"
-            aria-label="Concede match"
+            aria-label={t("Concede match")}
             onClick={onConcedeRequest}
           >
             <Flag aria-hidden="true" focusable="false" />
-            <span>Concede</span>
+            <span>{t("Concede")}</span>
           </button>
         </div>
       </div>

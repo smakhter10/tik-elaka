@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { useMemo, useState } from "react";
 import { Check, Loader2, UserRound } from "lucide-react";
 import { getFactionCardDefinition } from "../data/combatV3";
@@ -24,6 +25,7 @@ export interface ProfileFormProps {
 
 /** Shared profile editor for first-time onboarding and account settings. */
 export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled }: ProfileFormProps) {
+  const t = useText();
   const [username, setUsername] = useState(initial?.username ?? "");
   const [displayName, setDisplayName] = useState(initial?.displayName ?? "");
   const [avatarAssetId, setAvatarAssetId] = useState<string | null>(initial?.avatarAssetId ?? null);
@@ -86,7 +88,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
         </div>
         <div className="te-profile-form__fields">
           <label className="te-field">
-            <span>Username</span>
+            <span>{t("Username")}</span>
             <input
               value={username}
               maxLength={24}
@@ -109,12 +111,12 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
             </small>
           </label>
           <label className="te-field">
-            <span>Display name</span>
+            <span>{t("Display name")}</span>
             <input
               value={displayName}
               maxLength={DISPLAY_NAME_MAX}
               autoComplete="off"
-              placeholder="How other players see you"
+              placeholder={t("How other players see you")}
               aria-invalid={!!displayError}
               data-testid="profile-display-name"
               onBlur={() => setTouched((t) => ({ ...t, displayName: true }))}
@@ -129,8 +131,8 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
       </div>
 
       <fieldset className="te-profile-form__faction">
-        <legend>Favourite faction</legend>
-        <div className="te-segmented" role="radiogroup" aria-label="Favourite faction">
+        <legend>{t("Favourite faction")}</legend>
+        <div className="te-segmented" role="radiogroup" aria-label={t("Favourite faction")}>
           {(["GUARDIAN", "SHADOW"] as const).map((faction) => (
             <button
               key={faction}
@@ -142,16 +144,16 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
               data-testid={`profile-faction-${faction}`}
               onClick={() => chooseFaction(faction)}
             >
-              <FactionEmblem side={faction} className="te-inline-emblem" /> {faction === "GUARDIAN" ? "Guardian" : "Shadow"}
+              <FactionEmblem side={faction} className="te-inline-emblem" /> {faction === "GUARDIAN" ? t("Guardian") : t("Shadow")}
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="te-profile-form__avatars">
-        <legend>Avatar</legend>
-        <p className="te-profile-form__hint">Choose one of the Echo portraits from the collection. Only the portrait ID is saved to your profile.</p>
-        <div className="te-avatar-grid" role="radiogroup" aria-label="Avatar portrait" data-testid="avatar-grid">
+        <legend>{t("Avatar")}</legend>
+        <p className="te-profile-form__hint">{t("Choose one of the Echo portraits from the collection. Only the portrait ID is saved to your profile.")}</p>
+        <div className="te-avatar-grid" role="radiogroup" aria-label={t("Avatar portrait")} data-testid="avatar-grid">
           <button
             type="button"
             role="radio"
@@ -161,7 +163,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
             onClick={() => { setAvatarAssetId(null); setServerError(null); }}
           >
             <UserRound aria-hidden="true" />
-            <span>Default</span>
+            <span>{t("Default")}</span>
           </button>
           {avatarIds.map((id) => {
             const url = avatarArtworkUrl(id, preferredFaction);
@@ -202,7 +204,7 @@ export function ProfileForm({ initial, submitLabel, onSubmit, onCancel, disabled
         </button>
         {onCancel && (
           <button type="button" className="te-action te-action--quiet" disabled={busy} onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </button>
         )}
       </div>

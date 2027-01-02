@@ -1,3 +1,4 @@
+import { useText } from "../../i18n/useText";
 import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ImageOff, Moon, Shield, Sparkles, X } from "lucide-react";
@@ -25,6 +26,7 @@ type Phase = "open" | "closing" | "closed";
  * Escape / backdrop click closes, background scroll is locked.
  */
 export function CardDetailModal({ card, onClose, testId, actions, focusAfterClose }: CardDetailModalProps) {
+  const t = useText();
   const [displayed, setDisplayed] = useState<CharacterCardData | null>(card);
   const [phase, setPhase] = useState<Phase>(card ? "open" : "closed");
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -122,7 +124,7 @@ export function CardDetailModal({ card, onClose, testId, actions, focusAfterClos
 
   if (!displayed) return null;
 
-  const displayName = displayed.name.toUpperCase();
+  const displayName = t(displayed.name).toUpperCase();
   const FactionIcon = displayed.faction === "GUARDIAN" ? Shield : Moon;
   const artFailed = failedUrl === displayed.artworkUrl;
 
@@ -161,7 +163,7 @@ export function CardDetailModal({ card, onClose, testId, actions, focusAfterClos
           type="button"
           className="te-detail__close"
           onClick={() => onCloseRef.current()}
-          aria-label="Close card details"
+          aria-label={t("Close card details")}
         >
           <X aria-hidden="true" />
         </button>
@@ -171,7 +173,7 @@ export function CardDetailModal({ card, onClose, testId, actions, focusAfterClos
             {artFailed ? (
               <div className="te-detail__art-fallback" aria-hidden="true">
                 <ImageOff />
-                <span>Artwork unavailable</span>
+                <span>{t("Artwork unavailable")}</span>
               </div>
             ) : (
               <img
@@ -196,7 +198,7 @@ export function CardDetailModal({ card, onClose, testId, actions, focusAfterClos
             <div className="te-detail__meta">
               <span className="te-detail__faction">
                 <FactionIcon aria-hidden="true" />
-                {FACTION_LABEL[displayed.faction]}
+                {t(FACTION_LABEL[displayed.faction])}
               </span>
             </div>
           </div>
@@ -205,16 +207,16 @@ export function CardDetailModal({ card, onClose, testId, actions, focusAfterClos
           <div className="te-detail__ability">
             <div className="te-detail__ability-head">
               <Sparkles aria-hidden="true" />
-              <span>{displayed.timings ?? "Ability"}</span>
+              <span>{displayed.timings?.split(" · ").map((timing) => t(timing)).join(" · ") ?? t("Ability")}</span>
             </div>
-            <h3 className="te-detail__ability-name">{!displayed.rules && <AbilityIcons definitionId={displayed.id} />}{displayed.abilityName}</h3>
+            <h3 className="te-detail__ability-name">{!displayed.rules && <AbilityIcons definitionId={displayed.id} />}{t(displayed.abilityName)}</h3>
             <p id="te-detail-ability-desc" className="te-detail__ability-desc">
-              {displayed.abilityDescription}
+              {t(displayed.abilityDescription)}
             </p>
           </div>
 
-          <p className="te-detail__lore">{displayed.role && <><strong>{displayed.role}</strong><br /></>}
-            {displayed.lore} <small className="te-detail__id">{displayed.id}</small></p>
+          <p className="te-detail__lore">{displayed.role && <><strong>{t(displayed.role)}</strong><br /></>}
+            {displayed.lore && t(displayed.lore)} <small className="te-detail__id">{displayed.id}</small></p>
           {actions && <div className="te-detail__actions">{actions}</div>}
         </div>
       </div>

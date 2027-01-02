@@ -7,6 +7,7 @@ import { getPlayerView } from "../../src/engine/gameState";
 import type { MatchSyncResponse } from "../../src/multiplayer/protocol";
 import { initializeAuthoritativeMatch } from "../../src/multiplayer/server/combat";
 import { OnlineBattleScreen } from "../../src/screens/OnlineBattleScreen";
+import { useAppStore } from "../../src/store/useAppStore";
 
 const onlineRequest = vi.hoisted(() => vi.fn());
 vi.mock("../../src/multiplayer/client", () => ({ onlineRequest }));
@@ -61,8 +62,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  useAppStore.getState().setLanguage("en");
   host.remove();
   sessionStorage.clear();
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -96,4 +99,18 @@ it("offers a retry after a genuine sync failure and clears the error on recovery
   await act(async () => retry.click());
   await act(async () => vi.advanceTimersByTimeAsync(3200));
   expect(host.textContent).toBe("Battlefield ready");
+});
+
+it("shows Bangla match entry and faction labels while preserving player display names", async () => {
+  useAppStore.getState().setLanguage("bn");
+  let finish!: (response: MatchSyncResponse) => void;
+  onlineRequest.mockReturnValueOnce(new Promise<MatchSyncResponse>((resolve) => { finish = resolve; }));
+  await mount();
+  expect(host.textContent).toContain("যুদ্ধক্ষেত্র প্রস্তুত হচ্ছে");
+  await act(async () => finish(quickMatch()));
+  const found = host.querySelector('[data-testid="match-found"]')?.textContent;
+  expect(found).toContain("ম্যাচ পাওয়া গেছে");
+  expect(found).toContain("আলোকজ্যোতি");
+  expect(found).toContain("ছায়াবাহিনী");
+  expect(found).toContain("QA Rival");
 });

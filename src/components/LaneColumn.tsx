@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import type { ReactNode } from "react";
 import type { LaneIndex, PublicLane, PublicUnit, Side } from "../engine/types";
 import { getCardDefinition, getLocationDefinition } from "../data/index";
@@ -35,6 +36,7 @@ function GhostChip({
   card: GhostCard;
   kind: "queued" | "committed" | "preview";
 }) {
+  const t = useText();
   const def = getCardDefinition(card.definitionId);
   const tag = kind === "queued" ? "Queued" : kind === "committed" ? "Committed" : "Deploy here";
   return (
@@ -54,7 +56,7 @@ function GhostChip({
           </span>
         ) : null}
         <span className="truncate text-[11px] font-bold leading-4 sm:text-xs">
-          {def?.name ?? "Echo"}
+          {def?.name ?? t("Echo")}
         </span>
       </span>
       <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
@@ -79,6 +81,7 @@ export function LaneColumn({
   onInspectLocation,
   recentIds,
 }: LaneColumnProps) {
+  const t = useText();
   const loc = lane.location;
   const locDef = loc.revealed && loc.definitionId ? getLocationDefinition(loc.definitionId) : undefined;
   const locTitle = locDef ? locDef.name : "Concealed location";
@@ -124,7 +127,7 @@ export function LaneColumn({
           className="min-h-[58px] rounded-lg border border-dashed border-stone-300 bg-stone-50/70"
           data-testid={`slot-${side}-${lane.lane}-${i}`}
         >
-          <span className="sr-only">Empty slot</span>
+          <span className="sr-only">{t("Empty slot")}</span>
         </div>,
       );
     }
@@ -156,10 +159,10 @@ export function LaneColumn({
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-            Lane {lane.lane + 1}
+            {t("Lane") + " "} {lane.lane + 1}
           </p>
           <h2 className="truncate text-base font-extrabold text-stone-900">
-            {locDef ? locDef.name : "Concealed location"}
+            {locDef ? locDef.name : t("Concealed location")}
           </h2>
         </div>
         {loc.revealed ? (
@@ -172,10 +175,10 @@ export function LaneColumn({
             }}
             aria-label={`Location details for ${locTitle}`}
           >
-            Details
+            {t("Details")}
           </button>
         ) : (
-          <span className="badge shrink-0 bg-stone-200 text-stone-600">Hidden</span>
+          <span className="badge shrink-0 bg-stone-200 text-stone-600">{t("Hidden")}</span>
         )}
       </header>
 
@@ -186,7 +189,7 @@ export function LaneColumn({
         </p>
       ) : (
         <p className="text-xs leading-snug text-stone-500">
-          Its name and effects stay hidden until revealed. You can still play and move Echoes here.
+          {t("Its name and effects stay hidden until revealed. You can still play and move Echoes here.")}
         </p>
       )}
 
@@ -197,7 +200,7 @@ export function LaneColumn({
           <span data-testid={`lane-score-GUARDIAN-${lane.lane}`}>{lane.scores.GUARDIAN}</span>
         </span>
         <span className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-          {lead === "TIE" ? "Tied" : `${SIDE_LABEL[lead]} leads`}
+          {lead === "TIE" ? t("Tied") : `${t(SIDE_LABEL[lead])} leads`}
         </span>
         <span className="text-violet-800">
           <span className="sr-only">Shadow score: </span>
@@ -208,14 +211,14 @@ export function LaneColumn({
 
       <div>
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-stone-500">
-          {SIDE_LABEL[botSide]} <span className="font-medium normal-case">(opponent)</span>
+          {t(SIDE_LABEL[botSide])} <span className="font-medium normal-case">{t("(opponent)")}</span>
         </p>
         <div className="grid grid-cols-4 gap-1.5">{renderSide(botSide, [], null)}</div>
       </div>
 
       <div>
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-stone-500">
-          {SIDE_LABEL[humanSide]} <span className="font-medium normal-case">(you)</span>
+          {t(SIDE_LABEL[humanSide])} <span className="font-medium normal-case">{t("(you)")}</span>
         </p>
         <div className="grid grid-cols-4 gap-1.5">
           {renderSide(humanSide, ghosts, previewGhost)}

@@ -28,7 +28,7 @@ import {
 import { resolveTurnPlayback, SPEED_FACTOR, type CombatFrame } from "./combatPlayback";
 import { conclusionStages, presentConclusion, type MatchConclusion } from "./matchConclusion";
 import type { CombatLogContext } from "./combatLogContext";
-import type { AudioPreferences, Decks, PlaybackSpeed, Preferences } from "../services/preferences";
+import type { AudioPreferences, Decks, Language, PlaybackSpeed, Preferences } from "../services/preferences";
 
 export type Screen =
   | "home" | "setup" | "deck" | "loading" | "battle" | "howto" | "results" | "settings"
@@ -139,6 +139,7 @@ export interface AppState {
   /* Navigation and preferences. */
   goTo: (screen: Screen) => void;
   setFaction: (side: Side) => void;
+  setLanguage: (language: Language) => void;
   setTimerEnabled: (enabled: boolean) => void;
   setMirrorDeck: (enabled: boolean) => void;
   setPlaybackSpeed: (speed: PlaybackSpeed) => void;
@@ -468,6 +469,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     const prefs = { ...st.prefs, faction: side };
     savePreferences(prefs);
     set({ prefs, inspector: null, selectedCardId: null, hoverLane: null });
+  },
+
+  setLanguage: (language) => {
+    const prefs = { ...get().prefs, language: language === "bn" ? language : undefined };
+    savePreferences(prefs);
+    set({ prefs });
   },
 
   setTimerEnabled: (enabled) => {

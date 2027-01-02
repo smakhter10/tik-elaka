@@ -4,7 +4,38 @@
 
 :root {
   color-scheme: light;
+  --te-bangla: "Noto Sans Bengali Variable", system-ui, sans-serif;
 }
+
+[lang="bn"] :is(.te-shell, .te-menu, .te-loading, .te-match-found, .te-modal, .te-detail),
+.te-language-toggle [lang="bn"] {
+  font-family: var(--te-bangla);
+}
+
+html[lang="bn"] {
+  --te-font-ui: var(--te-bangla);
+  --te-font-display: var(--te-bangla);
+}
+
+html[lang="bn"] :is(.te-shell h1, .te-shell h2, .te-shell h3, .te-loading h1, .te-match-found h1,
+  .te-title-play, .te-result-hero h1, .te-modal__title, .bf-conclusion h1) {
+  font-family: var(--te-bangla);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+
+html[lang="bn"] .te-shell h1 { font-size: clamp(1.8rem, 6vw, 3.7rem); }
+html[lang="bn"] .te-title-play { font-size: clamp(1.15rem, 3vw, 1.75rem); }
+.te-menu .te-language-toggle { min-height: 44px; background: #071715df; }
+
+html[lang="bn"] .bf-lock__main { font-size: clamp(.85rem, 2.9vw, 1.25rem); letter-spacing: normal; }
+html[lang="bn"] :is(.te-char-card__name, .te-loc-card__title, .te-detail__name, .te-detail__ability-name) {
+  letter-spacing: normal;
+  font-weight: 750;
+}
+html[lang="bn"] .bf-controls__secondary { min-width: 5.3rem; }
+html[lang="bn"] .bf-dock__tools .bf-queue-btn { min-height: 34px; }
 
 html,
 body,

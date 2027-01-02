@@ -2,6 +2,7 @@ import type { PlayerView } from "../../engine/types";
 import type { InspectorTarget } from "../../store/useAppStore";
 import { Inspector, inspectionTitle } from "../Inspector";
 import { Modal } from "../Modal";
+import { useText } from "../../i18n/useText";
 
 interface InspectorModalProps {
   target: InspectorTarget;
@@ -15,10 +16,11 @@ interface InspectorModalProps {
  * existing keyboard/touch flows keep working.
  */
 export function InspectorModal({ target, view, onClose }: InspectorModalProps) {
+  const t = useText();
   return (
     <Modal
       titleId="battle-inspector-title"
-      title={inspectionTitle(target, view)}
+      title={t(inspectionTitle(target, view))}
       onClose={onClose}
       testId="inspector-modal"
     >

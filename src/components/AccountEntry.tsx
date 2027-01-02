@@ -1,3 +1,4 @@
+import { useText } from "../i18n/useText";
 import { Loader2, UserRound } from "lucide-react";
 import { isOnlineTransportReady, isSupabaseConfigured } from "../services/supabase";
 import { avatarArtworkUrl } from "../services/account";
@@ -9,6 +10,7 @@ import { useAuthStore } from "../store/useAuthStore";
  * Guests only see it when Supabase accounts are configured; single-player never requires it.
  */
 export function AccountEntry({ variant = "menu" }: { variant?: "menu" | "header" }) {
+  const t = useText();
   const goTo = useAppStore((s) => s.goTo);
   const initialized = useAuthStore((s) => s.initialized);
   const loading = useAuthStore((s) => s.loading);
@@ -24,7 +26,7 @@ export function AccountEntry({ variant = "menu" }: { variant?: "menu" | "header"
     return (
       <span className={`${className} te-account-entry--loading`} role="status" aria-live="polite">
         <Loader2 className="te-spin" aria-hidden="true" />
-        <span className="te-account-entry__label">Checking account</span>
+        <span className="te-account-entry__label">{t("Checking account")}</span>
       </span>
     );
   }
@@ -36,10 +38,10 @@ export function AccountEntry({ variant = "menu" }: { variant?: "menu" | "header"
         className={className}
         data-testid="sign-in-entry"
         onClick={() => goTo("auth")}
-        aria-label="Sign in to your player account"
+        aria-label={t("Sign in to your player account")}
       >
         <UserRound aria-hidden="true" />
-        <span className="te-account-entry__label">Sign in</span>
+        <span className="te-account-entry__label">{t("Sign in")}</span>
       </button>
     );
   }

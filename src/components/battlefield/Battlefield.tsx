@@ -314,7 +314,7 @@ export function Battlefield({
             {prompt}
           </p>
           <div className="bf-dock__tools">
-            {editable && selectedDef && !dragInput.drag && <button type="button" className="bf-queue-btn"
+            {editable && selectedDef && !dragInput.drag && <button type="button" className="bf-queue-btn bf-cancel-placement"
               onClick={() => onSelectCard(null)}>Cancel placement</button>}
             {onOpenLog && <button type="button" className="bf-queue-btn bf-log-btn" onClick={onOpenLog}>Combat log</button>}
             <button

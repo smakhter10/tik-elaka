@@ -20,7 +20,7 @@ import { useAppStore, type InspectorTarget, type LogEntry } from "../store/useAp
 import { useAuthStore } from "../store/useAuthStore";
 import { BattleScreen } from "./BattleScreen";
 import { MatchResults } from "./ResultsScreen";
-import { MatchIntroduction, OnlineLoading } from "../components/OnlineMatchArtwork";
+import { BattleLoading, MatchIntroduction, OnlineLoading } from "../components/OnlineMatchArtwork";
 import "./matchConclusion.css";
 
 interface LocalBattle {
@@ -196,6 +196,7 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
           ack: old.ack?.revision === state.presentation?.revision ? old.ack : undefined,
         }));
         if (previous && previous.view.turn !== state.view.turn) setSelection(null);
+        if (!previous) setError(null);
         latest.current = state;
         setSnapshot(state);
         setNetworkError(false);
@@ -496,15 +497,15 @@ export function OnlineBattleScreen({ accountId, matchId, onExit, onReturn }: {
     remaining === 0 ? "Turn deadline reached" : opponentDisconnected ? "Opponent disconnected" :
     snapshot?.planning.submitted ? "Waiting for opponent" : null;
 
+  if (!snapshot && !error) return <BattleLoading />;
   if (!snapshot || snapshot.match.status === "ABANDONED") return (
-    <OnlineLoading title={snapshot?.match.status === "ABANDONED" ? "Battle abandoned" : "Connecting to battle"}>
-        {snapshot?.match.status === "ABANDONED" && <p>Both players missed turns or the battle expired.</p>}
-        {error && <p role="alert">{error}</p>}
-        <div className="te-actions">
-          {!snapshot && <button type="button" className="te-action" onClick={retry}>Retry Connection</button>}
-          <button type="button" className="te-action" onClick={() => onReturn("room")}>Private Battles</button>
-          <button type="button" className="te-action" onClick={onExit}>Main Menu</button>
-        </div>
+    <OnlineLoading title={snapshot ? "Battle abandoned" : "Could not connect to battle"}>
+      {snapshot ? <p>Both players missed turns or the battle expired.</p> : <p role="alert">{error}</p>}
+      <div className="te-actions">
+        {!snapshot && <button type="button" className="te-action te-action--primary" onClick={retry}>Retry Connection</button>}
+        <button type="button" className="te-action" onClick={() => onReturn("room")}>Private Battles</button>
+        <button type="button" className="te-action" onClick={onExit}>Main Menu</button>
+      </div>
     </OnlineLoading>
   );
 

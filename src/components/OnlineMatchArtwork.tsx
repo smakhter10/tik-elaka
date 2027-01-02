@@ -18,6 +18,12 @@ export function OnlineLoading({ title, children }: { title: string; children?: R
   </main>;
 }
 
+export function BattleLoading() {
+  return <OnlineLoading title="Preparing the battlefield">
+    <progress aria-label="Connecting to battle" />
+  </OnlineLoading>;
+}
+
 export function MatchIntroduction({ side, local, opponent, matchFound = false }: {
   side: Side;
   local: PublicPlayerIdentity | null;

@@ -402,6 +402,38 @@ test.describe("mobile viewport (390 × 844, touch)", () => {
     isMobile: true,
   });
 
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    test(`selected card and battle controls fit at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/?rules=v2&seed=2");
+      await setupStarterMatch(page);
+      const hand = page.getByTestId("hand");
+      const cards = hand.locator('[data-testid^="hand-card-"]');
+      await expect(cards).toHaveCount(4);
+      const card = hand.locator('.bf-hand__slot[data-unaffordable="false"] .bf-hand__card').first();
+      const original = await card.boundingBox();
+      await card.tap();
+      await expect(card).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId("battle-prompt")).toContainText("Ayman Shikkha");
+      await expect(page.getByRole("button", { name: "Cancel placement" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("lock-turn")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByTestId("concede")).toBeInViewport({ ratio: 1 });
+      expect(await card.boundingBox()).toEqual(original);
+      const handBounds = (await hand.boundingBox())!;
+      for (const handCard of await cards.all()) {
+        await expect(handCard).toBeInViewport({ ratio: 1 });
+        for (const badge of await handCard.locator(".te-char-card__energy, .te-char-card__vitals").all()) {
+          const bounds = (await badge.boundingBox())!;
+          expect(bounds.y).toBeGreaterThanOrEqual(handBounds.y);
+          expect(bounds.x).toBeGreaterThanOrEqual(handBounds.x);
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(handBounds.x + handBounds.width);
+        }
+      }
+      await page.getByTestId("location-0").tap();
+      await expect(page.getByTestId("queue-summary")).toContainText("1 card");
+    });
+  }
+
   test("no horizontal overflow; tap to select, inspect in modal, deploy, lock and finish a match", async ({
     page,
   }) => {

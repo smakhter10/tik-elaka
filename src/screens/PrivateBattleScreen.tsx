@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Copy, Link2, Swords } from "lucide-react";
 import { Header } from "../components/Header";
 import { OnlineFactionPicker } from "../components/OnlineFactionPicker";
-import { OnlineLoading } from "../components/OnlineMatchArtwork";
+import { BattleLoading, OnlineLoading } from "../components/OnlineMatchArtwork";
 import { FactionEmblem } from "../components/battlefield/FactionEmblem";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
 import { DeckSummary } from "../components/DeckSummary";
@@ -177,7 +177,7 @@ function PrivateRoomLobby({ accountId, onExit }: { accountId: string; onExit: ()
     setLoading(true);
     void request({ action: "resume" });
   };
-  if (matchId) return <Suspense fallback={<OnlineLoading title="Preparing the battlefield" />}>
+  if (matchId) return <Suspense fallback={<BattleLoading />}>
     <OnlineBattle key={matchId} accountId={accountId} matchId={matchId} onReturn={toLobby} onExit={() => {
       savedMatch(accountId, null);
       onExit();

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { holdForDetails, inspectForDeployment } from "./inspectHand";
 import { LOCATION_SUMMARIES } from "../../src/components/battlefield/locationCopy";
 
@@ -143,22 +144,33 @@ test("keeps the title controls and all 18 location summaries readable at represe
   await page.goto("/battlefield-preview.html?scenario=full-24");
   const visible = page.getByTestId("location-ability-summary").first();
   await expect(visible).toBeAttached();
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const clipped = await visible.evaluate((element, summaries) => {
-      const rule = element.querySelector("span")!;
-      let timing = element.querySelector("strong");
-      if (!timing) { timing = document.createElement("strong"); element.prepend(timing); }
-      timing.textContent = "G ready · S spent";
-      const card = element.closest(".te-loc-card")!.getBoundingClientRect();
-      const title = element.closest(".te-loc-card")!.querySelector(".te-loc-card__nameplate")!.getBoundingClientRect();
-      return Object.entries(summaries).filter(([, summary]) => {
-        rule.textContent = summary;
-        const bounds = element.getBoundingClientRect();
-        return bounds.bottom > card.bottom || bounds.top < title.bottom || rule.scrollWidth > rule.clientWidth + 1;
-      }).map(([id]) => id);
-    }, LOCATION_SUMMARIES);
-    expect(clipped, `location summaries at ${width}×${height}`).toEqual([]);
+  const bangla: Record<string, string> = JSON.parse(
+    readFileSync(new URL("../../src/i18n/bn.json", import.meta.url), "utf8"),
+  );
+  for (const locale of ["en", "bn"] as const) {
+    const t = (source: string) => locale === "bn" ? bangla[source]! : source;
+    const summaries = Object.entries(LOCATION_SUMMARIES).map(([id, source]) => [id, t(source)] as const);
+    expect(summaries.every(([, copy]) => copy)).toBe(true);
+    const label = t("G {guardian} · S {shadow}").replace("{guardian}", t("ready")).replace("{shadow}", t("spent"));
+    await page.evaluate((lang) => { document.documentElement.lang = lang; }, locale);
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const clipped = await visible.evaluate((element, values) => {
+        const rule = element.querySelector("span")!;
+        let timing = element.querySelector("strong");
+        if (!timing) { timing = document.createElement("strong"); element.prepend(timing); }
+        timing.textContent = values.label;
+        const card = element.closest(".te-loc-card")!.getBoundingClientRect();
+        const title = element.closest(".te-loc-card")!.querySelector(".te-loc-card__nameplate")!.getBoundingClientRect();
+        return values.summaries.filter(([, summary]) => {
+          rule.textContent = summary;
+          const bounds = element.getBoundingClientRect();
+          return bounds.bottom > card.bottom + 1 || bounds.top < title.bottom - 1 ||
+            rule.scrollWidth > rule.clientWidth + 1 || rule.scrollHeight > rule.clientHeight + 1;
+        }).map(([id]) => id);
+      }, { summaries, label });
+      expect(clipped, `${locale} location summaries at ${width}×${height}`).toEqual([]);
+    }
   }
 });

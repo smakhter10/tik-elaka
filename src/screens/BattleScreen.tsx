@@ -17,7 +17,7 @@ import { EventLog } from "../components/EventLog";
 import { AmbientEffects } from "../components/ambient/AmbientEffects";
 import { EnvironmentalEffectsControl } from "../components/ambient/EnvironmentalEffectsControl";
 import { CombatPresentation } from "../components/battlefield/combatPresentation";
-import { SPEED_FACTOR } from "../store/combatPlayback";
+import { frameDelay, SPEED_FACTOR, usesCompactCombatPlayback } from "../store/combatPlayback";
 import { preloadImage } from "../components/vfx/spriteFrames";
 import { VFX_EFFECTS } from "../data/vfx";
 import { BattleConclusion } from "./BattleConclusion";
@@ -42,6 +42,12 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
   const ownPlan = useAppStore((s) => online ? online.ownPlan : s.ownPlan);
   const log = useAppStore((s) => online ? online.log : s.log);
   const frame = useAppStore((s) => online ? online.frame : s.frame);
+  const compactMotion = usesCompactCombatPlayback(frame, prefs.playbackSpeed, reduced);
+  const motionSpeed = reduced ? 0 : SPEED_FACTOR[prefs.playbackSpeed] * (compactMotion ? 1.55 : 1);
+  const cinematic = prefs.cinematicAbilities !== false && !reduced;
+  const presentationFrame = useMemo(() => compactMotion && frame?.spotlight ? {
+    ...frame, cinematicDuration: frameDelay(frame, prefs.playbackSpeed, false, cinematic) * motionSpeed,
+  } : frame, [frame, compactMotion, cinematic, motionSpeed, prefs.playbackSpeed]);
   const conclusion = useAppStore((s) => online ? online.conclusion : s.conclusion);
   const skipConclusion = useAppStore((s) => online ? online.skipConclusion : s.skipConclusion);
   const battlefield = useRef<HTMLDivElement>(null);
@@ -167,8 +173,7 @@ export function BattleScreen({ online }: { online?: OnlineBattlePresentation } =
 
   return (
     <>
-      <CombatPresentation.Provider value={{ frame, speed: reduced ? 0 : SPEED_FACTOR[prefs.playbackSpeed],
-        cinematic: prefs.cinematicAbilities !== false && !reduced }}>
+      <CombatPresentation.Provider value={{ frame: presentationFrame, speed: motionSpeed, cinematic }}>
       <div ref={battlefield}>
       <Battlefield
         onOpenLog={prefs.showCombatLog === false ? undefined : () => setLogMatch(matchSeed)}

@@ -12,6 +12,14 @@ import {
 
 export const SPEED_FACTOR: Record<PlaybackSpeed, number> = { slow: 0.5, normal: 1, fast: 2, instant: 0 };
 
+const NORMAL_LANE_BEATS = { pools: 190, strike: 120, impact: 270, destruction: 175, scores: 105 };
+const NORMAL_BEATS: Readonly<Record<string, number>> = {
+  Deployment: 210, Abilities: 175, Destruction: 170, Damage: 220, Impact: 260,
+  Healing: 265, Protection: 210, "Max HP": 200, "Attack modifier": 140,
+  Summoning: 210, Movement: 270, Reveal: 190, "Location scores": 105,
+  Preparation: 105, Reactivation: 290, Cleanup: 55,
+};
+
 export interface CombatFrame {
   view: PlayerView;
   events: GameEvent[];
@@ -29,6 +37,10 @@ export interface CombatFrame {
   controlChanges?: LaneIndex[];
 }
 
+export function usesCompactCombatPlayback(frame: CombatFrame | null | undefined, speed: PlaybackSpeed, reduced: boolean) {
+  return !reduced && (speed === "normal" || speed === "fast") && frame?.view.rules === "V3";
+}
+
 export function frameDelay(frame: CombatFrame | null | undefined, speed: PlaybackSpeed, reduced: boolean, cinematic: boolean): number {
   const factor = SPEED_FACTOR[speed];
   if (!factor) return 0;
@@ -36,6 +48,14 @@ export function frameDelay(frame: CombatFrame | null | undefined, speed: Playbac
   const duration = reduced
     ? (frame?.basic ? compact[frame.basic.stage] : Math.min(frame?.duration ?? 30, 140))
     : (cinematic ? frame?.cinematicDuration : undefined) ?? frame?.duration ?? 30;
+  // This is a display budget only. Keep the original engine frames and server
+  // presentation deadline for older clients and the longer playback modes.
+  if (frame && usesCompactCombatPlayback(frame, speed, reduced)) {
+    if (cinematic && frame.spotlight?.stage === "reveal") return Math.min(duration, 460) / factor;
+    if (frame.abilityWithoutChange) return Math.min(duration, 75) / factor;
+    const limit = frame.basic ? NORMAL_LANE_BEATS[frame.basic.stage] : NORMAL_BEATS[frame.kind];
+    return Math.min(duration, limit ?? duration) / factor;
+  }
   return duration / factor;
 }
 

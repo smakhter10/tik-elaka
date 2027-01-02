@@ -70,6 +70,13 @@ for (const mobile of [false, true]) {
       await expect(page.locator('.bf-strikes i')).toHaveCount(2);
       await expect(page.locator(".bf-unit-float [data-kind='damage']").first()).toBeVisible();
       await expect(page.getByTestId("sprite-effect-damage-impact").first()).toBeVisible();
+      const deployed = page.locator(".bf-slot--unit .te-char-card").first();
+      await expect(deployed.locator(".te-stat-badge--power")).toBeVisible();
+      await expect(deployed.locator(".te-stat-badge--hp")).toBeVisible();
+      const cost = deployed.locator(".te-char-card__energy");
+      if (mobile) await expect(cost).toBeHidden();
+      else await expect(cost).toBeVisible();
+      await expect(page.locator(".bf-hand__card .te-char-card__energy").first()).toBeVisible();
       await page.screenshot({ path: info.outputPath("combat-impact.png") });
 
       const skip = page.getByTestId("skip-resolution");

@@ -7,7 +7,7 @@ import { createMatch, getPlayerView } from "../../src/engine/gameState";
 import type { CardInstance, LaneIndex, Side } from "../../src/engine/types";
 import { newV3CombatState } from "../../src/engine/v3Rules";
 import { abilityImpact } from "../../src/store/abilityPresentation";
-import { resolveTurnPlayback, type CombatFrame } from "../../src/store/combatPlayback";
+import { frameDelay, resolveTurnPlayback, type CombatFrame } from "../../src/store/combatPlayback";
 import { resetUiSchedulingForTests, useAppStore } from "../../src/store/useAppStore";
 import { DEFAULT_PREFERENCES } from "../../src/services/preferences";
 import { addUnit, commitBoth, type SidePlaySpec } from "../helpers";
@@ -48,6 +48,22 @@ function unit(frame: CombatFrame | undefined, id: string) {
 const at = (cardId: string, lane: LaneIndex = 0) => ({ cardId, lane });
 
 describe("V3 event playback", () => {
+  it("shortens normal V3 playback while preserving legacy timing and playback preferences", () => {
+    const { state } = scene();
+    const view = getPlayerView(state, G);
+    const frame: CombatFrame = {
+      view, events: [], ghosts: [], basicSpent: false, kind: "Basic combat", duration: 475,
+      basic: { lane: 0, stage: "pools", pools: [] },
+    };
+    expect(frameDelay(frame, "normal", false, true)).toBe(190);
+    expect(frameDelay(frame, "normal", true, true)).toBe(320);
+    expect(frameDelay(frame, "slow", false, true)).toBe(950);
+    expect(frameDelay(frame, "fast", false, true)).toBe(95);
+    expect(frameDelay(frame, "instant", false, true)).toBe(0);
+    expect(frameDelay({ ...frame, view: { ...view, rules: undefined } }, "normal", false, true)).toBe(475);
+    expect(frame.duration).toBe(475);
+  });
+
   it("shows Bonbibi's local shields until Jolbon breaks the shield it hits", () => {
     const { add, replay } = scene(4, ["TE-L14", "TE-L03", "TE-L02"]);
     const friend = add(G, 0, "TE-037", { hp: 6 });

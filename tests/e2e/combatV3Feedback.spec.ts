@@ -58,6 +58,15 @@ for (const touch of [false, true]) {
       const leader = board.locator('[data-testid^="hand-card-"][data-definition-id="TE-001"]');
       expect(await inspectForDeployment(page, leader, touch)).toBe(true);
       await board.locator('[data-testid^="deploy-lane-"]:enabled').first().click();
+      // Sample the short-lived protection treatment together in one browser frame.
+      const protectedFrame = page.waitForFunction(() => {
+        const shield = document.querySelector('.bf [data-full-shield="true"]');
+        const body = shield?.parentElement?.querySelector(".te-char-card__body");
+        const badge = shield?.querySelector('img[alt="Full Shield"]');
+        const cue = document.querySelector('.bf-unit-float [data-kind="protection"]');
+        if (!body || !badge?.getClientRects().length || !cue?.getClientRects().length) return false;
+        return getComputedStyle(body, "::after").backgroundImage;
+      });
       await lock.click();
       const focus = page.getByTestId("ability-spotlight").filter({ hasText: "Sanctuary of the Forest" });
       await expect(focus).toBeVisible();
@@ -65,12 +74,7 @@ for (const touch of [false, true]) {
       const rect = await focus.locator("aside").boundingBox();
       expect(rect?.x).toBeGreaterThanOrEqual(0);
       expect(rect!.x + rect!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-      const shield = board.locator('[data-full-shield="true"]').first();
-      await expect(shield).toBeVisible();
-      await expect(shield.getByRole("img", { name: "Full Shield" })).toBeVisible();
-      await expect(board.locator('.bf-unit-float [data-kind="protection"]').first()).toBeVisible();
-      const overlay = await shield.locator("..").locator(".te-char-card__body").evaluate((body) =>
-        getComputedStyle(body, "::after").backgroundImage);
+      const overlay = await (await protectedFrame).jsonValue();
       expect(overlay).toContain("linear-gradient");
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
       await page.getByTestId("skip-resolution").click();

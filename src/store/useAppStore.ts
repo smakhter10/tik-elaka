@@ -25,7 +25,7 @@ import {
   savePreferences,
   sanitizeAudio,
 } from "../services/preferences";
-import { resolveTurnPlayback, SPEED_FACTOR, type CombatFrame } from "./combatPlayback";
+import { frameDelay, resolveTurnPlayback, type CombatFrame } from "./combatPlayback";
 import { conclusionStages, presentConclusion, type MatchConclusion } from "./matchConclusion";
 import type { CombatLogContext } from "./combatLogContext";
 import type { AudioPreferences, Decks, Language, PlaybackSpeed, Preferences } from "../services/preferences";
@@ -264,14 +264,8 @@ function scheduleResolve(): void {
   clearResolveTimer();
   const st = useAppStore.getState();
   if (st.screen !== "battle" || st.rawState?.phase !== "RESOLVE") return;
-  const factor = SPEED_FACTOR[st.prefs.playbackSpeed];
   const reduced = st.prefs.reducedMotion || prefersReducedMotion();
-  const basic = st.frame?.basic;
-  const compactDurations = { pools: 320, strike: 0, impact: 280, destruction: 160, scores: 260 };
-  const duration = reduced
-    ? (basic ? compactDurations[basic.stage] : Math.min(st.frame?.duration ?? 30, 140))
-    : (st.prefs.cinematicAbilities === false ? undefined : st.frame?.cinematicDuration) ?? st.frame?.duration ?? 30;
-  const delay = factor ? duration / factor : 0;
+  const delay = frameDelay(st.frame, st.prefs.playbackSpeed, reduced, st.prefs.cinematicAbilities !== false);
   resolveTimer = setTimeout(() => {
     resolveTimer = null;
     useAppStore.getState()._resolveStep();

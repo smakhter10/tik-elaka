@@ -19,6 +19,6 @@ export function locationSummary(location: PublicLocation, turn: number, finished
         guardian: t(location.counters.GUARDIAN ? "spent" : "ready"),
         shadow: t(location.counters.SHADOW ? "spent" : "ready"),
       })
-      : undefined;
+      : location.definitionId === "TE-L01" ? t("Turn end") : undefined;
   return { description, timing };
 }
